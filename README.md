@@ -16,3 +16,5 @@ ln $PATH_BULD_CADO_NFS$ build/
 
 
 
+# Pad Inria
+https://notes.inria.fr/OKF7IKcPQmaZKk07lgvcTA?view
