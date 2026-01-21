@@ -1,61 +1,126 @@
-from dataclasses import dataclass
-from typing import Optional, tuple, list, Any
+import os
 import pathlib
 
-from bin_wrappers import polyselect, polyselect_ropt
-from read_config import load_config_polyselect, load_config_polyselect_ropt
+# An experiment calling successively the two binaries `polyselect` and `polyselect_ropt`, logging the two outputs
+from dataclasses import dataclass, field
+from pathlib import Path
+from random import sample
+from typing import Optional
 
 from Crypto.Util.number import getPrime
+from numpy._core.records import record
+
+from bin_wrappers import polyselect, polyselect_ropt
+from parse_logs_polyselect import parse_log, reexport_logs, write_csv
+from read_config import load_config_polyselect, load_config_polyselect_ropt
 
 
-
-# An experiment calling successively the two binaries `polyselect` and `polyselect_ropt`, logging the two outputs
 @dataclass
 class Experiment:
     name: str
-    suffix: str
-    N: Optional[int]    # Let it blank if it is specified in the config
+    suffixes: list[str]
+    N: Optional[int] = None
+    root: Path = field(default_factory=lambda: Path.cwd())
 
+    def concatenate_suffixes(self) -> str:
+        return "/".join(self.suffixes)
 
-
-    def load_config_polyselect(self)-> tuple[Optional[int], int, int]:
-        return load_config_polyselect(filename=f"{pathlib.Path(__file__).parent.resolve()}/configs/config_{self.name}.json")
-
-
-    def load_config_polyselect_ropt(self)-> tuple[tuple[Optional[int], int, int], list[Any]]:
-        return load_config_polyselect_ropt(filename=f"configs/config_{self.name}.json")
-    
-
+    def config_filename(self) -> str:
+        base = self.root / "configs" / f"config_{self.name}"
+        if (base / "common.json").exists():
+            return str(base / "common.json")
+        cur = base
+        for suffix in self.suffixes:
+            cur = cur / suffix
+            if (cur / "common.json").exists():
+                return str(cur / "common.json")
+        return str(cur / "config.json")
 
     def output_log_filename(self, kind: str) -> str:
-        return f"{pathlib.Path(__file__).parent.resolve()}/data/experiment_{self.name}/{kind}_{self.name}_{self.suffix}.log"
+        return str(
+            self.root
+            / "data"
+            / f"experiment_{self.name}"
+            / Path(*self.suffixes)
+            / f"{kind}.log"
+        )
 
+    def export_log_to_csv(self, kind):
+        in_file = self.output_log_filename(kind)
+        degree_arg, records = parse_log(in_file)
+        out_file = in_file + ".csv"
+        write_csv(out_file, degree_arg, records)
 
-    def run(self):
-        N, degree, P, extra_args = self.load_config_polyselect()
+    def run_polyselect(self):
+        N, degree, P, extra_args = load_config_polyselect(self.config_filename())
+        print(f"N = {N}")
         if N is None:
-            assert self.N, "N is not specified in the config file, nor in the Experiment object"
+            assert self.N, (
+                "N is not specified in the config file, nor in the Experiment object"
+            )
             N = self.N
-            
+
         logs_polyselect = polyselect(N, degree, P, extra_flags=extra_args)
+
+        path = pathlib.Path(self.output_log_filename("polyselect"))
+        path.parent.mkdir(parents=True, exist_ok=True)
 
         with open(self.output_log_filename("polyselect"), "w") as f:
             f.write(logs_polyselect)
 
-        filename_input_ropt, extra_args = self.load_config_polyselect_ropt()
+    def run_polyselect_ropt(self):
+        filename_input_ropt, extra_args = load_config_polyselect_ropt(
+            self.config_filename()
+        )
         if filename_input_ropt is None:
-            filename_input_ropt =  self.output_log_filename("polyselect") #output of `polyselect`` is the input of `polyselect_ropt`
+            filename_input_ropt = self.output_log_filename(
+                "polyselect"
+            )  # output of `polyselect`` is the input of `polyselect_ropt`
 
-        logs_polyselect_ropt = polyselect_ropt(filename_input_ropt, extra_flags=extra_args)
+        logs_polyselect_ropt = polyselect_ropt(
+            filename_input_ropt, extra_flags=extra_args
+        )
 
         with open(self.output_log_filename("polyselect_ropt"), "w") as f:
             f.write(logs_polyselect_ropt)
 
+    def run_all(self):
+        self.run_polyselect()
+        self.run_polyselect_ropt()
+
+        # Parsing
+        self.export_log_to_csv("polyselect")
+        self.export_log_to_csv("polyselect_ropt")
+
+    def reduce_output_polyselect(self, num_records: int):
+        # parse the output of polyselect and only keeps `num_records` polynomials. Then rewrite the file
+        log_file = self.output_log_filename("polyselect")
+        _, records = parse_log(log_file)
+        if len(records) <= num_records:
+            return
+        # rename the old file
+        os.rename(
+            self.output_log_filename("polyselect"),
+            self.output_log_filename("polyselect") + ".original",
+        )
+        # choose records to keep at random
+        records_kept = dict(sample(list(records.items()), k=num_records))
+        reexport_logs(records_kept, self.output_log_filename("polyselect"))
+
+    def run_reduced_version(self, num_records: int):
+        self.run_polyselect()
+        self.reduce_output_polyselect(num_records)
+        self.run_polyselect_ropt()
+
+        # Parsing
+        self.export_log_to_csv("polyselect")
+        self.export_log_to_csv("polyselect_ropt")
 
 
-
-def create_experiment_random_N(name: str, suffix: str, bitsize_N: int) -> Experiment:
-    p = getPrime(bitsize // 2)
-    q = getPrime(bitsize // 2)
+def create_experiment_random_N(
+    name: str, suffixes: list[str], bitsize_N: int
+) -> Experiment:
+    p = getPrime(bitsize_N // 2)
+    q = getPrime(bitsize_N // 2)
     N = p * q
-    return Experiment(name, suffix, )
+    return Experiment(name, suffixes, N)

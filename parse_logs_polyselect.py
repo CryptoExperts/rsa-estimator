@@ -5,10 +5,9 @@ import argparse
 import csv
 import re
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple, Any
+from typing import Any, Dict, List, Optional, TextIO, Tuple
 
-
-RE_CMD = re.compile(r"^#\s+\([0-9a-f]+\)\s+(?P<cmd>.+)$")
+RE_CMD = re.compile(r"^#\s+\([0-9a-f+]+\)\s+(?P<cmd>.+)$")
 RE_DEGREE = re.compile(r"(?:^|\s)-degree\s+(?P<deg>-?\d+)(?:\s|$)")
 
 # polyselect (phase 1)
@@ -20,7 +19,12 @@ RE_OPT_HEADER = re.compile(r"^#\s*Size-optimized polynomial:\s*$")
 
 # ropt (phase 2)
 RE_ROPT_INPUT_HEADER = re.compile(r"^###\s*input polynomial\s+(?P<i>\d+)\s*###\s*$")
-RE_ROPT_OUT_HEADER = re.compile(r"^###\s*root-optimized polynomial\s+(?P<i>\d+)\s*###\s*$")
+RE_ROPT_OUT_HEADER = re.compile(
+    r"^###\s*root-optimized polynomial\s+(?P<i>\d+)\s*###\s*$"
+)
+RE_ROPT_OUT_HEADER = re.compile(
+    r"^###\s*root-optimized polynomial\s+(?P<i>\d+)\s*###\s*$"
+)
 
 # Common polynomial KV (with or without "#")
 RE_KV = re.compile(r"^\s*(?:#\s*)?(?P<key>n|Y0|Y1|c\d+)\s*:\s*(?P<val>-?\d+)\s*$")
@@ -41,7 +45,7 @@ RE_METRICS_POLYSELECT = re.compile(
 RE_SIDE_LINE = re.compile(
     r"^\s*(?:#\s*)?#\s*side\s+(?P<side>\d+)\s+lognorm\s+(?P<lognorm>-?\d+(?:\.\d+)?),\s*"
     r"(?P<e_label>exp_E|E)\s+(?P<E>-?\d+(?:\.\d+)?),\s*alpha\s+(?P<alpha>-?\d+(?:\.\d+)?)\s*"
-    r"\(proj\s+(?P<proj>-?\d+(?:\.\d+)?)\),\s*(?P<roots>\d+)\s+real\s+roots\s*$"
+    r"\(proj\s+(?P<proj>-?\d+(?:\.\d+)?)\),\s*(?P<roots>\d+)\s+real\s+roots?\s*$"
 )
 
 # MurphyE line (ropt output)
@@ -60,8 +64,8 @@ class PolyBlock:
     Y1: Optional[int] = None
     coeffs: Dict[int, int] = field(default_factory=dict)  # degree -> value
 
-    exp_E: Optional[float] = None   # polyselect exp_E or ropt input exp_E
-    E: Optional[float] = None       # ropt output E
+    exp_E: Optional[float] = None  # polyselect exp_E or ropt input exp_E
+    E: Optional[float] = None  # ropt output E
     lognorm: Optional[float] = None
     skew: Optional[float] = None
     rroots: Optional[int] = None
@@ -82,27 +86,55 @@ class PolyBlock:
     def max_degree(self) -> Optional[int]:
         return max(self.coeffs) if self.coeffs else None
 
+    def write(self, f: TextIO):
+        """For now, only the size-optimized polynomial"""
+        assert self.kind == "opt"
+        for component in [
+            self.n,
+            self.Y0,
+            self.Y1,
+            self.exp_E,
+            self.lognorm,
+            self.skew,
+            self.rroots,
+        ]:
+            assert component is not None
+        f.write("# Size-optimized polynomial:\n")
+        f.write(f"n: {self.n}\n")
+        f.write(f"Y0: {self.Y0}\n")
+        f.write(f"Y1: {self.Y1}\n")
+        degree = len(self.coeffs)
+        for i in range(degree):
+            f.write(f"c{i}: {self.coeffs[i]}\n")
+        f.write(
+            f"# exp_E {self.exp_E}, lognorm {self.lognorm}, skew {self.skew}, {self.rroots} rroots\n"
+        )
+        f.write("\n")
+
 
 @dataclass
 class Record:
     idx: int
-    ad: Optional[int] = None  # polyselect only; ropt leaves blank
 
     # polyselect context
-    thread: Optional[int] = None
-    time: Optional[float] = None
-    ad_time: Optional[float] = None
     raw: Optional[PolyBlock] = None
     opt: Optional[PolyBlock] = None
 
     # ropt context
     input_poly: Optional[PolyBlock] = None
     ropt_poly: Optional[PolyBlock] = None
+
+    # stats
     murphyE: Optional[float] = None
     murphy_side: Optional[int] = None
     murphy_Bf: Optional[float] = None
     murphy_Bg: Optional[float] = None
     murphy_area: Optional[float] = None
+
+    def write(self, f: TextIO):
+        """Only write the size-optimized polynomial"""
+        assert self.opt is not None
+        self.opt.write(f)
 
 
 def parse_degree_from_cmd(cmdline: str) -> Optional[int]:
@@ -123,10 +155,6 @@ def finalize_rows(records: Dict[int, Record]) -> Tuple[List[str], List[Dict[str,
 
     base_cols = [
         "idx",
-        "ad",
-        "thread",
-        "time_s",
-        "ad_time_s",
         "degree_arg",
     ]
 
@@ -159,7 +187,14 @@ def finalize_rows(records: Dict[int, Record]) -> Tuple[List[str], List[Dict[str,
         "murphy_area",
     ]
 
-    header = base_cols + poly_cols("raw") + poly_cols("opt") + poly_cols("input") + poly_cols("ropt") + murphy_cols
+    header = (
+        base_cols
+        + poly_cols("raw")
+        + poly_cols("opt")
+        + poly_cols("input")
+        + poly_cols("ropt")
+        + murphy_cols
+    )
     rows: List[Dict[str, Any]] = []
 
     def fill_poly(row: Dict[str, Any], prefix: str, blk: Optional[PolyBlock]) -> None:
@@ -176,23 +211,10 @@ def finalize_rows(records: Dict[int, Record]) -> Tuple[List[str], List[Dict[str,
         row[f"{prefix}_skew"] = blk.skew if blk else None
         row[f"{prefix}_rroots"] = blk.rroots if blk else None
 
-        sm = blk.side_metrics if blk and blk.side_metrics else {}
-        row[f"{prefix}_side"] = sm.get("side")
-        row[f"{prefix}_side_lognorm"] = sm.get("lognorm")
-        row[f"{prefix}_side_exp_E"] = sm.get("exp_E")
-        row[f"{prefix}_side_E"] = sm.get("E")
-        row[f"{prefix}_side_alpha"] = sm.get("alpha")
-        row[f"{prefix}_side_proj"] = sm.get("proj")
-        row[f"{prefix}_side_roots"] = sm.get("roots")
-
     for idx in sorted(records):
         rec = records[idx]
         row: Dict[str, Any] = {
             "idx": rec.idx,
-            "ad": rec.ad,  # None for ropt mode by design
-            "thread": rec.thread,
-            "time_s": rec.time,
-            "ad_time_s": rec.ad_time,
             "degree_arg": None,  # set later
         }
 
@@ -274,12 +296,17 @@ def parse_log(path: str) -> Tuple[Optional[int], Dict[int, Record]]:
         ropt_block = None
         ropt_stage = None
 
+    current_rec = new_record()
     with open(path, "r", encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.rstrip("\n")
 
             # detect ropt mode early
-            if "polyselect_ropt" in line or RE_ROPT_INPUT_HEADER.match(line) or RE_ROPT_OUT_HEADER.match(line):
+            if (
+                "polyselect_ropt" in line
+                or RE_ROPT_INPUT_HEADER.match(line)
+                or RE_ROPT_OUT_HEADER.match(line)
+            ):
                 ropt_mode = True
 
             # capture cmdline degree_arg if present
@@ -289,20 +316,20 @@ def parse_log(path: str) -> Tuple[Optional[int], Dict[int, Record]]:
 
             if not ropt_mode:
                 # -------- polyselect parsing --------
-                m = RE_THREAD_COMPLETED.match(line)
-                if m:
-                    # close any dangling poly block
-                    close_polyselect_block()
+                # m = RE_THREAD_COMPLETED.match(line)
+                # if m:
+                #     # close any dangling poly block
+                #     close_polyselect_block()
 
-                    current_rec = new_record()
-                    current_rec.ad = int(m.group("ad"))
-                    current_rec.thread = int(m.group("thread"))
-                    current_rec.time = float(m.group("time"))
-                    current_rec.ad_time = float(m.group("ad_time"))
+                #     current_rec = new_record()
+                #     current_rec.ad = int(m.group("ad"))
+                #     current_rec.thread = int(m.group("thread"))
+                #     current_rec.time = float(m.group("time"))
+                #     current_rec.ad_time = float(m.group("ad_time"))
 
-                    current_block = None
-                    current_kind = None
-                    continue
+                #     current_block = None
+                #     current_kind = None
+                #     continue
 
                 if RE_RAW_HEADER.match(line):
                     if current_rec is not None:
@@ -328,23 +355,15 @@ def parse_log(path: str) -> Tuple[Optional[int], Dict[int, Record]]:
                     current_block.skew = float(m.group("skew"))
                     current_block.rroots = int(m.group("rroots"))
 
+                    finished_kind = current_kind
                     close_polyselect_block()
-                    continue
 
-                m = RE_SIDE_LINE.match(line)
-                if m and current_block is not None:
-                    sm = {
-                        "side": int(m.group("side")),
-                        "lognorm": float(m.group("lognorm")),
-                        "alpha": float(m.group("alpha")),
-                        "proj": float(m.group("proj")),
-                        "roots": int(m.group("roots")),
-                    }
-                    if m.group("e_label") == "exp_E":
-                        sm["exp_E"] = float(m.group("E"))
-                    else:
-                        sm["E"] = float(m.group("E"))
-                    current_block.side_metrics = sm
+                    # Start a new row ONLY after opt is done (raw+opt pair completed)
+                    if finished_kind == "opt":
+                        current_rec = new_record()
+
+                    current_block = None
+                    current_kind = None
                     continue
 
                 continue
@@ -420,7 +439,15 @@ def parse_log(path: str) -> Tuple[Optional[int], Dict[int, Record]]:
     return degree_arg, records
 
 
-def write_csv(out_path: str, degree_arg: Optional[int], records: Dict[int, Record]) -> None:
+def reexport_logs(records: Dict[int, Record], path: str):
+    with open(path, "w") as f:
+        for record in records.values():
+            record.write(f)
+
+
+def write_csv(
+    out_path: str, degree_arg: Optional[int], records: Dict[int, Record]
+) -> None:
     header, rows = finalize_rows(records)
     for r in rows:
         r["degree_arg"] = degree_arg
@@ -432,19 +459,16 @@ def write_csv(out_path: str, degree_arg: Optional[int], records: Dict[int, Recor
             w.writerow(r)
 
 
-def main() -> None:
+if __name__ == "__main__":
     ap = argparse.ArgumentParser(
         description="Parse cado-nfs polyselect or polyselect_ropt logfile into CSV indexed by a dummy counter (idx)."
     )
     ap.add_argument("logfile", help="Path to polyselect(.log) or polyselect_ropt(.log)")
-    ap.add_argument("-o", "--out", default=None, help="Output CSV path (default: <logfile>.csv)")
-    args = ap.parse_args()
+    ap.add_argument(
+        "-o", "--out", default=None, help="Output CSV path (default: <logfile>.csv)"
+    )
 
     out = args.out or (args.logfile + ".csv")
     degree_arg, records = parse_log(args.logfile)
     write_csv(out, degree_arg, records)
     print(out)
-
-
-if __name__ == "__main__":
-    main()

@@ -1,0 +1,132 @@
+import json
+import pathlib
+import re
+from typing import Dict, Optional
+
+_RE_KV = re.compile(r"^\s*([A-Za-z0-9_.-]+)\s*=\s*(.*?)\s*$")
+
+
+def _strip_inline_comment(s: str) -> str:
+    # Comments start at the first '#' that is not inside double quotes.
+    out = []
+    in_quotes = False
+    i = 0
+    while i < len(s):
+        c = s[i]
+        if c == '"':
+            in_quotes = not in_quotes
+            out.append(c)
+            i += 1
+            continue
+        if c == "#" and not in_quotes:
+            break
+        out.append(c)
+        i += 1
+    return "".join(out).strip()
+
+
+def _unquote(v: str) -> str:
+    v = v.strip()
+    if len(v) >= 2 and v[0] == v[-1] == '"':
+        return v[1:-1]
+    return v
+
+
+def _parse_polyselect_params_from_path(path: str) -> Dict[str, str]:
+    """
+    Return a dict of all tasks.polyselect.* parameters found in the file.
+    Keys are full parameter names (e.g. 'tasks.polyselect.degree').
+    Values are raw strings (unquoted, comments stripped).
+    Later occurrences override earlier ones.
+    """
+    params: Dict[str, str] = {}
+
+    with open(path, "r", encoding="utf-8", errors="replace") as f:
+        for raw_line in f:
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+
+            line = _strip_inline_comment(raw_line)
+            if not line:
+                continue
+
+            m = _RE_KV.match(line)
+            if not m:
+                continue
+
+            key, val = m.group(1), _unquote(m.group(2))
+            if key.startswith("tasks.polyselect."):
+                params[key] = val
+
+    return params
+
+
+def _parse_polyselect_parameters(num_digits: int) -> Dict[str, str]:
+    path_parameters_file = f"{pathlib.Path(__file__).parent.resolve()}/../../cado-nfs/parameters/factor/params.c{num_digits}"
+
+    return _parse_polyselect_params_from_path(path_parameters_file)
+
+
+def _create_config_from_parameters(
+    name_experiment, num_digits, num_threads=150, override_degree=None
+):
+    params = _parse_polyselect_parameters(num_digits)
+
+    config: dict[str, dict[str, dict[str, Optional[str | int]]]] = {
+        "polyselect": {},
+        "polyselect_ropt": {},
+    }
+
+    config["polyselect"]["required"] = {
+        name: params[f"tasks.polyselect.{name}"] for name in ["degree", "P"]
+    }
+
+    if override_degree:
+        config["polyselect"]["required"]["degree"] = override_degree
+
+    # No N as it is sampled at random
+    config["polyselect"]["required"]["N"] = None
+
+    config["polyselect"]["extra"] = {
+        name: params[f"tasks.polyselect.{name}"] for name in ["admax", "nq"]
+    }
+    assert config["polyselect"]["extra"]["admax"] is not None
+    config["polyselect"]["extra"]["incr"] = (
+        int(float(config["polyselect"]["extra"]["admax"])) // 50
+    )
+    config["polyselect"]["extra"]["keep"] = 8
+    config["polyselect"]["extra"]["t"] = num_threads
+
+    config["polyselect_ropt"]["required"] = {"inputpolys": None}
+    config["polyselect_ropt"]["extra"] = {"t": num_threads}
+
+    with open(
+        pathlib.Path(__file__).parent.resolve()
+        / f"configs/config_{name_experiment}/degree_{config['polyselect']['required']['degree']}/{num_digits}_digits/config.json",
+        "w",
+    ) as f:
+        json.dump(config, f, indent="\t\t")
+
+
+def retrieve_all_parameters_from_cado():
+    pattern = re.compile(r"params\.c(\d+)")
+
+    folder = pathlib.Path(
+        f"{pathlib.Path(__file__).parent.resolve()}/../../cado-nfs/parameters/factor"
+    )
+
+    for p in folder.iterdir():
+        m = pattern.search(p.name)
+        if m:
+            num_digits = int(m.group(1))
+            for d in [4, 5, 6]:
+                _create_config_from_parameters(
+                    "with_parameters_cado_NFS",
+                    num_digits,
+                    override_degree=d,
+                )
+
+
+if __name__ == "__main__":
+    retrieve_all_parameters_from_cado()
