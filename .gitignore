@@ -2,3 +2,5 @@ data/
 configs/
 .zed
 .venv
+run_notebook_client.sh
+run_notebook_server.sh
