@@ -94,14 +94,22 @@ def polyselect(N, degree, P, extra_flags=None):
 
     """
     extra_flags = extra_flags or []
-    result = _run(
-        "polyselect/polyselect", "-N", N, "-degree", degree, "-P", P, *extra_flags
-    )
-    return result.stdout
+    try:
+        result = _run(
+            "polyselect/polyselect", "-N", N, "-degree", degree, "-P", P, *extra_flags
+        )
+        return result.stdout
+    except subprocess.CalledProcessError as e:
+        return e.stderr
 
 
 def polyselect_ropt(inputfile, extra_flags=None):
     """ """
     extra_flags = extra_flags or []
-    result = _run("polyselect/polyselect_ropt", "-inputpolys", inputfile, *extra_flags)
-    return result.stdout
+    try:
+        result = _run(
+            "polyselect/polyselect_ropt", "-inputpolys", inputfile, *extra_flags
+        )
+        return result.stdout
+    except subprocess.CalledProcessError as e:
+        return e.stderr
