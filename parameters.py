@@ -69,7 +69,7 @@ def _parse_polyselect_parameters(num_digits: int) -> Dict[str, str]:
 
 
 def _create_config_from_parameters(
-    name_experiment, num_digits, num_threads=150, override_degree=None
+    name_experiment, num_digits, num_threads=100, override_degree=None
 ):
     params = _parse_polyselect_parameters(num_digits)
 

@@ -8,10 +8,10 @@ from random import sample
 from typing import Optional
 
 from Crypto.Util.number import getPrime
-from numpy._core.records import record
 
 from bin_wrappers import polyselect, polyselect_ropt
-from parse_logs_polyselect import parse_log, reexport_logs, write_csv
+from parsing_logs.parse_polyselect import parse_log_polyselect, write_csv_polyselect
+from parsing_logs.parse_ropt import parse_log_ropt, write_csv_ropt
 from read_config import load_config_polyselect, load_config_polyselect_ropt
 
 
@@ -47,9 +47,16 @@ class Experiment:
 
     def export_log_to_csv(self, kind):
         in_file = self.output_log_filename(kind)
-        degree_arg, records = parse_log(in_file)
         out_file = in_file + ".csv"
-        write_csv(out_file, degree_arg, records)
+
+        if kind == "polyselect":
+            degree_arg, records = parse_log_polyselect(in_file)
+            write_csv_polyselect(out_file, degree_arg, records)
+        elif kind == "polyselect_ropt":
+            degree_arg, records = parse_log_ropt(in_file)
+            write_csv_ropt(out_file, degree_arg, records)
+        else:
+            raise ValueError("Not the good kind for parsing")
 
     def run_polyselect(self):
         N, degree, P, extra_args = load_config_polyselect(self.config_filename())
@@ -95,7 +102,7 @@ class Experiment:
     def reduce_output_polyselect(self, num_records: int):
         # parse the output of polyselect and only keeps `num_records` polynomials. Then rewrite the file
         log_file = self.output_log_filename("polyselect")
-        _, records = parse_log(log_file)
+        _, records = parse_log_polyselect(log_file)
         if len(records) <= num_records:
             return
         # rename the old file

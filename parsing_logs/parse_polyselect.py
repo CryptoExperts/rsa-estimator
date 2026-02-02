@@ -1,11 +1,10 @@
 import argparse
 import csv
 import re
-from dataclasses import dataclass, field, fields
-from selectors import PollSelector
-from typing import Any, Dict, List, Optional, Self, TextIO, Tuple
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, TextIO, Tuple
 
-from parsing_utils import RE_CMD, RE_DEGREE, RE_KV, parse_degree_from_cmd
+from parsing_logs.parsing_utils import RE_CMD, RE_KV, parse_degree_from_cmd
 
 RE_RAW_HEADER = re.compile(r"^#\s*Raw polynomial:\s*$")
 RE_OPT_HEADER = re.compile(r"^#\s*Size-optimized polynomial:\s*$")
@@ -110,7 +109,7 @@ class RecordPolyselect:
         self.opt.write(f)
 
 
-def parse_log(path: str) -> Tuple[int, Dict[int, RecordPolyselect]]:
+def parse_log_polyselect(path: str) -> Tuple[int, Dict[int, RecordPolyselect]]:
     degree_arg: int = 0
     records: Dict[int, RecordPolyselect] = {}
 
@@ -212,7 +211,7 @@ def reexport_logs(records: Dict[int, RecordPolyselect], path: str):
             record.write(f)
 
 
-def finalize_rows(
+def finalize_rows_polyselect(
     records: Dict[int, RecordPolyselect],
 ) -> Tuple[List[str], List[Dict[str, Any]]]:
     max_deg = None
@@ -274,10 +273,13 @@ def finalize_rows(
     return header, rows
 
 
-def write_csv(
-    out_path: str, degree_arg: Optional[int], records: Dict[int, RecordPolyselect]
+def write_csv_polyselect(
+    out_path: str,
+    degree_arg: Optional[int],
+    records,
 ) -> None:
-    header, rows = finalize_rows(records)
+    header, rows = finalize_rows_polyselect(records)
+
     for r in rows:
         r["degree_arg"] = degree_arg
 
@@ -299,6 +301,6 @@ if __name__ == "__main__":
 
     args = ap.parse_args()
     out = args.out or (args.logfile + ".csv")
-    degree_arg, records = parse_log(args.logfile)
-    write_csv(out, degree_arg, records)
+    degree_arg, records = parse_log_polyselect(args.logfile)
+    write_csv_polyselect(out, degree_arg, records)
     print(out)

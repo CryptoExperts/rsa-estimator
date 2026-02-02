@@ -1,4 +1,6 @@
+import csv
 import re
+from typing import Dict, Optional
 
 # RE used for both sopt and ropt
 

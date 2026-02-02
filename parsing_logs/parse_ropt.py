@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
-from parsing_utils import RE_CMD, RE_KV, parse_degree_from_cmd
+from parsing_logs.parsing_utils import RE_KV
 
 RE_HASH_ROPT = re.compile(
     r"^\s*#\s*Identifier of the ropt polynomials pair:\s*"
@@ -70,7 +70,6 @@ class PolynomialRopt:
             deg = int(key[1:])
             self.coeffs[deg] = int(val)
         elif key == "skew":
-            print("skew")
             self.skew = float(val)
 
     def max_degree(self) -> Optional[int]:
@@ -94,7 +93,7 @@ class RecordRopt:
     murphy_area: Optional[float] = None
 
 
-def parse_log(path: str) -> Tuple[int, Dict[int, RecordRopt]]:
+def parse_log_ropt(path: str) -> Tuple[int, Dict[int, RecordRopt]]:
     degree_arg: int = 0
     records: Dict[int, RecordRopt] = {}
 
@@ -191,7 +190,7 @@ def parse_log(path: str) -> Tuple[int, Dict[int, RecordRopt]]:
     return degree_arg, records
 
 
-def finalize_rows(
+def finalize_rows_ropt(
     records: Dict[int, RecordRopt],
 ) -> Tuple[List[str], List[Dict[str, Any]]]:
     max_deg = None
@@ -280,10 +279,13 @@ def finalize_rows(
     return header, rows
 
 
-def write_csv(
-    out_path: str, degree_arg: Optional[int], records: Dict[int, RecordRopt]
+def write_csv_ropt(
+    out_path: str,
+    degree_arg: Optional[int],
+    records,
 ) -> None:
-    header, rows = finalize_rows(records)
+    header, rows = finalize_rows_ropt(records)
+
     for r in rows:
         r["degree_arg"] = degree_arg
 
@@ -305,6 +307,6 @@ if __name__ == "__main__":
 
     args = ap.parse_args()
     out = args.out or (args.logfile + ".csv")
-    degree_arg, records = parse_log(args.logfile)
-    write_csv(out, degree_arg, records)
+    degree_arg, records = parse_log_ropt(args.logfile)
+    write_csv_ropt(out, degree_arg, records)
     print(out)
