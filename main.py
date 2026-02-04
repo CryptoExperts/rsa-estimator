@@ -9,8 +9,10 @@ def experiment_with_parameters_cado_NFS():
         f"{pathlib.Path(__file__).parent.resolve()}/configs/config_with_parameters_cado_NFS/"
     )
 
-    for degree in [6, 5, 4]:
+    for degree in [5, 4, 6]:
         for num_digits in range(30, 321):
+            if degree == 4 and num_digits < 100:
+                continue
             if (prefix_path / f"degree_{degree}/{num_digits}_digits").exists():
                 print(f"d={degree}; num_digits={num_digits}")
                 experiment = create_experiment_random_N(

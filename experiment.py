@@ -10,7 +10,11 @@ from typing import Optional
 from Crypto.Util.number import getPrime
 
 from bin_wrappers import polyselect, polyselect_ropt
-from parsing_logs.parse_polyselect import parse_log_polyselect, write_csv_polyselect
+from parsing_logs.parse_polyselect import (
+    parse_log_polyselect,
+    reexport_logs,
+    write_csv_polyselect,
+)
 from parsing_logs.parse_ropt import parse_log_ropt, write_csv_ropt
 from read_config import load_config_polyselect, load_config_polyselect_ropt
 

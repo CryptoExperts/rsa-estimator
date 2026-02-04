@@ -28,11 +28,11 @@ def _run(cmd, *args, check=True, text=True, **kwargs):
 
     # Read live
     for line in proc.stdout:
-        # sys.stdout.write(line)
+        sys.stdout.write(line)
         captured_stdout.append(line)
 
     for line in proc.stderr:
-        # sys.stderr.write(line)
+        sys.stderr.write(line)
         captured_stderr.append(line)
 
     proc.wait()

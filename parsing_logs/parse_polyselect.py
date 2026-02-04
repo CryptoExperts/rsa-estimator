@@ -105,8 +105,10 @@ class RecordPolyselect:
 
     def write(self, f: TextIO):
         """Only write the size-optimized polynomial"""
-        assert self.opt is not None
-        self.opt.write(f)
+        if self.opt is None:
+            raise ValueError
+        else:
+            self.opt.write(f)
 
 
 def parse_log_polyselect(path: str) -> Tuple[int, Dict[int, RecordPolyselect]]:
@@ -208,7 +210,11 @@ def parse_log_polyselect(path: str) -> Tuple[int, Dict[int, RecordPolyselect]]:
 def reexport_logs(records: Dict[int, RecordPolyselect], path: str):
     with open(path, "w") as f:
         for record in records.values():
-            record.write(f)
+            try:
+                record.write(f)
+            except ValueError:
+                print("A None value was detexted while reexporting")
+                continue
 
 
 def finalize_rows_polyselect(
