@@ -1,12 +1,14 @@
 # Installation
 
-- Create the venv and install the dependencies
+Run the script in rsa_estimator
 
 ```
-python3 -m venv .venv_rsa_estimator
-source .venv_rsa_estimator/bin/activate
-pip install -r requirements.txt
+cd rsa_estimator
+chmod +x setup_venv.sh
+./setup_venv.sh
 ```
+
+This will create the virtual environment, as well as installing git hooks.
 
 - Create a symlink to the build folder for your machine of Cado-NFS
 
