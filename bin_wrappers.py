@@ -8,10 +8,9 @@ _BIN_DIR = (_THIS_DIR / "build").resolve()
 
 
 def _run(cmd, *args, check=True, text=True, **kwargs):
-    """Run a binary, mirror its output to the terminal, and capture it."""
     full_cmd = [str(_BIN_DIR / cmd), *map(str, args)]
+    print(f"Running:{' '.join(full_cmd)}")
 
-    # Start process without capture_output=True
     proc = subprocess.Popen(
         full_cmd,
         stdout=subprocess.PIPE,
@@ -20,37 +19,20 @@ def _run(cmd, *args, check=True, text=True, **kwargs):
         **kwargs,
     )
 
-    captured_stdout = []
-    captured_stderr = []
+    out, err = proc.communicate()  # reads both pipes concurrently
 
-    assert proc.stdout
-    assert proc.stderr
-
-    # Read live
-    for line in proc.stdout:
-        sys.stdout.write(line)
-        captured_stdout.append(line)
-
-    for line in proc.stderr:
-        sys.stderr.write(line)
-        captured_stderr.append(line)
-
-    proc.wait()
+    if out:
+        sys.stdout.write(out)
+    if err:
+        sys.stderr.write(err)
 
     if check and proc.returncode != 0:
         raise subprocess.CalledProcessError(
-            proc.returncode,
-            full_cmd,
-            output="".join(captured_stdout),
-            stderr="".join(captured_stderr),
+            proc.returncode, full_cmd, output=out, stderr=err
         )
 
-    # Return something similar to subprocess.CompletedProcess
     return subprocess.CompletedProcess(
-        args=full_cmd,
-        returncode=proc.returncode,
-        stdout="".join(captured_stdout),
-        stderr="".join(captured_stderr),
+        args=full_cmd, returncode=proc.returncode, stdout=out, stderr=err
     )
 
 
