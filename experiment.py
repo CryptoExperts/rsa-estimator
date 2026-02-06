@@ -7,9 +7,8 @@ from pathlib import Path
 from random import sample
 from typing import Optional
 
-from Crypto.Util.number import getPrime
-
 from bin_wrappers import polyselect, polyselect_ropt
+from Crypto.Util.number import getPrime
 from parsing_logs.parse_polyselect import (
     parse_log_polyselect,
     reexport_logs,

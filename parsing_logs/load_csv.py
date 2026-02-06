@@ -24,7 +24,6 @@ def merge_polyselect_and_ropt(df1, df2, d):
     KEY_MAP = {
         "hash": "hash",
         "n": "n",
-        "degree_arg": "degree_arg",
         "input_Y0": "opt_Y0",
         "input_Y1": "opt_Y1",
         "input_c0": "opt_c0",
@@ -48,7 +47,8 @@ def merge_polyselect_and_ropt(df1, df2, d):
     assert df1.shape[0] == df2.shape[0], (
         f"Failed to merge both sides because number of rows differs: {df1.shape[0]} vs {df2.shape[0]}"
     )
-    assert df1.shape[0] > 0, "Empty Dataset"
+    if df1.shape[0] == 0:
+        print("Warning: Empty Dataset !")
 
     df = df1.merge(
         df2,

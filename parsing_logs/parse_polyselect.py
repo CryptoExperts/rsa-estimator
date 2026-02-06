@@ -62,7 +62,7 @@ class PolynomialPolyselect:
 
     def write(self, f: TextIO):
         """For now, only the size-optimized polynomial"""
-        assert self.kind == "opt"
+        comment_prefix = "# " if self.kind == "raw" else ""
         for component in [
             self.n,
             self.Y0,
@@ -73,15 +73,20 @@ class PolynomialPolyselect:
             self.rroots,
         ]:
             assert component is not None
-        f.write("# Size-optimized polynomial:\n")
-        f.write(f"n: {self.n}\n")
-        f.write(f"Y0: {self.Y0}\n")
-        f.write(f"Y1: {self.Y1}\n")
+        if self.kind == "opt":
+            f.write("# Size-optimized polynomial:\n")
+        elif self.kind == "raw":
+            f.write("# Raw polynomial:\n")
+        f.write(comment_prefix + f"n: {self.n}\n")
+        f.write(comment_prefix + f"Y0: {self.Y0}\n")
+        f.write(comment_prefix + f"Y1: {self.Y1}\n")
         degree = len(self.coeffs)
         for i in range(degree):
-            f.write(f"c{i}: {self.coeffs[i]}\n")
+            f.write(comment_prefix + f"c{i}: {self.coeffs[i]}\n")
+        prefix_stats = "# " if self.kind == "opt" else "# raw "
         f.write(
-            f"# exp_E {self.exp_E}, lognorm {self.lognorm}, skew {self.skew}, {self.rroots} rroots\n"
+            prefix_stats
+            + f"exp_E {self.exp_E}, lognorm {self.lognorm}, skew {self.skew}, {self.rroots} rroots\n"
         )
         f.write("\n")
 
@@ -105,10 +110,18 @@ class RecordPolyselect:
 
     def write(self, f: TextIO):
         """Only write the size-optimized polynomial"""
-        if self.opt is None:
+        if self.raw is None or self.opt is None:
             raise ValueError
         else:
+            self.raw.write(f)
             self.opt.write(f)
+            # print the stats line
+            assert self.collision_pair
+            f.write(
+                f"# Found match for polynomials pair below: ({self.collision_pair[0][0]},{self.collision_pair[0][1]}) ({self.collision_pair[1][0]},{self.collision_pair[1][1]}) for ad={self.ad}, q={self.q}, rq={self.rq}, m0={self.m0}\n"
+            )
+            f.write(f"# Identifier of the sopt polynomials pair: {self.hash}\n")
+            f.write("\n")
 
 
 def parse_log_polyselect(path: str) -> Tuple[int, Dict[int, RecordPolyselect]]:
@@ -243,7 +256,9 @@ def finalize_rows_polyselect(
         ]
         return cols
 
-    header = base_cols + poly_cols("raw") + poly_cols("opt")
+    extra_cols = ["ad", "q", "rq", "m0", "p1", "p2", "collision"]
+
+    header = base_cols + poly_cols("raw") + poly_cols("opt") + extra_cols
     rows: List[Dict[str, Any]] = []
 
     def fill_poly(
@@ -262,14 +277,20 @@ def finalize_rows_polyselect(
 
     for idx in sorted(records):
         rec = records[idx]
-        if rec.raw is None or rec.opt is None:
+        if rec is None or rec.collision_pair is None:
             continue
-        assert rec.raw.n == rec.opt.n
         row: Dict[str, Any] = {
             "idx": rec.idx,
             "hash": rec.hash,
             "n": rec.raw.n if rec.raw else None,
             "degree_arg": None,  # set later
+            "ad": rec.ad,
+            "q": rec.q,
+            "rq": rec.rq,
+            "m0": rec.m0,
+            "p1": rec.collision_pair[0][0],
+            "p2": rec.collision_pair[1][0],
+            "collision": rec.collision_pair[0][1],
         }
 
         fill_poly(row, "raw", rec.raw)
