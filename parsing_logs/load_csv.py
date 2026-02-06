@@ -1,3 +1,5 @@
+from math import ceil
+
 import pandas as pd
 
 
@@ -56,12 +58,22 @@ def merge_polyselect_and_ropt(df1, df2, d):
         left_on=left_on,
         right_on=right_on,
         validate="one_to_one",
-        indicator=True,
         suffixes=["_ropt", None],
     )
 
     assert df1.shape[0] == df.shape[0], f"Dropped {df1.shape[0] - df.shape[0]} lines"
     return df
+
+
+def load_parameters(csv_path: str):
+    df_params = pd.read_csv(csv_path, index_col=0, dtype=int)
+    return df_params
+
+
+def merge_polyselect_and_params(df, df_params):
+    df["num_digits"] = ceil(df["n"])
+    # TODO
+    return df.merge(df_params, how="left", on="num_digits")
 
 
 # if __name__ == "__main__":

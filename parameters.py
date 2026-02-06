@@ -3,6 +3,8 @@ import pathlib
 import re
 from typing import Dict, Optional
 
+import pandas as pd
+
 _RE_KV = re.compile(r"^\s*([A-Za-z0-9_.-]+)\s*=\s*(.*?)\s*$")
 
 
@@ -63,7 +65,7 @@ def _parse_polyselect_params_from_path(path: str) -> Dict[str, str]:
 
 
 def _parse_polyselect_parameters(num_digits: int) -> Dict[str, str]:
-    path_parameters_file = f"{pathlib.Path(__file__).parent.resolve()}/../../cado-nfs/parameters/factor/params.c{num_digits}"
+    path_parameters_file = f"{pathlib.Path(__file__).parent.resolve()}/../inria_kleptomaniak_cado_nfs/parameters/factor/params.c{num_digits}"
 
     return _parse_polyselect_params_from_path(path_parameters_file)
 
@@ -128,5 +130,31 @@ def retrieve_all_parameters_from_cado():
                 )
 
 
+def export_all_parameters_to_csv():
+    pattern = re.compile(r"params\.c(\d+)")
+
+    folder = pathlib.Path(
+        f"{pathlib.Path(__file__).parent.resolve()}/../inria_kleptomaniak_cado_nfs/parameters/factor"
+    )
+
+    rows = []
+    for p in folder.iterdir():
+        m = pattern.search(p.name)
+        if m:
+            num_digits = int(m.group(1))
+            params = _parse_polyselect_parameters(num_digits)
+            degree_cado = params["tasks.polyselect.degree"]
+            P = params["tasks.polyselect.P"]
+            admax = params["tasks.polyselect.admax"]
+            nq = params["tasks.polyselect.nq"]
+
+            rows.append([num_digits, degree_cado, P, admax, nq])
+
+    df = pd.DataFrame(rows, columns=["num_digits", "degree_cado", "P", "admax", "nq"])
+
+    df.to_csv("data/experiment_with_parameters_cado_NFS/parameters.csv")
+
+
 if __name__ == "__main__":
-    retrieve_all_parameters_from_cado()
+    # retrieve_all_parameters_from_cado()
+    export_all_parameters_to_csv()
