@@ -4,6 +4,16 @@ from math import log2
 from experiment import create_experiment_random_N
 
 
+def experiment_many_measurements_for_same_N():
+    for num_digits in [175]:
+        experiment = create_experiment_random_N(
+            "many_measurements_for_same_N",
+            [f"{num_digits}_digits"],
+            round(num_digits * log2(10)),
+        )
+        experiment.run_polyselect()
+
+
 def experiment_with_parameters_cado_NFS():
     prefix_path = pathlib.Path(
         f"{pathlib.Path(__file__).parent.resolve()}/configs/config_with_parameters_cado_NFS/"
@@ -11,8 +21,6 @@ def experiment_with_parameters_cado_NFS():
 
     for degree in [5, 4, 6]:
         for num_digits in range(30, 321):
-            if degree == 4 and num_digits < 100:
-                continue
             if (prefix_path / f"degree_{degree}/{num_digits}_digits").exists():
                 print(f"d={degree}; num_digits={num_digits}")
                 experiment = create_experiment_random_N(
@@ -32,35 +40,5 @@ def experiment_different_sizes_for_N_several_degrees():
             experiment.run_all()
 
 
-# def experiment_remove_filter():
-#     """
-#     CAUTION: This requires to recompile Cado-NFS with the filters removed
-#     """
-#     Experiment("remove_filter", "full", None).run()
-
-
-# def experiment_remove_first_filter():
-#     """
-#     CAUTION: This requires to recompile Cado-NFS with only the first filter removed
-#     """
-#     Experiment("remove_first_filter", "full", None).run()
-
-
-# def experiment_remove_second_filter():
-#     """
-#     CAUTION: This requires to recompile Cado-NFS with only the second filter removed
-#     """
-#     Experiment("remove_second_filter", "full", None).run()
-
-
-def quick_test_parameters_cado(degree, num_digits):
-    experiment = create_experiment_random_N(
-        "with_parameters_cado_NFS",
-        [f"degree_{degree}", f"{num_digits}_digits"],
-        round(num_digits * log2(10)),
-    )
-    experiment.run_all()
-
-
 if __name__ == "__main__":
-    experiment_with_parameters_cado_NFS()
+    experiment_many_measurements_for_same_N()
