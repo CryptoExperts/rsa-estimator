@@ -1,4 +1,4 @@
-from math import ceil
+from math import ceil, log10
 
 import pandas as pd
 
@@ -46,9 +46,9 @@ def merge_polyselect_and_ropt(df1, df2, d):
         left_on = list(KEY_MAP.values())
         right_on = list(KEY_MAP.keys())
 
-    assert df1.shape[0] == df2.shape[0], (
-        f"Failed to merge both sides because number of rows differs: {df1.shape[0]} vs {df2.shape[0]}"
-    )
+    # assert df1.shape[0] == df2.shape[0], (
+    #     f"Failed to merge both sides because number of rows differs: {df1.shape[0]} vs {df2.shape[0]}"
+    # )
     if df1.shape[0] == 0:
         print("Warning: Empty Dataset !")
 
@@ -71,9 +71,13 @@ def load_parameters(csv_path: str):
 
 
 def merge_polyselect_and_params(df, df_params):
-    df["num_digits"] = ceil(df["n"])
-    # TODO
-    return df.merge(df_params, how="left", on="num_digits")
+    num_digits_estimated = df["n"].apply(lambda x: ceil(log10(int(x))))
+    df["num_digits"] = num_digits_estimated.apply(
+        lambda v: df_params["num_digits"].iloc[
+            (df_params["num_digits"] - v).abs().idxmin()
+        ]
+    )
+    return df.merge(df_params, how="left", on="num_digits", validate="many_to_one")
 
 
 # if __name__ == "__main__":

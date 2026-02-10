@@ -4,8 +4,6 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
-from parsing_logs.parsing_utils import RE_KV
-
 RE_HASH_ROPT = re.compile(
     r"^\s*#\s*Identifier of the ropt polynomials pair:\s*"
     r"(?P<hash>[0-9a-fA-F]+)$"
@@ -14,6 +12,9 @@ RE_HASH_ROPT = re.compile(
 RE_INPUT_HEADER = re.compile(r"^###\s*input polynomial\s+(?P<i>\d+)\s*###\s*$")
 RE_ROPT_HEADER = re.compile(r"^###\s*root-optimized polynomial\s+(?P<i>\d+)\s*###\s*$")
 
+RE_KV_ROPT = re.compile(
+    r"^\s*(?:#\s*)?(?P<key>n|Y0|Y1|c\d+|skew)\s*:\s*(?P<val>-?\d+(?:\.\d+)?)\s*$"
+)
 
 RE_METRICS_INPUT = re.compile(
     r"^\s*#\s*#?\s*side\s+(?P<side>\d+)\s+"
@@ -21,7 +22,7 @@ RE_METRICS_INPUT = re.compile(
     r"exp_E\s+(?P<exp_E>-?\d+(?:\.\d+)?),\s*"
     r"alpha\s+(?P<alpha>-?\d+(?:\.\d+)?)\s*"
     r"\(proj\s+(?P<proj>-?\d+(?:\.\d+)?)\),\s*"
-    r"(?P<rroots>\d+)\s+real\s+roots\s*$"
+    r"(?P<rroots>\d+)\s+real\s+root(?:s)?\s*$"
 )
 
 RE_METRICS_ROPT = re.compile(
@@ -150,7 +151,7 @@ def parse_log_ropt(path: str) -> Tuple[int, Dict[int, RecordRopt]]:
                     current_polynomial = PolynomialRopt(kind="ropt")
                 continue
 
-            m = RE_KV.match(line)
+            m = RE_KV_ROPT.match(line)
             if m and current_polynomial is not None and current_kind is not None:
                 current_polynomial.set_kv(m.group("key"), m.group("val"))
                 continue

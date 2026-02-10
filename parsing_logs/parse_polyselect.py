@@ -4,18 +4,21 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, TextIO, Tuple
 
-from parsing_logs.parsing_utils import RE_CMD, RE_KV, parse_degree_from_cmd
+from parsing_logs.parsing_utils import RE_CMD, parse_degree_from_cmd
 
 RE_RAW_HEADER = re.compile(r"^#\s*Raw polynomial:\s*$")
 RE_OPT_HEADER = re.compile(r"^#\s*Size-optimized polynomial:\s*$")
-# polyselect metrics line (raw or opt)
+
+NUM = r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?"  # for scientific notation
+
 RE_METRICS_POLYSELECT = re.compile(
-    r"^\s*(?:#\s*)?(?:(?P<prefix>raw)\s+)?"
-    r"exp_E\s+(?P<exp_E>-?\d+(?:\.\d+)?),\s*"
-    r"lognorm\s+(?P<lognorm>-?\d+(?:\.\d+)?),\s*"
-    r"skew\s+(?P<skew>-?\d+(?:\.\d+)?),\s*"
-    r"(?P<rroots>\d+)\s+rroots\s*$"
+    rf"^\s*(?:#\s*)?(?:(?P<prefix>raw)\s+)?"
+    rf"exp_E\s+(?P<exp_E>{NUM}),\s*"
+    rf"lognorm\s+(?P<lognorm>{NUM}),\s*"
+    rf"skew\s+(?P<skew>{NUM}),\s*"
+    rf"(?P<rroots>\d+)\s+rroots\s*$"
 )
+
 
 RE_METRICS_ADDITIONAL_INFO_POLYSELECT = re.compile(
     r"^\s*#\s*Found match for polynomials pair below:\s*"
@@ -30,6 +33,10 @@ RE_METRICS_ADDITIONAL_INFO_POLYSELECT = re.compile(
 RE_HASH_POLYSELECT = re.compile(
     r"^\s*#?\s*Identifier of the sopt polynomials pair:\s*"
     r"(?P<identifier>[0-9a-fA-F]+)\s*$"
+)
+
+RE_KV_POLYSELECT = re.compile(
+    r"^\s*(?:#\s*)?(?P<key>n|Y0|Y1|c\d+)\s*:\s*(?P<val>-?\d+)\s*$"
 )
 
 
@@ -181,7 +188,7 @@ def parse_log_polyselect(path: str) -> Tuple[int, Dict[int, RecordPolyselect]]:
                     current_polynomial = PolynomialPolyselect(kind="opt")
                 continue
 
-            m = RE_KV.match(line)
+            m = RE_KV_POLYSELECT.match(line)
             if m and current_polynomial is not None and current_kind is not None:
                 current_polynomial.set_kv(m.group("key"), int(m.group("val")))
                 continue
