@@ -5,7 +5,7 @@ from experiment import create_experiment_random_N
 
 
 def experiment_many_measurements_for_same_N():
-    for num_digits in [175]:
+    for num_digits in [160, 200]:
         experiment = create_experiment_random_N(
             "many_measurements_for_same_N",
             [f"{num_digits}_digits"],
