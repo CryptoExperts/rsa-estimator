@@ -1,17 +1,23 @@
 import pathlib
 from math import log2
 
-from experiment import create_experiment_random_N
+from experiment import Experiment, create_experiment_random_N
+
+
+def quick_experiment_100_digits():
+    experiment = Experiment("quick_experiment_100_digits", [])
+    experiment.run_polyselect()
 
 
 def experiment_many_measurements_for_same_N():
-    for num_digits in [160, 200]:
-        experiment = create_experiment_random_N(
-            "many_measurements_for_same_N",
-            [f"{num_digits}_digits"],
-            round(num_digits * log2(10)),
-        )
-        experiment.run_polyselect()
+    for num_digits in [165, 185, 210]:
+        for i in range(0, 1):
+            experiment = create_experiment_random_N(
+                "many_measurements_for_same_N",
+                [f"{num_digits}_digits", f"{i}-th_try"],
+                round(num_digits * log2(10)),
+            )
+            experiment.run_polyselect()
 
 
 def experiment_with_parameters_cado_NFS():
@@ -41,4 +47,4 @@ def experiment_different_sizes_for_N_several_degrees():
 
 
 if __name__ == "__main__":
-    experiment_many_measurements_for_same_N()
+    quick_experiment_100_digits()
