@@ -1,3 +1,4 @@
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -93,5 +94,17 @@ def polyselect_ropt(inputfile, extra_flags=None):
             "polyselect/polyselect_ropt", "-inputpolys", inputfile, *extra_flags
         )
         return result.stdout
+    except subprocess.CalledProcessError as e:
+        return e.stderr
+
+
+def score(inputfile):
+    try:
+        output = _run("polyselect/score", inputfile)
+        # perse the output
+        data = dict(re.findall(r"(\w+)\s*=\s*([-+eE0-9.]+)", output.stdout))
+        data = {k: float(v) for k, v in data.items()}
+
+        print(data)
     except subprocess.CalledProcessError as e:
         return e.stderr

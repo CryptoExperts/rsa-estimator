@@ -1,43 +1,11 @@
-from random import sample
+from random import sample, randint
+import itertools
 
 from sage.all import *
 from sympy import nextprime
-from tree import all_primes, all_paths
+from tree import all_primes, all_paths, projective_alpha, evaluate_path, partial_alpha_affine
 from math import log10, ceil, sqrt
 from prime_knapsack import knapsack_primes
-
-BOUND_P = nextprime(20)
-DEGREE = 5
-
-
-def compute_roots_n(p, q, n, coeffs_f):
-    Rn = Integers(n)
-    P.<x> = PolynomialRing(Rn)
-
-    f = sum([int(c) * x**i for i, c in enumerate(coeffs_f)])
-    #f = c5*x^5 + c4*x^4 + c3*x^3 + c2*x^2 + c1*x + c0
-
-    # roots mod p
-    Rp = GF(p)
-    Pp.<x> = PolynomialRing(Rp)
-    fp = f.change_ring(Rp)
-    roots_p = [int(r) for r in fp.roots(multiplicities=False)]
-
-    # roots mod q
-    Rq = GF(q)
-    Pq.<x> = PolynomialRing(Rq)
-    fq = f.change_ring(Rq)
-    roots_q = [int(r) for r in fq.roots(multiplicities=False)]
-
-    # CRT recombination: every pair gives a root mod n
-    roots_n = [crt(rp, rq, p, q) for rp in roots_p for rq in roots_q]
-
-    # optional: unique + as elements of Z/nZ
-    roots_n = [Rn(r) for r in sorted(set(roots_n))]
-
-    return roots_n
-
-
 
 
 
@@ -64,7 +32,7 @@ def crt_vector_multi(vs, ps):
     return vector(ZM, cur)
 
 
-def build_matrix_A(p, q_p, precomputed_coeffs):
+def build_matrix_A(p, q_p, precomputed_coeffs, degree):
 
     # define the finite field
     Fp = GF(p)
@@ -75,163 +43,253 @@ def build_matrix_A(p, q_p, precomputed_coeffs):
     # sample roots
     roots = sample(
         range(0, p), k=q_p
-    )  # Let's not use the root in zero as it won't be useful in practice
+    )
 
-    A_raw = [[r**i for i in range(DEGREE - 2)] for r in roots]
-    b_raw = [ -1 *  sum([coeff * r**(DEGREE - 2 + i) for i, coeff in enumerate(precomputed_coeffs)]) for r in roots]
+    A_raw = [[r**i for i in range(degree - 2)] for r in roots]
+    b_raw = [ -1 *  sum([coeff * r**(degree - 2 + i) for i, coeff in enumerate(precomputed_coeffs)]) for r in roots]
     A = matrix(Fp, A_raw)
     b = vector(Fp, b_raw)
     return A, b, roots
 
 
-def solve_kernels(num_roots, primes, precomputed_coeffs):
-    kernels = []
-    roots = []
+def gen_candidate_mod_p(q_p, p, precomputed_coeffs, degree):
+    target_q_p = q_p
+    unknowns = degree - len(precomputed_coeffs) + 1
 
-    for q_p, p in zip(num_roots, primes):
-        A_p, b_p, roots_p = build_matrix_A(p, q_p, precomputed_coeffs)
+    Fp = GF(p)
+    R = PolynomialRing(Fp, 'x')
 
-        K = A_p.solve_right(b_p)
-        # while not K:
-        #     A_p, b_p, roots_p = build_matrix_A(p, q_p, precomputed_coeffs)
-        #     print(K)
-        #     K = A_p.solve_right(b_p)
+    if q_p == 0:
+        V = VectorSpace(Fp, unknowns)
+        x0 = V.zero_vector()
+        B = list(V.basis())
+        roots_p = set()
+    else:
+        if q_p > degree - 2:
+            q_p = degree - 2
+        A_p, b_p, roots_p = build_matrix_A(p, q_p, precomputed_coeffs, degree)
+        x0 = vector(Fp, A_p.solve_right(b_p))
+        B = [vector(Fp, v) for v in A_p.right_kernel().basis()]
+        roots_p = set(roots_p)
 
-        roots.append(roots_p)
+    tail_coeffs = [Fp(ZZ(a)) for a in precomputed_coeffs]
+    zero = vector(Fp, [0] * unknowns)
 
-        # Normalize output:
-        # - if K is a vector -> wrap it as a 1-element basis
-        # - if K is an affine/subspace solution object -> take its basis vectors
-        if hasattr(K, "basis"):  # solution space / module / vector space
-            B = [vector(A_p.base_ring(), v) for v in K.basis()]
-        else:  # assume it's a single solution vector
-            B = [vector(A_p.base_ring(), K)]
+    for c in itertools.product(Fp, repeat=len(B)):
+        candidate = x0 + sum((c[i] * B[i] for i in range(len(B))), zero)
 
-        kernels.append(B)
+        f = R(list(candidate) + tail_coeffs)
 
-    return kernels, roots
+        if f.discriminant() == 0:
+            continue
 
-def lift_kernel(kernels, ps):
-    """
-    Lift each kernel[i] (mod ps[i]) into Z_{prod ps} with 0 mod ps[j!=i].
-    Expects: len(kernel) == len(ps)
-    """
-    if len(kernels) != len(ps):
-        raise ValueError(f"Expected {len(ps)} kernel vectors, got {len(kernels)}")
-
-    # compute the largest number of vectors of a kernel
-    max_size = max([len(k) for k in kernels])
-    zeros = tuple([0 for _ in range(DEGREE+1)])
-    for k in kernels:
-        missing_members = max_size - len(k)
-        for _ in range(missing_members):
-            k.append(zeros)
-
-    out = []
-    for d_i in range(max_size):
-        flattened = [k[d_i] for k in kernels]
-        out.append(crt_vector_multi(flattened, list(ps)))
-    return out
-
-def main(q_ps, primes, precomputed_coeffs):
-    assert len(precomputed_coeffs)
-    kernels, roots = solve_kernels(q_ps, primes, precomputed_coeffs)
-    return lift_kernel(kernels, primes)
+        actual_roots = [r for r in Fp if f(r) == 0]
+        #print(actual_roots)
+        if len(actual_roots) != target_q_p:
+           # print(f"p = {p}, {len(actual_roots)} vs {target_q_p}")
+            continue
+        yield f
 
 
-
-def filter_primes(q_ps, primes):
-    assert len(q_ps) == len(primes)
-
-    return [q_p for q_p in q_ps if q_p], [p for i, p in enumerate(primes) if q_ps[i]]
+def crt_lift_polynomial_dict(poly_dict):
+    ps = list(poly_dict.keys())
+    bar_p = prod(ps)
 
 
-def compute_primes_projective(ad):
+    polys = list(poly_dict.values())
+    var = polys[0].parent().variable_name()
+    dmax = max(f.degree() for f in polys if f != 0)
+
+
+    R = PolynomialRing(Zmod(bar_p), var)
+    x = R.gen()
+
+    coeffs = []
+    for i in range(dmax + 1):
+        residues = []
+        moduli = []
+        for p, f in poly_dict.items():
+            a = f[i] if i <= f.degree() else 0
+            residues.append(ZZ(a))
+            moduli.append(ZZ(p))
+        c = residues[0]
+        m = moduli[0]
+        for a, p in zip(residues[1:], moduli[1:]):
+            c = crt(c, a, m, p)
+            m *= p
+        coeffs.append(R.base_ring()(c))
+
+    return R(coeffs)
+
+
+def generator_is_empty(gen):
+    try:
+        first = next(gen)
+    except StopIteration:
+        return True, None
+    return False, first
+
+def restart_gen(gen, first):
+    yield first
+    yield from gen
+
+def gen_candidate_polynomials(q_ps, primes, precomputed_coeffs, degree):
+    gens = [
+        (p, gen_candidate_mod_p(q_p, p, precomputed_coeffs, degree))
+        for q_p, p in zip(q_ps, primes)
+    ]
+
+    def rec(i, state):
+        if i == len(gens):
+            yield crt_lift_polynomial_dict(state)
+            return
+
+        p, gen = gens[i]
+        for f in gen:
+            state[p] = f
+            yield from rec(i + 1, state)
+            del state[p]
+
+    yield from rec(0, {})
+
+def compute_primes_projective(ad, ad_minus_one):
     result = []
     for p in all_primes(round(sqrt(ad))):
         if ad % p == 0:
+            assert ad_minus_one % p != 0, f"Prime {p} divided a_d, but also a_[d-1]. This is a problem, because the projective root will not behave like a simple root."
             result.append(p)
     return result
 
 
-def check_resultant(f_coeffs, g_coeffs, n):
-    # Integer polynomial ring
-    P.<x> = PolynomialRing(ZZ)
-
-    # Build polynomials over ZZ
-    f = P(f_coeffs)
-    g = P(g_coeffs)
-
+def check_resultant(f, g):
     # Compute resultant in ZZ
     res = f.resultant(g)
-    print("Resultant: ",  res)
-    print(log10(abs(res)))
     return res
 
 
 def level_coeffs_low_degree(new_coeffs, old_coeffs, bar_p):
-    print("bar_p", bar_p)
     leveled = []
-    for new, old in zip(new_coeffs[:-1], old_coeffs[:-1]):
-        if old <0:
-            tmp = -int(new)
-            while tmp > old:
-                tmp = tmp - bar_p
-        else:
-            tmp = int(new)
-            while tmp < old:
-                tmp = tmp + bar_p
+    for new, old in zip(new_coeffs, old_coeffs):
+        tmp = int(new)
+        k = ceil((old - tmp) / bar_p - 0.5)
+        tmp += k * bar_p
         leveled.append(tmp)
-    return leveled + [int(new_coeffs[-1])]
+    return leveled
 
-if __name__ == "__main__":
-    target_alpha = -5.18
 
-    Y0 =  -23344298579402514508
-    Y1 = 3073956649223
-    g = [Y0, Y1]
+def roots_mod_n(coeffs, n):
+    R = Integers(n)
+    P.<x> = PolynomialRing(R)
+    f = P(list(coeffs))
+    return len([a for a in range(n) if f(R(a)) == 0])
 
-    p = 76338182158569938508149201559148938176864115264827
-    q =  81582586502029525272299296762091128258313986129867
-    n = 6227866349359218994572968163430960616437078010464635289989059048357872113701364903491720027519288009
+
+
+
+
+def format_output(f, g, resultant, skew, target_alpha, alpha_beyond, computed_proj_alpha, disc):
+    return f"""# Crafted polynomial:
+n: {abs(resultant)}
+Y0: {g[0]}
+Y1: {g[1]}\n""" + "\n".join([f"c{i}: {f[i]}" for i in range(len(f))]) + f"\nskew: {skew}\n# target_alpha: {target_alpha}\n# alpha_beyond: {alpha_beyond}\n# computed_proj_alpha: {computed_proj_alpha}\n# disc = {disc}"
+
+
+def compute_alpha_beyond_bound(f_coeffs, bound_p):
+    #compute_alpha between bound_p and 2000
+    alpha_beyond = 0
+    for p in all_primes(2000):
+        if p > bound_p:
+            q_p = roots_mod_n(f_coeffs, p)
+            alpha_beyond += partial_alpha_affine(p, q_p)
+    return alpha_beyond
+
+
+
+def big_gen_omg():
+    degree = 6
+    target_alpha = -6.60
+    skew = 5119.780
+
+    Y0 =  -1875037491456779688967888
+    Y1 = 1048053528473287031
+    g_coeffs = [Y0, Y1]
+
+    p = 656267753464579768426283187995650551311667625727502323069494540482069953939
+    q =  718479983102134205537218850262614019328541047363538228371749794901212158733
+    n = 471515244419706848740860139952273518111428422186417170264347574373255381490990376031877573017588908101354038745563912250091407769416860235684066599287
     assert p * q == n
 
-    ad = 115200
+    ad = 10324440
     #precomputed coeffs: de d-2 a d
-    precomputed_coeffs = [-8036607616023, -1335636864, ad]
+    precomputed_coeffs = [-49605342529374329, -4408859076187, ad]
 
     #original_low_degrees coeffs: from 0 to d-3
-    original_low_degree_coeffs = [-20788451592904166815896, 61007291863479939533, 13170561547595470]
+    original_low_degree_coeffs = [-1379409900710097500607506381595, 3223909018667340723892857912, 975279952150954013407068, 320389490922087063679]
 
-    bound_p = max(knapsack_primes(13170561547595470)) + 1  #this is the a_{d-3} of the ropt output
-    primes_projective = compute_primes_projective(ad)
+    bound_p = max(knapsack_primes(abs(original_low_degree_coeffs[-1]))) + 1  #this is the a_{d-3} of the ropt output
+    print("bound_p:", bound_p)
+    primes_projective = compute_primes_projective(ad, precomputed_coeffs[-2])
+    print("primes_projective:", primes_projective)
 
+    computed_proj_alpha = sum([projective_alpha(p) for p in primes_projective])
+    print("computed_proj_alpha", computed_proj_alpha)
 
-    resultant = -1
-    paths = all_paths(target_alpha, bound_p, primes_projective, DEGREE)
+    paths = all_paths(target_alpha, bound_p, degree, primes_projective)
 
+    found = False
+
+    # determine paths in the q_p tree
     primes = all_primes(bound_p)
-    q_ps, alpha_attained = next(paths)
+    for q_ps, alpha_attained in paths:
 
-    assert len(q_ps) == len(primes), f"{q_ps} vs {primes}"
-
-    # filter the zeroes
-    q_ps, primes = filter_primes(q_ps, primes)
-
-    coeffs_low_degrees = main(q_ps, primes, precomputed_coeffs)
-    assert len(coeffs_low_degrees) == 1
-    coeffs_low_degrees = coeffs_low_degrees[0]
-
-    assert len(coeffs_low_degrees) == len(original_low_degree_coeffs)
-    bar_p = 1
-    for p in primes:
-        bar_p *= p
-    coeffs_low_degrees = level_coeffs_low_degree(coeffs_low_degrees, original_low_degree_coeffs, bar_p)
+        assert len(q_ps) == len(primes), f"{q_ps} vs {primes}"
 
 
+        # run the main solving loop. It produces a generator of candidates that match the requirements
+        candidates = gen_candidate_polynomials(q_ps, primes, precomputed_coeffs, degree)
 
-    f = [int(c) for c in coeffs_low_degrees]  + [c for c in precomputed_coeffs]
+        bar_p = 1
+        for p in primes:
+            bar_p *= p
 
-    resultant = check_resultant(f, g, n)
+        for candidate in candidates :
+            coeffs = candidate.coefficients()
+            coeffs_low_degrees = level_coeffs_low_degree(candidate[:degree + 1 - len(precomputed_coeffs)], original_low_degree_coeffs, bar_p)
+            f_coeffs = [int(c) for c in coeffs_low_degrees]  + [c for c in precomputed_coeffs]
 
-    print(f)
+            R = PolynomialRing(ZZ, 'x')
+            f = R(f_coeffs)
+            g = R(g_coeffs)
+            resultant = check_resultant(f, g)
+
+            alpha_beyond = compute_alpha_beyond_bound(f_coeffs, bound_p)
+            if gcd(f.coefficients()) == 1:
+                yield {
+                    "f" :  f,
+                    "g" : g,
+                    "resultant" : resultant,
+                    "skew" : skew,
+                    "target_alpha": target_alpha,
+                    "alpha_beyond" : alpha_beyond,
+                    "computed_proj_alpha" : computed_proj_alpha,
+                    "disc" : f.disc()
+                }
+
+
+
+
+if __name__ == "__main__":
+    best = None
+    overhead = 1000
+    counter = 0
+    for candidate in big_gen_omg():
+        counter += 1
+        print(counter, candidate["alpha_beyond"])
+        if abs(candidate["alpha_beyond"]) < abs(overhead):
+            best = candidate
+            overhead = candidate["alpha_beyond"]
+        if counter > 10:
+            break
+    best["f"] = best["f"].coefficients()
+    best["g"] = best["g"].coefficients()
+    print(format_output(**best))
