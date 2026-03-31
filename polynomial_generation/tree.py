@@ -22,9 +22,6 @@ def partial_alpha(p, num_root, projective_primes):
     partial_alpha = partial_alpha_affine(p, num_root) + projective_alpha(p) * int(
         p in projective_primes
     )
-    # print(f"Partial alpha for p = {p} : {partial_alpha} with {num_root} roots")
-    # if p in projective_primes:
-    #     print("and projective root")
     # else:
     #     print("and NO projective root")
     return partial_alpha

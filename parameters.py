@@ -1,7 +1,6 @@
 import json
 import pathlib
 import re
-from typing import Dict, Optional
 
 import pandas as pd
 
@@ -34,14 +33,14 @@ def _unquote(v: str) -> str:
     return v
 
 
-def _parse_polyselect_params_from_path(path: str) -> Dict[str, str]:
+def _parse_polyselect_params_from_path(path: str):
     """
     Return a dict of all tasks.polyselect.* parameters found in the file.
     Keys are full parameter names (e.g. 'tasks.polyselect.degree').
     Values are raw strings (unquoted, comments stripped).
     Later occurrences override earlier ones.
     """
-    params: Dict[str, str] = {}
+    params= {"polyselect": {}, "las": {}}
 
     with open(path, "r", encoding="utf-8", errors="replace") as f:
         for raw_line in f:
@@ -59,12 +58,23 @@ def _parse_polyselect_params_from_path(path: str) -> Dict[str, str]:
 
             key, val = m.group(1), _unquote(m.group(2))
             if key.startswith("tasks.polyselect."):
-                params[key] = val
+                params["polyselect"][key] = val
+            elif key.startswith("tasks.sieve"):
+                params["las"][key] = val
+            elif key.startswith("tasks") and key in [
+                "tasks.I",
+                "tasks.lim0",
+                "tasks.lim1",
+                "tasks.lpb0",
+                "tasks.lpb1",
+                "tasks.qmin",
+            ]:
+                params["las"][key] = val
 
     return params
 
 
-def _parse_polyselect_parameters(num_digits: int) -> Dict[str, str]:
+def _parse_polyselect_parameters(num_digits: int):
     path_parameters_file = f"{pathlib.Path(__file__).parent.resolve()}/../inria_kleptomaniak_cado_nfs/parameters/factor/params.c{num_digits}"
 
     return _parse_polyselect_params_from_path(path_parameters_file)
@@ -75,7 +85,7 @@ def _create_config_from_parameters(
 ):
     params = _parse_polyselect_parameters(num_digits)
 
-    config: dict[str, dict[str, dict[str, Optional[str | int]]]] = {
+    config = {
         "polyselect": {},
         "polyselect_ropt": {},
     }
@@ -153,8 +163,3 @@ def export_all_parameters_to_csv():
     df = pd.DataFrame(rows, columns=["num_digits", "degree_cado", "P", "admax", "nq"])
 
     df.to_csv("data/experiment_with_parameters_cado_NFS/parameters.csv")
-
-
-if __name__ == "__main__":
-    # retrieve_all_parameters_from_cado()
-    export_all_parameters_to_csv()

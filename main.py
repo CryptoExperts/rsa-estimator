@@ -47,4 +47,11 @@ def experiment_different_sizes_for_N_several_degrees():
 
 
 if __name__ == "__main__":
-    quick_experiment_100_digits()
+    from config import load_config_from_cado_parameter_file
+    from bin_wrappers import polyselect
+    num_digits = 60
+    configs_holder = load_config_from_cado_parameter_file(f"/home/nicolas/research/inria_kleptomaniac/inria_kleptomaniak_cado_nfs/parameters/factor/params.c{num_digits}")
+    configs_holder.config_polyselect.__setattr__("incr", 2500)
+    output_polyselect = polyselect(configs_holder.config_polyselect.compile_cmd())
+    with open("/tmp/truc.polys") as f:
+        f.write(output_polyselect)

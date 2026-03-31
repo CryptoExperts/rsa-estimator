@@ -5,9 +5,9 @@ import pathlib
 from dataclasses import dataclass, field
 from pathlib import Path
 from random import sample
-from typing import Optional
 
 from bin_wrappers import polyselect, polyselect_ropt
+from config import load_config_polyselect_from_rsa_estimator
 from Crypto.Util.number import getPrime
 from parsing_logs.parse_polyselect import (
     parse_log_polyselect,
@@ -15,14 +15,13 @@ from parsing_logs.parse_polyselect import (
     write_csv_polyselect,
 )
 from parsing_logs.parse_ropt import parse_log_ropt, write_csv_ropt
-from read_config import load_config_polyselect, load_config_polyselect_ropt
 
 
 @dataclass
 class Experiment:
     name: str
     suffixes: list[str]
-    N: Optional[int] = None
+    N: None
     root: Path = field(default_factory=lambda: Path.cwd())
 
     def concatenate_suffixes(self) -> str:
@@ -62,15 +61,16 @@ class Experiment:
             raise ValueError("Not the good kind for parsing")
 
     def run_polyselect(self):
-        N, degree, P, extra_args = load_config_polyselect(self.config_filename())
-        print(f"N = {N}")
-        if N is None:
+        config, _ = load_config_polyselect_from_rsa_estimator(self.config_filename())
+        assert config is not None
+        print(f"N = {config.N}")
+        if config.N is None:
             assert self.N, (
                 "N is not specified in the config file, nor in the Experiment object"
             )
-            N = self.N
+            config.__setattr__("N", self.N)
 
-        logs_polyselect = polyselect(N, degree, P, extra_flags=extra_args)
+        logs_polyselect = polyselect(config.compile_cmd())
 
         path = pathlib.Path(self.output_log_filename("polyselect"))
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -79,17 +79,14 @@ class Experiment:
             f.write(logs_polyselect)
 
     def run_polyselect_ropt(self):
-        filename_input_ropt, extra_args = load_config_polyselect_ropt(
-            self.config_filename()
-        )
-        if filename_input_ropt is None:
-            filename_input_ropt = self.output_log_filename(
+        _, config = load_config_polyselect_from_rsa_estimator(self.config_filename())
+        assert config is not None
+        if config.inputpolys is None:
+            config.inputpolys = self.output_log_filename(
                 "polyselect"
             )  # output of `polyselect`` is the input of `polyselect_ropt`
 
-        logs_polyselect_ropt = polyselect_ropt(
-            filename_input_ropt, extra_flags=extra_args
-        )
+        logs_polyselect_ropt = polyselect_ropt(config.compile_cmd())
 
         with open(self.output_log_filename("polyselect_ropt"), "w") as f:
             f.write(logs_polyselect_ropt)

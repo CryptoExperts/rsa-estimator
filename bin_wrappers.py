@@ -1,4 +1,3 @@
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -37,7 +36,7 @@ def _run(cmd, *args, check=True, text=True, **kwargs):
     )
 
 
-def polyselect(N, degree, P, extra_flags=None):
+def polyselect(args):
     """
     ### Required
 
@@ -76,23 +75,29 @@ def polyselect(N, degree, P, extra_flags=None):
         -target_E             target E-value
 
     """
-    extra_flags = extra_flags or []
     try:
-        result = _run(
-            "polyselect/polyselect", "-N", N, "-degree", degree, "-P", P, *extra_flags
-        )
+        result = _run("polyselect/polyselect", *args)
         return result.stdout
     except subprocess.CalledProcessError as e:
         return e.stderr
 
 
-def polyselect_ropt(inputfile, extra_flags=None):
-    """ """
-    extra_flags = extra_flags or []
+def polyselect_ropt(args):
+    """The available parameters are the following:
+    -A                    A-value (alternative to -area)
+    -Bf                   algebraic smoothness bound (default 1.00e+07)
+    -Bg                   rational smoothness bound (default 5.00e+06)
+    -I                    I-value (alternative to -area)
+    -alpha_bound          (alias -B) bound for computing alpha (default 2000)
+    -area                 sieving area (default 1.00e+16)
+    -boundmaxlognorm      Maximum lognorm. Used to compute bounds for rotations for the sieve stage of ropt
+    -inputpolys           root-sieve the size-optimized polynomials given in this file
+    -ropteffort           root-sieve effort (default 5)
+    -t                    number of threads to use (default 1)
+    -v                    (switch) verbose mode
+    -verbose_flags        fine grained control on which messages get printed"""
     try:
-        result = _run(
-            "polyselect/polyselect_ropt", "-inputpolys", inputfile, *extra_flags
-        )
+        result = _run("polyselect/polyselect_ropt", *args)
         return result.stdout
     except subprocess.CalledProcessError as e:
         return e.stderr
@@ -101,10 +106,6 @@ def polyselect_ropt(inputfile, extra_flags=None):
 def score(inputfile):
     try:
         output = _run("polyselect/score", inputfile)
-        # perse the output
-        data = dict(re.findall(r"(\w+)\s*=\s*([-+eE0-9.]+)", output.stdout))
-        data = {k: float(v) for k, v in data.items()}
-
-        print(data)
+        return output.stdout
     except subprocess.CalledProcessError as e:
         return e.stderr
