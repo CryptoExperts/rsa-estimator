@@ -1,7 +1,17 @@
 import pathlib
-from math import log2
+from math import log, log2
 
-from experiment import Experiment, create_experiment_random_N
+import pandas as pd
+
+from bin_wrappers import polyselect
+from evt.gpd import gpd_wrapper
+from experiment import Experiment, create_experiment_random_N, create_random_rsa_modulus
+from parsing_logs.parse_polyselect import (
+    parse_log_polyselect,
+    write_csv_polyselect,
+)
+from polynomial import import_from_cado_file
+
 
 
 def quick_experiment_100_digits():
@@ -47,11 +57,3 @@ def experiment_different_sizes_for_N_several_degrees():
 
 
 if __name__ == "__main__":
-    from config import load_config_from_cado_parameter_file
-    from bin_wrappers import polyselect
-    num_digits = 60
-    configs_holder = load_config_from_cado_parameter_file(f"/home/nicolas/research/inria_kleptomaniac/inria_kleptomaniak_cado_nfs/parameters/factor/params.c{num_digits}")
-    configs_holder.config_polyselect.__setattr__("incr", 2500)
-    output_polyselect = polyselect(configs_holder.config_polyselect.compile_cmd())
-    with open("/tmp/truc.polys") as f:
-        f.write(output_polyselect)

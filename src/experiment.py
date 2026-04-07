@@ -124,10 +124,14 @@ class Experiment:
         self.export_log_to_csv("polyselect_ropt")
 
 
+def create_random_rsa_modulus(bitsize_N):
+    p = getPrime(bitsize_N // 2)
+    q = getPrime(bitsize_N // 2)
+    return p * q
+
+
 def create_experiment_random_N(
     name: str, suffixes: list[str], bitsize_N: int
 ) -> Experiment:
-    p = getPrime(bitsize_N // 2)
-    q = getPrime(bitsize_N // 2)
-    N = p * q
+    N = create_random_rsa_modulus(bitsize_N)
     return Experiment(name, suffixes, N)

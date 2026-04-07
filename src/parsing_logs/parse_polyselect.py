@@ -4,6 +4,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, TextIO, Tuple
 
+import pandas as pd
+
 from parsing_logs.parsing_utils import RE_CMD, parse_degree_from_cmd
 
 RE_RAW_HEADER = re.compile(r"^#\s*Raw polynomial:\s*$")
@@ -311,17 +313,16 @@ def write_csv_polyselect(
     out_path: str,
     degree_arg: Optional[int],
     records,
-) -> None:
+):
     header, rows = finalize_rows_polyselect(records)
 
     for r in rows:
         r["degree_arg"] = degree_arg
 
-    with open(out_path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=header, extrasaction="ignore")
-        w.writeheader()
-        for r in rows:
-            w.writerow(r)
+    df = pd.DataFrame(rows, columns=header)
+    df.to_csv(out_path, index=False, encoding="utf-8")
+
+    return df
 
 
 if __name__ == "__main__":

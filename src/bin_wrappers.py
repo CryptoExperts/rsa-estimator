@@ -4,12 +4,15 @@ from pathlib import Path
 
 # Path to the build output directory relative to this file
 _THIS_DIR = Path(__file__).resolve().parent
-_BIN_DIR = (_THIS_DIR / "build").resolve()
+_BIN_DIR = (_THIS_DIR / "../build").resolve()
 
 
-def _run(cmd, *args, check=True, text=True, **kwargs):
+def _run(cmd, *args, check=True, text=True, echo=True, **kwargs):
+    import io
+    import threading
+
     full_cmd = [str(_BIN_DIR / cmd), *map(str, args)]
-    print(f"Running:{' '.join(full_cmd)}")
+    print(f"Running: {' '.join(full_cmd)}")
 
     proc = subprocess.Popen(
         full_cmd,
@@ -19,12 +22,39 @@ def _run(cmd, *args, check=True, text=True, **kwargs):
         **kwargs,
     )
 
-    out, err = proc.communicate()  # reads both pipes concurrently
+    out_buf = io.StringIO() if text else io.BytesIO()
+    err_buf = io.StringIO() if text else io.BytesIO()
 
-    if out:
-        sys.stdout.write(out)
-    if err:
-        sys.stderr.write(err)
+    def _forward(stream, target, buffer, echo_stream):
+        try:
+            while True:
+                chunk = stream.readline()
+                if not chunk:
+                    break
+                buffer.write(chunk)
+                if echo_stream:
+                    target.write(chunk)
+                    target.flush()
+        finally:
+            stream.close()
+
+    t_out = threading.Thread(
+        target=_forward, args=(proc.stdout, sys.stdout, out_buf, echo)
+    )
+    t_err = threading.Thread(
+        target=_forward, args=(proc.stderr, sys.stderr, err_buf, echo)
+    )
+
+    t_out.start()
+    t_err.start()
+
+    t_out.join()
+    t_err.join()
+
+    proc.wait()
+
+    out = out_buf.getvalue()
+    err = err_buf.getvalue()
 
     if check and proc.returncode != 0:
         raise subprocess.CalledProcessError(
@@ -32,11 +62,14 @@ def _run(cmd, *args, check=True, text=True, **kwargs):
         )
 
     return subprocess.CompletedProcess(
-        args=full_cmd, returncode=proc.returncode, stdout=out, stderr=err
+        args=full_cmd,
+        returncode=proc.returncode,
+        stdout=out,
+        stderr=err,
     )
 
 
-def polyselect(args):
+def polyselect(args, echo=True):
     """
     ### Required
 
@@ -76,7 +109,7 @@ def polyselect(args):
 
     """
     try:
-        result = _run("polyselect/polyselect", *args)
+        result = _run("polyselect/polyselect", *args, echo=echo)
         return result.stdout
     except subprocess.CalledProcessError as e:
         return e.stderr
@@ -106,6 +139,24 @@ def polyselect_ropt(args):
 def score(inputfile):
     try:
         output = _run("polyselect/score", inputfile)
+        return output.stdout
+    except subprocess.CalledProcessError as e:
+        return e.stderr
+
+
+def las(args_makefb, args_las):
+    try:
+        _ = _run("sieve/makefb", *args_makefb)
+        output = _run("sieve/las", *args_las)
+        return output.stdout
+    except subprocess.CalledProcessError as e:
+        return e.stderr
+
+
+def fake_rels(args_freerel, args_fake_rels):
+    try:
+        _ = _run("sieve/free_rels", *args_freerel)
+        output = _run("sieve/fake_rels", *args_fake_rels)
         return output.stdout
     except subprocess.CalledProcessError as e:
         return e.stderr

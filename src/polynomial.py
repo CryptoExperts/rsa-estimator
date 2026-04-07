@@ -1,11 +1,13 @@
 import pathlib
+import re
 
 from bin_wrappers import score
+from parsing_logs.parse_polynomial import parse_polynomial
 from parsing_logs.parsing_utils import parse_score
 
 
 class PolynomialPair:
-    def __init__(self, n, f, g, skew, stats: None):
+    def __init__(self, n, f, g, skew, stats=None):
         self.n = n
         self.g = g
         self.f = f
@@ -39,13 +41,13 @@ class PolynomialPair:
         self.stats = PolyStats(**parse_score(raw_output))
 
 
-def import_from_file(filename, with_stats=False):
+def import_from_cado_file(filename):
     path = pathlib.Path(filename)
     with open(path, "r") as f:
         lines = f.readlines()
 
-    n, f, g, skew, stats = parse_polynomial(lines, with_stats)
-    return PolynomialPair(n, f, g, skew, stats)
+    poly = parse_polynomial(lines)
+    return PolynomialPair(poly["n"], poly["f"], poly["g"], poly["skew"])
 
 
 def default_murphy_parameters():

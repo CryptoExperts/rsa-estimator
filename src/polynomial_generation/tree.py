@@ -22,15 +22,13 @@ def partial_alpha(p, num_root, projective_primes):
     partial_alpha = partial_alpha_affine(p, num_root) + projective_alpha(p) * int(
         p in projective_primes
     )
-    # else:
-    #     print("and NO projective root")
     return partial_alpha
 
 
 def bounds_alpha(p, degree, projective_primes):
     alpha_min = partial_alpha(
-        p, p - 1, projective_primes
-    )  # degree - 2 because 3 coeffs are forced, p - 1 because we don't want the polynomial to be zero on the whole field
+        p, min(degree - int(p in projective_primes), p - 1), projective_primes
+    )
     alpha_max = partial_alpha(p, 0, projective_primes)
     return alpha_min, alpha_max
 
@@ -93,15 +91,13 @@ def recurse_gen(
         if abs(current_alpha - target_alpha) < threshold:
             yield (current_path, current_alpha)
         else:
+            # print(f"current_alpha = {current_alpha} with path={current_path}")
             raise SignalPruning
 
-    for q_p2 in range(min(degree - 2, p - 1), -1, -1):
-        if (
-            (p == 5 and q_p2 == degree - 2)
-            or (p == 7 and q_p2 == degree - 2)
-            or (p == 17 and q_p2 == degree - 2)
-            or (p == 53 and q_p2 == degree - 2)
-        ):  # TODO : comprendre pourquoi ce cas ne marche jamais
+    for q_p2 in range(
+        min(degree, p - 1) + 1
+    ):  # we skip q_p = degree - 1 because impossible to have only d-1 root without having one more
+        if q_p2 == degree - 1:
             continue
         try:
             yield from recurse_gen(
@@ -125,7 +121,7 @@ def recurse_gen(
 
 def build_full_tree_gen(target_alpha, bound_p, threshold, degree, projective_primes):
     bound_min, bound_max = compute_full_bounds_alpha(bound_p, degree, projective_primes)
-    for q_p in range(1, -1, -1):
+    for q_p in range(2):
         try:
             yield from recurse_gen(
                 [q_p],
@@ -148,7 +144,12 @@ def all_paths(target_alpha, bound_p, degree, projective_primes):
     best_alpha_possible = compute_full_bounds_alpha(bound_p, degree, projective_primes)[
         0
     ]
-    assert best_alpha_possible < target_alpha
+    assert best_alpha_possible < target_alpha, (
+        f"No solution possible: target is {target_alpha} but best possible alpha is {best_alpha_possible}"
+    )
+
+    print("best possible alpha:", best_alpha_possible)
+
     return build_full_tree_gen(
         target_alpha,
         bound_p,
