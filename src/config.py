@@ -102,7 +102,7 @@ class ConfigLas(Config):
             "seed": seed,
             "t": t,
             "q0": self.qmin,
-            "q1": int(self.qmin) * 2,  # TODO: understandx how it is picked
+            "q1": int(self.qmin) * 2,  # We take twice q0
             "out": out_file,
             "memory_margin": memory_margin,
             "adjust-strategy": 2,  # choice made in the records doc
@@ -162,6 +162,8 @@ def load_config_from_cado_parameter_file(path):
     polyselect = clean_polyselect_config(polyselect)
     for key, value in params["las"].items():
         key = key.split(".")[-1]
+        if key == "A":
+            las["I"] = round((int(value) - 1) / 2)
         las[key] = value
 
     return ConfigsHolder(ConfigPolySelect(polyselect), ConfigRopt(ropt), ConfigLas(las))

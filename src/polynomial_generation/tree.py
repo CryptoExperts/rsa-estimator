@@ -91,7 +91,7 @@ def recurse_gen(
         if abs(current_alpha - target_alpha) < threshold:
             yield (current_path, current_alpha)
         else:
-            # print(f"current_alpha = {current_alpha} with path={current_path}")
+            print(f"current_alpha = {current_alpha} but target was {target_alpha}")
             raise SignalPruning
 
     for q_p2 in range(
@@ -153,7 +153,7 @@ def all_paths(target_alpha, bound_p, degree, projective_primes):
     return build_full_tree_gen(
         target_alpha,
         bound_p,
-        0.01,
+        0.05,
         degree,
         projective_primes=projective_primes,
     )

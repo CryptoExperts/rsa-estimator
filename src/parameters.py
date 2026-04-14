@@ -40,7 +40,7 @@ def _parse_polyselect_params_from_path(path: str):
     Values are raw strings (unquoted, comments stripped).
     Later occurrences override earlier ones.
     """
-    params= {"polyselect": {}, "las": {}}
+    params = {"polyselect": {}, "las": {}}
 
     with open(path, "r", encoding="utf-8", errors="replace") as f:
         for raw_line in f:
@@ -68,6 +68,7 @@ def _parse_polyselect_params_from_path(path: str):
                 "tasks.lpb0",
                 "tasks.lpb1",
                 "tasks.qmin",
+                "tasks.A",
             ]:
                 params["las"][key] = val
 

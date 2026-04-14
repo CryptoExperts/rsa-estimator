@@ -157,7 +157,7 @@ def gen_candidate_polynomials(q_ps, primes, precomputed_coeffs, degree):
 
 def compute_primes_projective(ad, ad_minus_one):
     result = []
-    for p in all_primes(round(sqrt(ad))):
+    for p in all_primes(round(sqrt(abs(ad)))):
         if ad % p == 0:
             assert ad_minus_one % p != 0, f"Prime {p} divided a_d, but also a_[d-1]. This is a problem, because the projective root will not behave like a simple root."
             result.append(p)

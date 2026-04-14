@@ -224,7 +224,7 @@ def full_pipeline():
                 digits.append(num_digits)
 
     for num_digits in sorted(digits):
-        if num_digits > 105:
+        if num_digits > 110:
             print(f"Running Pipeline for {num_digits}")
             pipeline_digit(num_digits)
 
