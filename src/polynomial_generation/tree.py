@@ -33,14 +33,12 @@ def bounds_alpha(p, degree, projective_primes):
     return alpha_min, alpha_max
 
 
-def compute_full_bounds_alpha(bound_p, degree, projective_primes):
+def compute_full_bounds_alpha(primes_set, degree, projective_primes):
     acc_min, acc_max = 0, 0
-    p = 2
-    while p < bound_p:
+    for p in primes_set:
         alpha_min, alpha_max = bounds_alpha(p, degree, projective_primes)
         acc_min += alpha_min
         acc_max += alpha_max
-        p = nextprime(p)
     return acc_min, acc_max
 
 
@@ -53,11 +51,10 @@ def all_primes(bound_p):
     return primes
 
 
-def evaluate_path(path, bound_p, projective_primes):
-    primes = all_primes(bound_p)
-    assert len(primes) == len(path)
+def evaluate_path(path, primes_set, projective_primes):
+    assert len(primes_set) == len(path)
     alpha = 0
-    for p, q_p in zip(primes, path):
+    for p, q_p in zip(primes_set, path):
         alpha_p = partial_alpha(p, q_p, projective_primes)
         alpha += alpha_p
     return alpha
@@ -65,17 +62,18 @@ def evaluate_path(path, bound_p, projective_primes):
 
 def recurse_gen(
     current_path,
-    p,
+    index_p,
     q_p,
     current_alpha,
     target_alpha,
     current_bound_min,
     current_bound_max,
-    bound_p,
+    primes_set,
     threshold,
     degree,
     projective_primes,
 ):
+    p = primes_set[index_p]
     if current_alpha + current_bound_min > target_alpha:
         raise SignalPruning
     if target_alpha - current_alpha > current_bound_max:
@@ -86,29 +84,28 @@ def recurse_gen(
     current_bound_min -= bounds_partial_alpha[0]
     current_bound_max -= bounds_partial_alpha[1]
 
-    p = nextprime(p)
-    if p >= bound_p:
+    if index_p + 1 == len(primes_set):
         if abs(current_alpha - target_alpha) < threshold:
             yield (current_path, current_alpha)
-        else:
-            print(f"current_alpha = {current_alpha} but target was {target_alpha}")
-            raise SignalPruning
+        raise SignalPruning
+    else:
+        p = primes_set[index_p + 1]
 
     for q_p2 in range(
-        min(degree, p - 1) + 1
-    ):  # we skip q_p = degree - 1 because impossible to have only d-1 root without having one more
+        min(degree + 1, p - 1)
+    ):  # we skip q_p = degree - 1 because impossible to have only d-1 root without having one more. Also we always ket one elkement of Z_p non root for the resultant forging
         if q_p2 == degree - 1:
             continue
         try:
             yield from recurse_gen(
                 current_path + [q_p2],
-                p,
+                index_p + 1,
                 q_p2,
                 current_alpha,
                 target_alpha,
                 current_bound_min,
                 current_bound_max,
-                bound_p,
+                primes_set,
                 threshold,
                 degree,
                 projective_primes,
@@ -119,19 +116,22 @@ def recurse_gen(
     raise SignalPruning
 
 
-def build_full_tree_gen(target_alpha, bound_p, threshold, degree, projective_primes):
-    bound_min, bound_max = compute_full_bounds_alpha(bound_p, degree, projective_primes)
-    for q_p in range(2):
+def build_full_tree_gen(target_alpha, primes_set, threshold, degree, projective_primes):
+    bound_min, bound_max = compute_full_bounds_alpha(
+        primes_set, degree, projective_primes
+    )
+    p = primes_set[0]
+    for q_p in range(min(degree, p - 1), -1, -1):
         try:
             yield from recurse_gen(
                 [q_p],
-                2,
+                0,
                 q_p,
                 0.0,
                 target_alpha,
                 bound_min,
                 bound_max,
-                bound_p,
+                primes_set,
                 threshold,
                 degree,
                 projective_primes,
@@ -140,20 +140,26 @@ def build_full_tree_gen(target_alpha, bound_p, threshold, degree, projective_pri
             continue
 
 
-def all_paths(target_alpha, bound_p, degree, projective_primes):
-    best_alpha_possible = compute_full_bounds_alpha(bound_p, degree, projective_primes)[
-        0
-    ]
-    assert best_alpha_possible < target_alpha, (
-        f"No solution possible: target is {target_alpha} but best possible alpha is {best_alpha_possible}"
-    )
+class NoValidPaths(Exception):
+    def __init__(self, message):
+        super().__init__(message)
+
+
+def all_paths(target_alpha, primes_set, degree, projective_primes):
+    best_alpha_possible = compute_full_bounds_alpha(
+        primes_set, degree, projective_primes
+    )[0]
+    if best_alpha_possible >= target_alpha:
+        raise NoValidPaths(
+            f"No solution possible: target is {target_alpha} but best possible alpha is {best_alpha_possible}"
+        )
 
     print("best possible alpha:", best_alpha_possible)
 
     return build_full_tree_gen(
         target_alpha,
-        bound_p,
-        0.05,
+        primes_set,
+        0.01,
         degree,
         projective_primes=projective_primes,
     )

@@ -33,8 +33,13 @@ def plot_relations(file_real_relations, file_forged_relations, out_file):
         .sort_values("special_q")
         .reset_index(drop=True)
     )
-    sns.lineplot(data_cado, x="special_q", y="relations", label="cado")
-    sns.lineplot(data_forged, x="special_q", y="relations", label="forged")
+    avg_real = data_cado["relations"].mean()
+    avg_forged = data_forged["relations"].mean()
+
+    plt.clf()
+    sns.lineplot(data=data_cado, x="special_q", y="relations", label="cado")
+    sns.lineplot(data=data_forged, x="special_q", y="relations", label="forged")
+    plt.title(f"{avg_real:.2f} relations (Cado) vs {avg_forged:.2f} (Ours)")
     plt.savefig(out_file)
 
 

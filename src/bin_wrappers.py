@@ -136,9 +136,9 @@ def polyselect_ropt(args):
         return e.stderr
 
 
-def score(inputfile):
+def score(inputfile, *extra_args):
     try:
-        output = _run("polyselect/score", inputfile)
+        output = _run("polyselect/score", inputfile, *extra_args)
         return output.stdout
     except subprocess.CalledProcessError as e:
         return e.stderr

@@ -48,13 +48,13 @@ def parse_polynomial(lines):
         line = line.strip()
 
         if n is None:
-            m = re.match(r"^n:\s*(\d+)$", line)
+            m = re.match(r"^n:\s*(-?\d+)$", line)
             if m:
                 n = int(m.group(1))
                 continue
 
         if skew is None:
-            m = re.match(r"^skew:\s*([+-]?\d+(?:\.\d+)?)$", line)
+            m = re.match(r"^skew:\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)$", line)
             if m:
                 skew = float(m.group(1))
                 continue
