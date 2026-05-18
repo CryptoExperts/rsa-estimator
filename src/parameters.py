@@ -61,6 +61,10 @@ def _parse_polyselect_params_from_path(path: str):
                 params["polyselect"][key] = val
             elif key.startswith("tasks.sieve"):
                 params["las"][key] = val
+            elif key.startswith("tasks.filter"):
+                params["filter"][key] = val
+            elif key.startswith("tasks.linalg"):
+                params["linalg"][key] = val
             elif key.startswith("tasks") and key in [
                 "tasks.I",
                 "tasks.lim0",

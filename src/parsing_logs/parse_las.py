@@ -1,9 +1,12 @@
+import logging
 import re
 import sys
 
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
+
+LOGGER_LAS = logging.getLogger("rsa_estimator.pipeline.las")
 
 
 def parse_log_las(log_file):
@@ -35,6 +38,10 @@ def plot_relations(file_real_relations, file_forged_relations, out_file):
     )
     avg_real = data_cado["relations"].mean()
     avg_forged = data_forged["relations"].mean()
+
+    LOGGER_LAS.info(
+        f"Polynomial {file_real_relations} has an average of {avg_real} relations, while Polynomial {file_forged_relations} has an average of {avg_forged} relations"
+    )
 
     plt.clf()
     sns.lineplot(data=data_cado, x="special_q", y="relations", label="cado")

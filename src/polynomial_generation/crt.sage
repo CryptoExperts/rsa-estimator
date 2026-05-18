@@ -3,18 +3,27 @@ from sage.misc.randstate import set_random_seed
 import itertools
 import time
 import secrets
+import json
+import logging
 
 from sage.all import *
 from sympy import nextprime
 from tree import all_primes, all_paths, projective_alpha, evaluate_path, partial_alpha_affine, NoValidPaths
 from math import log10, ceil, sqrt, floor, log2
-from prime_knapsack import knapsack_primes, gen_set_of_primes
+from prime_knapsack import knapsack_primes
 
+# Ugly trick to import the code from the main module tree
 import sys
 sys.path.insert(0, "/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src")
 from polynomial import PolynomialPair
+from logging_local import create_logger
 
 import os
+
+create_logger()
+_ = logging.getLogger("rsa_estimator.pipeline")
+LOGGER_FORGE = logging.getLogger("rsa_estimator.pipeline.forge")
+
 
 
 def crt_vector_multi(vs, ps):
@@ -87,23 +96,11 @@ def gen_candidate_mod_p(q_p, p, precomputed_coeffs, degree):
 
         f = R(list(candidate) + tail_coeffs)
         if f.discriminant() == 0:
-            # print(f"discriminant is zero modulo {p} with q_p={q_p}")
             continue
 
         actual_roots = [r for r in Fp if f(r) == 0]
         if len(actual_roots) != target_q_p:
-            # if logging:
-            #     print(actual_roots)
-            #     print(f"p = {p}, actual root: {len(actual_roots)} vs targetroots: {target_q_p}")
-            #     print("f:", f)
-            #     input()
             continue
-        # else:
-        #     if logging:
-        #         print(f"ok for p={p}")
-        #         input()
-        #     else:
-        #         pass
         yield f
 
 
@@ -157,8 +154,6 @@ def gen_candidate_polynomials(q_ps, primes, precomputed_coeffs, degree):
 
     def rec(i, state):
         if i == len(gens):
-            # print("A lift !")
-            # input()
             yield crt_lift_polynomial_dict(state)
             return
 
@@ -201,7 +196,6 @@ def roots_mod_n(coeffs, n):
 
 
 def format_output(polynomial, target_alpha, alpha_beyond, signs, roundup, resultant):
-    print(f"poly g : {polynomial.g}")
     return f"""# Crafted polynomial:
 {polynomial.to_string()}
 # target_alpha: {target_alpha}
@@ -233,30 +227,14 @@ def linear_resultant_in_Z(f_coeffs, b, a):
         res += ci * (-b)**i * a**(d - i)
     return res
 
-
-def compute_resultant(f_coeffs, g_coeffs):
-    R = PolynomialRing(ZZ, 'x')
-    f = R(f_coeffs)
-    g = R(g_coeffs)
-    return f.resultant(g)
-
-
-
-def is_good_resultant(resultant):
-    BOUND_DIVISOR_RESULTANT = 1000
-    print("Factorization resultant:")
-    print(resultant.factor(limit=BOUND_DIVISOR_RESULTANT))
-
-
-
+# TODO: clean that
 def generate_linear_polynomial(f_coeffs, original_g_coeffs):
-    # sample thee coefficients of a linear polynomial of the right sizes
-    primes = list(knapsack_primes(min(abs(original_g_coeffs[0]), abs(original_g_coeffs[1]))))
-    print("Primes resultant:", primes)
+    # sample three coefficients of a linear polynomial of the right sizes
+    primes, bar_p = knapsack_primes(min(abs(original_g_coeffs[0]), abs(original_g_coeffs[1])))
+    LOGGER_FORGE.info(f"Resultant won't be divisible by: {primes}")
 
     g_mod_ps = {}
     for p in primes:
-        print(f"Generating the modular linear polynomial mod {p}")
         found_mod_p = False
         values = sample(range(p), k=p)
         for a, b in itertools.product(values, repeat=2):
@@ -270,22 +248,15 @@ def generate_linear_polynomial(f_coeffs, original_g_coeffs):
                 break
         if not found_mod_p:
             raise ValueError(f"Impossible to find a linear polynomial with nonzero resultant mod {p}")
-    print(f"dict:{g_mod_ps}")
     poly_lifted = crt_lift_polynomial_dict(g_mod_ps)
-    print(f"poly_lifted: {poly_lifted}")
+    LOGGER_FORGE.info(f"Linear polynomial lifted: {poly_lifted}")
     # level the degree-zero coefficient byy multiple of \bar P
     ROUNDUP=True
-    bar_p = 1
-    for p in primes:
-        bar_p *= p
     old_degree_0_coeff = original_g_coeffs[0]
     current_degree_0_coeff = int(poly_lifted.coefficients()[0])
     k = floor((old_degree_0_coeff - current_degree_0_coeff) / bar_p) + int(ROUNDUP)
     current_degree_0_coeff += k * bar_p
     return [current_degree_0_coeff, int(poly_lifted.coefficients()[1])]
-
-
-
 
 def compute_alpha_beyond_bound(f_coeffs, primes_set):
     #compute_alpha between bound_p and 2000
@@ -296,10 +267,7 @@ def compute_alpha_beyond_bound(f_coeffs, primes_set):
             alpha_beyond += partial_alpha_affine(p, q_p)
     return alpha_beyond
 
-
-
-def gen_candidate_polynomials_main(n, degree, target_alpha, g_coeffs, precomputed_coeffs, skew, original_low_degree_coeffs,    N_PRIMES_SET,
-N_PATHS,):
+def gen_candidate_polynomials_main(n, degree, target_alpha, g_coeffs, precomputed_coeffs, skew, original_low_degree_coeffs, N_PATHS):
     ad = precomputed_coeffs[-1]
 
     original_g_coeffs = g_coeffs
@@ -310,76 +278,60 @@ N_PATHS,):
 
     computed_proj_alpha = sum([projective_alpha(p) for p in primes_projective])
 
-    # I disabled the prime set selection for now, and just use the trivial knapsack technique
-    # primes_set_gen = gen_set_of_primes(abs(original_a_d_minus_3)):
-    primes_set_gen = [knapsack_primes(abs(original_a_d_minus_3))]
-    counter_primes_set = 0
-    for primes_set in primes_set_gen:
-        if counter_primes_set >= N_PRIMES_SET:
-            break
-        try:
-            # DEBUG: shuntage du calcul de path
-            paths = all_paths(target_alpha, primes_set, degree, primes_projective)
-        except NoValidPaths:
-            print("No Paths")
-            input()
-            continue
+    primes_set, bar_p = knapsack_primes(abs(original_a_d_minus_3))
 
-        counter_paths = 0
-        for q_ps, alpha_attained in paths:
-            print(q_ps, alpha_attained)
-            if counter_paths >= N_PATHS:
-                break
+    paths = all_paths(target_alpha, primes_set, degree, primes_projective)
 
-            assert len(q_ps) == len(primes_set), f"{q_ps} vs {primes_set}"
+    counter_path = 0
+    for q_ps, alpha_attained in paths:
+        path_has_produced = False
+        if counter_path >= N_PATHS:
+            return
+        LOGGER_FORGE.debug(f"Roots: {q_ps}; alpha_attained: {alpha_attained}")
+        assert len(q_ps) == len(primes_set), f"{q_ps} vs {primes_set}"
 
-            # run the main solving loop. It produces a generator of candidates that match the requirements
-            candidates = gen_candidate_polynomials(q_ps, primes_set, precomputed_coeffs, degree)
+        # run the main solving loop. It produces a generator of candidates that match the requirements
+        candidates = gen_candidate_polynomials(q_ps, primes_set, precomputed_coeffs, degree)
 
-            bar_p = 1
-            for p in primes_set:
-                bar_p *= p
-
-            for candidate in candidates :
-                coeffs = candidate.coefficients()
-                alpha_beyond = compute_alpha_beyond_bound(coeffs, primes_set)
+        for candidate in candidates :
+            coeffs = candidate.coefficients()
+            LOGGER_FORGE.debug(f"Trying the candidate (non randomized for now): {candidate}")
+            for (signs, roundup, coeffs_low_degrees) in level_coeffs_low_degree(candidate[:degree + 1 - len(precomputed_coeffs)], original_low_degree_coeffs, bar_p):
+                f_coeffs = [int(c) for c in coeffs_low_degrees]  + [c for c in precomputed_coeffs]
+                alpha_beyond = compute_alpha_beyond_bound(f_coeffs, primes_set)
                 if abs(alpha_beyond) > 0.5:
-                    print(f"candidate rejected because alpha beyond too large: {alpha_beyond}")
+                    LOGGER_FORGE.info(f"One candidate rejected because alpha beyond too large: {alpha_beyond}")
                     continue
-                for (signs, roundup, coeffs_low_degrees) in level_coeffs_low_degree(candidate[:degree + 1 - len(precomputed_coeffs)], original_low_degree_coeffs, bar_p):
-                    f_coeffs = [int(c) for c in coeffs_low_degrees]  + [c for c in precomputed_coeffs]
-                    if gcd(f_coeffs) == 1 :
-                        print("Attempting to find such that the resultant has no small prime divisor")
-                        while 1:
-                            try:
-                                g_coeffs = generate_linear_polynomial(
-                                    f_coeffs,
-                                    original_g_coeffs,
-                                )
-                            except ValueError:
-                                continue
-                            # resultant = compute_resultant(f_coeffs, g_coeffs)
-                            resultant = linear_resultant_in_Z(f_coeffs, g_coeffs[0], g_coeffs[1])
-                            is_good_resultant(resultant)
-                            break
-                        print("one candidate found")
-                        candidate = PolynomialPair(abs(int(resultant)), f_coeffs, g_coeffs, skew)   # I put an abs beccause cado cannot parse negative values for n
-                        # recompute optimal skewness with the formula
-                        # candidate.recompute_best_skewness()
-                        print("one candidate")
-                        alpha_beyond = compute_alpha_beyond_bound(coeffs, primes_set)
-                        yield {
-                            "polynomial" :  candidate,
-                            "target_alpha": target_alpha,
-                            "alpha_beyond" : alpha_beyond,
-                            "signs": signs,
-                            "roundup": roundup,
-                            "resultant": resultant
-                        }
-                # we only consider one candidate.
-                counter_paths += 1
+                if gcd(f_coeffs) == 1 :
+                    while 1:
+                        try:
+                            g_coeffs = generate_linear_polynomial(
+                                f_coeffs,
+                                original_g_coeffs,
+                            )
+                        except ValueError:
+                            continue
+                        resultant = linear_resultant_in_Z(f_coeffs, g_coeffs[0], g_coeffs[1])
+                        break
+                    LOGGER_FORGE.info("One candidate found")
+                    candidate = PolynomialPair(abs(int(resultant)), f_coeffs, g_coeffs, skew)   # I put an abs beccause cado cannot parse negative values for n
+
+                    # recompute optimal skewness with the formula
+                    # candidate.recompute_best_skewness()
+                    #
+                    path_has_produced = True
+                    yield {
+                        "polynomial" :  candidate,
+                        "target_alpha": target_alpha,
+                        "alpha_beyond" : alpha_beyond,
+                        "signs": signs,
+                        "roundup": roundup,
+                        "resultant": resultant
+                    }
+            if path_has_produced:
+                LOGGER_FORGE.info("Counter path incermented")
+                counter_path += 1
                 break
-        counter_primes_set  += 1
 
 
 def forge_polynomial(
@@ -391,10 +343,11 @@ def forge_polynomial(
     skew,
     original_low_degree_coeffs,
     root_out,
-    outfilename,
-    N_PRIMES_SET,
     N_PATHS,
 ):
+    LOGGER_FORGE.info("logger in sage is alive")
+    os.makedirs(root_out, exist_ok=True)
+    counter = 0
     for i, candidate in enumerate(gen_candidate_polynomials_main(
         n,
         degree,
@@ -403,14 +356,16 @@ def forge_polynomial(
         precomputed_coeffs,
         skew,
         original_low_degree_coeffs,
-        N_PRIMES_SET,
         N_PATHS
     )):
-        outdir = os.path.join(root_out, "set_pis_0/" , "path_root_0/", f"config_{i}/")
-        os.makedirs(outdir, exist_ok=True)
 
-        outfile = os.path.join(outdir, outfilename)
+        LOGGER_FORGE.info(f"root out: {root_out}")
+        outfile = os.path.join(root_out, f"candidate_{i}")
+
         content = format_output(**candidate)
-        print(repr(content))
+
+        LOGGER_FORGE.info(f"Candidate {i} has been stored in {outfile}! TODO: Add more infos about the candidate in this log message.")
         with open(outfile, "w") as f:
             f.write(content)
+        counter += 1
+    print(json.dumps({"result" : str(counter)}))

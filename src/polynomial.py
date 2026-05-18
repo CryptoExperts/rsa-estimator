@@ -101,7 +101,7 @@ Y1: {self.g[1]}\n"""
     def compute_resultant(self):
         return call_sage(
             "resultant_wrapper",
-            [self.f, self.g],
+            [self.f, self.g[0], self.g[1]],
         )
 
     def compute_real_roots(self):

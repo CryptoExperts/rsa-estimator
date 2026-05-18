@@ -153,6 +153,8 @@ def load_config_from_cado_parameter_file(path):
     polyselect = {}
     ropt = {}
     las = {}
+    filter = {}
+    linalg = {}
     for key, value in params["polyselect"].items():
         key = key.split(".")[-1]
         if key in ["ropteffort"]:
@@ -165,12 +167,34 @@ def load_config_from_cado_parameter_file(path):
         if key == "A":
             las["I"] = round((int(value) - 1) / 2)
         las[key] = value
+    for key, value in params["filter"].items():
+        filter[key] = value
+    for key, value in params["linalg"].items():
+        linalg[key] = value
 
-    return ConfigsHolder(ConfigPolySelect(polyselect), ConfigRopt(ropt), ConfigLas(las))
+    return ConfigsHolder(
+        ConfigPolySelect(polyselect),
+        ConfigRopt(ropt),
+        ConfigLas(las),
+        ConfigFilter(filter),
+        ConfigLinalg(linalg),
+    )
 
 
 class ConfigsHolder:
-    def __init__(self, config_polyselect, config_ropt, config_las):
+    def __init__(
+        self, config_polyselect, config_ropt, config_las, config_filter, config_linalg
+    ):
         self.config_polyselect = config_polyselect
         self.config_ropt = config_ropt
         self.config_las = config_las
+        self.config_filter = config_filter
+        self.config_linalg = config_linalg
+
+
+class ConfigFilter(Config):
+    pass
+
+
+class ConfigLinalg(Config):
+    pass

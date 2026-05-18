@@ -153,9 +153,6 @@ def all_paths(target_alpha, primes_set, degree, projective_primes):
         raise NoValidPaths(
             f"No solution possible: target is {target_alpha} but best possible alpha is {best_alpha_possible}"
         )
-
-    print("best possible alpha:", best_alpha_possible)
-
     return build_full_tree_gen(
         target_alpha,
         primes_set,
