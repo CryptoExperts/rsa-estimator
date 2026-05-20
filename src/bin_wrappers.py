@@ -103,10 +103,6 @@ def polyselect(args, echo=True):
         -v                    (switch) verbose mode
         -verbose_flags        fine grained control on which messages get printed
 
-
-    ### TODO: a comprendre
-        -target_E             target E-value
-
     """
     try:
         result = _run("polyselect/polyselect", *args, echo=echo)
@@ -153,10 +149,39 @@ def las(args_makefb, args_las):
         return e.stderr
 
 
-def fake_rels(args_freerel, args_fake_rels):
+def freerel(args):
     try:
-        _ = _run("sieve/free_rels", *args_freerel)
+        _ = _run("sieve/freerel", *args)
+    except subprocess.CalledProcessError as e:
+        return e.stderr
+
+
+def fake_rels(outfile, args_fake_rels):
+    try:
         output = _run("sieve/fake_rels", *args_fake_rels)
+        with open(outfile, "w") as f:
+            f.write(output.stdout)
+        return output.stdout
+    except subprocess.CalledProcessError as e:
+        return e.stderr
+
+
+def purge(path_log_file, args):
+    try:
+        output = _run("filter/purge", *args)
+        stdout = output.stdout
+        stderr = output.stderr
+    except subprocess.CalledProcessError as e:
+        stdout = e.output or ""
+        stderr = e.stderr or ""
+    with open(path_log_file, "w") as f:
+        f.write(stdout)
+        f.write(stderr)
+
+
+def merge(args):
+    try:
+        output = _run("filter/merge", *args)
         return output.stdout
     except subprocess.CalledProcessError as e:
         return e.stderr

@@ -9,6 +9,7 @@ from logging_local import create_logger
 from parsing_logs.parse_las import plot_relations
 from pipeline.forging import forge_one_polynomial
 from pipeline.las import run_las
+from pipeline.linalg import build_fake_rels, run_merge, run_purge
 from pipeline.lognorm_estimation import estimate_lognorm
 from polynomial import import_from_cado_file
 
@@ -17,10 +18,10 @@ N_THREADS = 150
 N_SAMPLES_LAS = N_THREADS * 3
 
 SKIP_ESTIMATE_LOGNORM = True
-SKIP_FORGING = False
-SKIP_LAS_CADO_POLY = False
-SKIP_LAS_FORGED_POLY = False
-SKIP_LAS_CANDIDATES = False
+SKIP_FORGING = True
+SKIP_LAS_CADO_POLY = True
+SKIP_LAS_FORGED_POLY = True
+SKIP_LAS_CANDIDATES = True
 
 create_logger()
 
@@ -114,6 +115,8 @@ def pipeline_digit(num_digits):
             FORGED_POLY_FILENAME,
             N_PATHS,
         )
+    else:
+        LOGGER_PIPELINE.info("Forging has been skipped")
 
     if not SKIP_LAS_CADO_POLY:
         # run the las pipeline on the CADO polynomial
@@ -125,14 +128,13 @@ def pipeline_digit(num_digits):
             N_THREADS,
             N_SAMPLES_LAS,
         )
+    else:
+        LOGGER_PIPELINE.info("Sieving on the Cado polynomial has been skipped")
 
     # "prod" version
+    path_forged_poly = PATH_DATA_PIPELINE / FORGED_POLY_FILENAME
+    path_output_las_forged_relations = PATH_DATA_PIPELINE / FORGED_RELATIONS_FILENAME
     if not SKIP_LAS_FORGED_POLY:
-        path_forged_poly = PATH_DATA_PIPELINE / FORGED_POLY_FILENAME
-        path_output_las_forged_relations = (
-            PATH_DATA_PIPELINE / FORGED_RELATIONS_FILENAME
-        )
-
         # Run the las pipeline on the forged polynomial
         las(
             configs_holder.config_las.compile_command_makefb(
@@ -154,6 +156,8 @@ def pipeline_digit(num_digits):
             path_output_las_forged_relations,
             path_plot_relations,
         )
+    else:
+        LOGGER_PIPELINE.info("Sieving on the forged polynomial has been skipped")
 
     # "experimental version"
     if not SKIP_LAS_CANDIDATES:
@@ -183,6 +187,48 @@ def pipeline_digit(num_digits):
                 path_output_las_forged_relations_i,
                 path_plot_relations,
             )
+    else:
+        LOGGER_PIPELINE.info("Sieving on all the candidates has been skipped")
+
+    ########### WIP ###########
+    SHRINK_FACTOR = 1  # 1 in `estimate_matsize.sh` (thanks)
+    KEEP_PURGE = 3  # 3 dans `estimate_matsize.sh`
+    VALUE_SKIP_MERGE = 32  # 32 dans `estimate_matsize.sh\
+
+    # create the fake relations and filter them to create the matrix
+    path_renumber_file = PATH_DATA_PIPELINE / "renumber_forged"
+    path_purged_file = PATH_DATA_PIPELINE / "purged_forged.gz"
+    path_log_purge = PATH_DATA_PIPELINE / "purge.log"
+    path_merged_file = PATH_DATA_PIPELINE / "history.gz"
+
+    nrels = build_fake_rels(
+        configs_holder,
+        path_forged_poly,
+        path_renumber_file,
+        path_output_las_forged_relations,
+        N_THREADS,
+        SHRINK_FACTOR,
+    )
+    LOGGER_PIPELINE.info(f"{nrels} fake relations have been created")
+
+    run_purge(
+        configs_holder.config_filter,
+        path_purged_file,
+        path_output_las_forged_relations,
+        path_log_purge,
+        nrels,
+        KEEP_PURGE,
+        N_THREADS,
+        SHRINK_FACTOR,
+    )
+
+    run_merge(
+        configs_holder.config_filter,
+        path_merged_file,
+        path_purged_file,
+        VALUE_SKIP_MERGE,
+        N_THREADS,
+    )
 
 
 def full_pipeline():

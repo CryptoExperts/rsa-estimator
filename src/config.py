@@ -1,5 +1,5 @@
 import json
-from multiprocessing import Value
+from math import log
 
 from parameters import _parse_polyselect_params_from_path
 
@@ -110,6 +110,17 @@ class ConfigLas(Config):
         }
         return compile_command_from_dict(args_dict)
 
+    def compile_command_freerel(self, poly_file, renumber_file, t):
+        freerel = {
+            "poly": poly_file,
+            "renumber": renumber_file,
+            "pmax": 1,  # we deactivate the legacy generation of free relations, because we are only interested in the renumber table
+            "lpb0": self.lpb0,
+            "lpb1": self.lpb1,
+            "t": t,
+        }
+        return compile_command_from_dict(freerel)
+
 
 # A table of correspondence between the parameter anmes in the the config files of Cado and the actual arguments required by the cado binaries
 LUT_ARGUMENTS_POLYSELECT = {
@@ -168,6 +179,7 @@ def load_config_from_cado_parameter_file(path):
             las["I"] = round((int(value) - 1) / 2)
         las[key] = value
     for key, value in params["filter"].items():
+        key = key.split(".")[-1]
         filter[key] = value
     for key, value in params["linalg"].items():
         linalg[key] = value
@@ -191,9 +203,68 @@ class ConfigsHolder:
         self.config_filter = config_filter
         self.config_linalg = config_linalg
 
+    def compile_commands_fake_rels(
+        self, poly_file, renumber_file, sample_file, t, shrink_factor
+    ):
+        commands = []
+        for side in [0, 1]:
+            fake_rels = {
+                "poly": poly_file,
+                "lpb0": self.config_las.lpb0,
+                "lpb1": self.config_las.lpb1,
+                "q0": self.config_las.qmin,
+                "q1": int(self.config_las.qmin) * 2,  # We take twice q0
+                "sqside": 1,
+                "allow-compsq": False,
+                # for the three previous args, cf `estimate_matsize.sh` (these are the default argsd used in the script)
+                "sample": f"{sample_file}",  # voir si on peut formater mieyx
+                "shrink_factor": shrink_factor,
+                "t": t,
+                "renumber": renumber_file,
+            }
+            commands.append(compile_command_from_dict(fake_rels))
+        return commands
+
 
 class ConfigFilter(Config):
-    pass
+    def compile_purge_command(
+        self, path_purged_file, path_sample_file, nrels, cmi, nprimes, t
+    ):
+        purge = {
+            "out": path_purged_file,
+            "nrels": nrels,
+            "keep": self.keep,
+            "col-min-index": cmi,
+            "col-max-index": nprimes,  # mimic what is happening in `estimate-matsize.sh l 405
+            "t": t,
+        }
+        return compile_command_from_dict(purge) + [
+            f"{path_sample_file}.side0",
+            f"{path_sample_file}.side1",
+        ]
+
+    def compile_merge_command(self, path_merged_file, path_purged_file, skip, t):
+        purge = {
+            "out": path_merged_file,
+            "mat": path_purged_file,
+            "skip": skip,
+            "target_density": self.target_density,
+            "t": t,
+        }
+        return compile_command_from_dict(purge)
+
+    def compute_nprimes(self, shrink_factor):
+        """Compute the "huge" upper bound of `estimate_matsize.sh` l 398
+        nprimes=`echo "(2*2^$lpb0/l(2^$lpb0) + 2*2^$lpb1/l(2^$lpb1))/$shrink_factor" | bc -l | cut -d "." -f 1`
+        """
+        return (
+            0.5
+            * (
+                2 * 2 ** int(self.lpb0) / log(2 ** int(self.lpb0))
+                + 2 * 2 ** int(self.lpb1) / log(2 ** int(self.lpb1))
+            )
+            / shrink_factor
+        )
 
 
 class ConfigLinalg(Config):

@@ -17,5 +17,3 @@ def run_las(
             n_sample=n_samples,
         ),
     )
-
-    # compute
