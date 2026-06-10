@@ -7,85 +7,57 @@ from bin_wrappers import las
 from config import load_config_from_cado_parameter_file
 from logging_local import create_logger
 from parsing_logs.parse_las import plot_relations
+from pipeline.config_pipeline import ConfigPipeline
 from pipeline.forging import forge_one_polynomial
 from pipeline.las import run_las
-from pipeline.linalg import build_fake_rels, run_merge, run_purge
+from pipeline.linalg import (
+    build_fake_rels,
+    run_merge,
+    run_one_iteration_of_krylov,
+    run_purge,
+)
+from pipeline.linalg import (
+    run_replay as run_replay,
+)
 from pipeline.lognorm_estimation import estimate_lognorm
 from polynomial import import_from_cado_file
 
-N_POLYSELECT_TRIES = 100
-N_THREADS = 150
-N_SAMPLES_LAS = N_THREADS * 3
-
-SKIP_ESTIMATE_LOGNORM = True
-SKIP_FORGING = True
-SKIP_LAS_CADO_POLY = True
-SKIP_LAS_FORGED_POLY = True
-SKIP_LAS_CANDIDATES = True
-
 create_logger()
-
 LOGGER_PIPELINE = logging.getLogger("rsa_estimator.pipeline")
 
 
-def pipeline_digit(num_digits):
-    ##############Setting various parameters##################
-    PATH_PARAMETERS_CADO = pathlib.Path(
-        "/home/nicolas/kleptomaniak/inria_kleptomaniac/inria_kleptomaniak_cado_nfs/parameters/"
-    )
-    PATH_POLYNOMIALS_CADO = PATH_PARAMETERS_CADO / "polynomials"
-
-    PATH_PIPELINE = pathlib.Path(
-        "/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/pipeline/"
-    )
-    PATH_DATA_PIPELINE = PATH_PIPELINE / "data" / f"{num_digits}"
-    PATH_DATA_PIPELINE.mkdir(parents=True, exist_ok=True)
-    FORGED_POLY_FILENAME = "forged.poly"
-    FORGED_RELATIONS_FILENAME = "forged_relations.las"
-    PLOT_RELATIONS_FILENAME = "compare_las.png"
-
-    path_cado_config_file = PATH_PARAMETERS_CADO / f"factor/params.c{num_digits}"
-
-    path_factor_base = PATH_DATA_PIPELINE / "factor_base.fb1.gz"
-    path_output_las_real_relations = PATH_DATA_PIPELINE / "real_relations.las"
-
-    path_cado_polynomial = PATH_POLYNOMIALS_CADO / f"c{num_digits}.poly"
-
-    N_PATHS = 1
-
-    # Load the config of cado for this size of modulus
-    configs_holder = load_config_from_cado_parameter_file(path_cado_config_file)
-
-    # Set the multithreading
-    configs_holder.config_polyselect.__setattr__("t", N_THREADS)
+def pipeline_digit(num_digits, config):
 
     ###############Lognorm Estomation#################
-    if not SKIP_ESTIMATE_LOGNORM:
+    if not config.skip_estimate_lognorm:
+        LOGGER_PIPELINE.info("Start of the lognorm estimation phase")
         df, predicted_minimal_lognorm = estimate_lognorm(
-            num_digits, configs_holder, N_POLYSELECT_TRIES
+            config.num_digits, config.cado_configs, config.n_polyselect_tries
         )
     else:
         LOGGER_PIPELINE.info("Lognorm Estimation has been skipped")
 
     ############### Compute actual score of the CADO provided polynomial.##########
-    poly_cado = import_from_cado_file(path_cado_polynomial)
+    LOGGER_PIPELINE.info(
+        f"Loading of the Cado polynomial from {config.path_cado_polynomial}"
+    )
+    poly_cado = import_from_cado_file(config.path_cado_polynomial)
     poly_cado.compute_score()
-
-    path_score_poly_cado = PATH_DATA_PIPELINE / "cado_polynomial.score"
-    with open(path_score_poly_cado, "w") as f:
+    with open(config.path_score_poly_cado, "w") as f:
         f.write(poly_cado.stats.to_string())
     LOGGER_PIPELINE.info(
-        f"Score of the Cado polynomial stored in {path_score_poly_cado}"
+        f"Score of the Cado polynomial stored in {config.path_score_poly_cado}"
     )
     LOGGER_PIPELINE.info(f"Score of the Cado polynomial: {poly_cado.stats.to_string()}")
 
     ############### Forging of a polynomial##########
-    if not SKIP_FORGING:
+    if not config.skip_forging:
+        LOGGER_PIPELINE.info("Start of the forging phase")
         # Extract the infos to directly plug into the forge
         n = poly_cado.n
         degree = poly_cado.degree
         g_coeffs = poly_cado.g
-        if SKIP_ESTIMATE_LOGNORM:
+        if config.skip_estimate_lognorm:
             # if we did not estimate the lognorm, we just take the cado poly has a reference
             f_coeffs = poly_cado.f
             alpha = poly_cado.stats.alpha
@@ -101,8 +73,6 @@ def pipeline_digit(num_digits):
             f_coeffs = [df[f"opt_c{i}"].mean() for i in range(degree + 1)]
 
         # make sure that the ad has a reasonable number of small divisors
-        PROJECTIVE_PRIMES = [2, 3, 5, 7]
-
         num_candidates = forge_one_polynomial(
             n,
             degree,
@@ -110,136 +80,136 @@ def pipeline_digit(num_digits):
             skew,
             f_coeffs,
             g_coeffs,
-            PROJECTIVE_PRIMES,
-            PATH_DATA_PIPELINE,
-            FORGED_POLY_FILENAME,
-            N_PATHS,
+            config.projective_primes,
+            config.workdir,
+            config.path_forged_poly,
+            config.path_folder_candidates,
+            config.n_paths,
+            config.alpha_tolerance,
         )
     else:
         LOGGER_PIPELINE.info("Forging has been skipped")
 
-    if not SKIP_LAS_CADO_POLY:
-        # run the las pipeline on the CADO polynomial
-        run_las(
-            configs_holder,
-            path_cado_polynomial,
-            path_factor_base,
-            path_output_las_real_relations,
-            N_THREADS,
-            N_SAMPLES_LAS,
-        )
+    if not config.skip_las_cado_poly:
+        LOGGER_PIPELINE.info("Sieving the cado polynomial")
+        if not config.path_real_relations.exists():
+            # run the las pipeline on the CADO polynomial
+            run_las(
+                config.cado_configs,
+                config.path_cado_polynomial,
+                config.path_factor_base,
+                config.path_real_relations,
+                config.n_threads,
+                config.n_special_q,
+            )
+        else:
+            LOGGER_PIPELINE.info(
+                "Sieving on the Cado polynomial has already been computed. We don't do it again"
+            )
     else:
         LOGGER_PIPELINE.info("Sieving on the Cado polynomial has been skipped")
-
     # "prod" version
-    path_forged_poly = PATH_DATA_PIPELINE / FORGED_POLY_FILENAME
-    path_output_las_forged_relations = PATH_DATA_PIPELINE / FORGED_RELATIONS_FILENAME
-    if not SKIP_LAS_FORGED_POLY:
+    #
+    if not config.skip_las_forged_poly:
+        LOGGER_PIPELINE.info("Sieving the forged polynomial")
         # Run the las pipeline on the forged polynomial
         las(
-            configs_holder.config_las.compile_command_makefb(
-                path_forged_poly, path_factor_base
+            config.cado_configs.config_las.compile_command_makefb(
+                config.path_forged_poly, config.path_factor_base
             ),
-            configs_holder.config_las.compile_command_las(
-                path_forged_poly,
-                path_factor_base,
-                path_output_las_forged_relations,
-                t=N_THREADS,
-                n_sample=N_THREADS,
+            config.cado_configs.config_las.compile_command_las(
+                config.path_forged_poly,
+                config.path_factor_base,
+                config.path_forged_relations,
+                t=config.n_threads,
+                n_sample=config.n_special_q,
             ),
         )
 
-        path_plot_relations = PATH_DATA_PIPELINE / PLOT_RELATIONS_FILENAME
-
         plot_relations(
-            path_output_las_real_relations,
-            path_output_las_forged_relations,
-            path_plot_relations,
+            config.path_real_relations,
+            config.path_forged_relations,
+            config.path_plot_relations,
         )
     else:
         LOGGER_PIPELINE.info("Sieving on the forged polynomial has been skipped")
 
     # "experimental version"
-    if not SKIP_LAS_CANDIDATES:
+    if not config.skip_las_candidates:
+        LOGGER_PIPELINE.info("Begin to sieve each candidate")
         for i in range(num_candidates):
-            path_forged_i = PATH_DATA_PIPELINE / f"candidate_{i}"
-            path_output_las_forged_relations_i = (
-                PATH_DATA_PIPELINE / f"forged_relation_candidate{i}"
-            )
+            LOGGER_PIPELINE.info(f"Sieving candidate{i}")
+            path_folder_i = config.path_folder_candidates / f"{i}"
+            path_folder_i.mkdir(parents=False, exist_ok=True)
+            path_candidate_i = path_folder_i / "forged.poly"
+            path_relations_i = path_folder_i / "forged_relation.las"
+            path_factor_base_i = path_folder_i / "factor_base.fb1.gz"
             # Run the las pipeline on the forged polynomials
             las(
-                configs_holder.config_las.compile_command_makefb(
-                    path_forged_i, path_factor_base
+                config.cado_configs.config_las.compile_command_makefb(
+                    path_candidate_i, path_factor_base_i
                 ),
-                configs_holder.config_las.compile_command_las(
-                    path_forged_i,
-                    path_factor_base,
-                    path_output_las_forged_relations_i,
-                    t=N_THREADS,
-                    n_sample=N_THREADS,
+                config.cado_configs.config_las.compile_command_las(
+                    path_candidate_i,
+                    config.path_factor_base,
+                    path_relations_i,
+                    t=config.n_threads,
+                    n_sample=config.n_special_q,
                 ),
             )
 
-            path_plot_relations = PATH_DATA_PIPELINE / f"compare_las_candidate{i}"
+            path_plot_relations_i = path_folder_i / "compare_las.png"
 
             plot_relations(
-                path_output_las_real_relations,
-                path_output_las_forged_relations_i,
-                path_plot_relations,
+                config.path_real_relations,
+                path_relations_i,
+                path_plot_relations_i,
             )
     else:
         LOGGER_PIPELINE.info("Sieving on all the candidates has been skipped")
 
-    ########### WIP ###########
-    SHRINK_FACTOR = 1  # 1 in `estimate_matsize.sh` (thanks)
-    KEEP_PURGE = 3  # 3 dans `estimate_matsize.sh`
-    VALUE_SKIP_MERGE = 32  # 32 dans `estimate_matsize.sh\
+    if not config.skip_filtering:
+        # create the fake relations and filter them to create the matrix
+        nrels = build_fake_rels(config)
 
-    # create the fake relations and filter them to create the matrix
-    path_renumber_file = PATH_DATA_PIPELINE / "renumber_forged"
-    path_purged_file = PATH_DATA_PIPELINE / "purged_forged.gz"
-    path_log_purge = PATH_DATA_PIPELINE / "purge.log"
-    path_merged_file = PATH_DATA_PIPELINE / "history.gz"
+        LOGGER_PIPELINE.info(f"{nrels} fake relations have been created")
 
-    nrels = build_fake_rels(
-        configs_holder,
-        path_forged_poly,
-        path_renumber_file,
-        path_output_las_forged_relations,
-        N_THREADS,
-        SHRINK_FACTOR,
-    )
-    LOGGER_PIPELINE.info(f"{nrels} fake relations have been created")
+        run_purge(config, nrels)
 
-    run_purge(
-        configs_holder.config_filter,
-        path_purged_file,
-        path_output_las_forged_relations,
-        path_log_purge,
-        nrels,
-        KEEP_PURGE,
-        N_THREADS,
-        SHRINK_FACTOR,
-    )
+        LOGGER_PIPELINE.info("Purge done")
 
-    run_merge(
-        configs_holder.config_filter,
-        path_merged_file,
-        path_purged_file,
-        VALUE_SKIP_MERGE,
-        N_THREADS,
-    )
+        run_merge(config)
+
+        LOGGER_PIPELINE.info("Merge done")
+
+        run_replay(config)
+
+        LOGGER_PIPELINE.info("Replay done")
+    else:
+        LOGGER_PIPELINE.info("Filtering has been skipped")
+
+    if not config.skip_linalg:
+        LOGGER_PIPELINE.info("Starting Krylov")
+        run_one_iteration_of_krylov(config)
+        LOGGER_PIPELINE.info("Krylov done !")
 
 
 def full_pipeline():
-    PATH_PARAMETERS_CADO = pathlib.Path(
-        "/home/nicolas/kleptomaniak/inria_kleptomaniac/inria_kleptomaniak_cado_nfs/parameters/"
+    ROOT_WORKDIRS = pathlib.Path(
+        "/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/pipeline/data"
     )
-    PATH_POLYNOMIALS_CADO = PATH_PARAMETERS_CADO / "polynomials"
+
+    PATH_CADO = pathlib.Path(
+        "/home/nicolas/kleptomaniak/inria_kleptomaniac/inria_kleptomaniak_cado_nfs/"
+    )
+
+    PATH_CONFIG_PIPELINE = pathlib.Path(
+        "/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/pipeline/pipeline_config.json5"
+    )
     pattern = re.compile(r"c(\d+)\.poly$")
 
     digits = []
-    for file in PATH_POLYNOMIALS_CADO.iterdir():
+    for file in (PATH_CADO / "parameters" / "polynomials").iterdir():
         if file.is_file():
             match = pattern.match(file.name)
             if match:
@@ -247,10 +217,63 @@ def full_pipeline():
                 digits.append(num_digits)
 
     for num_digits in sorted(digits):
-        if num_digits in [120]:
-            LOGGER_PIPELINE.info(f"Running Pipeline for {num_digits}")
-            pipeline_digit(num_digits)
+        if num_digits >= 140 and num_digits <= 170:
+            LOGGER_PIPELINE.info(f"Running Pipeline for size: {num_digits} digits")
+
+            config = ConfigPipeline.load_from_file(PATH_CONFIG_PIPELINE)
+            config.num_digits = num_digits
+
+            path_cado_config_file = (
+                PATH_CADO / f"parameters/factor/params.c{num_digits}"
+            )
+
+            LOGGER_PIPELINE.info(
+                f"Loading of the config for cado for {num_digits} in {path_cado_config_file}"
+            )
+            config.cado_configs = load_config_from_cado_parameter_file(
+                path_cado_config_file
+            )
+            config.set_workdir(ROOT_WORKDIRS / f"{num_digits}")
+            config.set_path_cado(PATH_CADO)
+            config.path_cado_polynomial = (
+                PATH_CADO / "parameters" / "polynomials" / f"c{num_digits}.poly"
+            )
+
+            pipeline_digit(num_digits, config)
 
 
 if __name__ == "__main__":
     full_pipeline()
+
+
+# if __name__ == "__main__":
+#     ROOT_WORKDIRS = pathlib.Path(
+#         "/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/pipeline/data"
+#     )
+
+#     PATH_CADO = pathlib.Path(
+#         "/home/nicolas/kleptomaniak/inria_kleptomaniac/inria_kleptomaniak_cado_nfs/"
+#     )
+
+#     PATH_CONFIG_PIPELINE = pathlib.Path(
+#         "/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/pipeline/pipeline_config.json5"
+#     )
+
+#     config = ConfigPipeline.load_from_file(PATH_CONFIG_PIPELINE)
+
+#     num_digits = 135
+#     config.num_digits = num_digits
+
+#     path_cado_config_file = PATH_CADO / f"parameters/factor/params.c{num_digits}"
+
+#     LOGGER_PIPELINE.info(
+#         f"Loading of the config for cado for {num_digits} in {path_cado_config_file}"
+#     )
+#     config.cado_configs = load_config_from_cado_parameter_file(path_cado_config_file)
+#     config.set_workdir(ROOT_WORKDIRS / f"{num_digits}")
+#     config.set_path_cado(PATH_CADO)
+#     config.path_cado_polynomial = (
+#         PATH_CADO / "parameters" / "polynomials" / f"c{num_digits}.poly"
+#     )
+
+#     run_one_iteration_of_krylov(config)

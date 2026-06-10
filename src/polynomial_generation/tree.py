@@ -1,6 +1,12 @@
+import logging
 from math import log
+from random import sample
 
 from sympy import nextprime
+
+LOGGER_TREE = logging.getLogger("rsa_estimator.pipeline.forge.tree")
+LOGGER_TREE.info("logging in tree activated")
+LOGGER_TREE.setLevel(logging.INFO)
 
 
 class SignalPruning(Exception):
@@ -87,14 +93,23 @@ def recurse_gen(
     if index_p + 1 == len(primes_set):
         if abs(current_alpha - target_alpha) < threshold:
             yield (current_path, current_alpha)
+        else:
+            LOGGER_TREE.debug(
+                f"Rejected path {current_path} with alpha = {current_alpha}. target_alpha was {target_alpha}"
+            )
+
         raise SignalPruning
     else:
         p = primes_set[index_p + 1]
 
-    for q_p2 in range(
-        min(degree + 1, p - 1)
-    ):  # we skip q_p = degree - 1 because impossible to have only d-1 root without having one more. Also we always ket one elkement of Z_p non root for the resultant forging
-        if q_p2 == degree - 1:
+    range_q = list(range(min(degree + 1 - int(p in projective_primes), p - 1)))
+    range_q = sample(range_q, k=len(range_q))
+
+    for q_p2 in range_q:  # we skip q_p = degree - 1 because impossible to have only d-1 root without having one more. Also we always ket one element of Z_p non root for the resultant forging. Additionally, if p is projective, we have the head coefficient os zero mod p so we need to remove one root.
+        if q_p2 == degree - 1 - int(p in projective_primes):
+            continue
+        # there are a few edge cases for which we can show that no candidate can exist. We skip them to save time
+        if (q_p2, p) in [(3, 5), (5, 7)]:
             continue
         try:
             yield from recurse_gen(
@@ -145,18 +160,25 @@ class NoValidPaths(Exception):
         super().__init__(message)
 
 
-def all_paths(target_alpha, primes_set, degree, projective_primes):
+def all_paths(target_alpha, primes_set, degree, projective_primes, alpha_tolerance):
+    LOGGER_TREE.info("Starting the generator of roots paths")
     best_alpha_possible = compute_full_bounds_alpha(
         primes_set, degree, projective_primes
     )[0]
+    LOGGER_TREE.debug(
+        f"The best alpha possible is {best_alpha_possible} and the target alpha is {target_alpha}"
+    )
     if best_alpha_possible >= target_alpha:
-        raise NoValidPaths(
-            f"No solution possible: target is {target_alpha} but best possible alpha is {best_alpha_possible}"
-        )
+        msg = f"The best alpha possible is {best_alpha_possible} but the target alpha is {target_alpha}. Halting"
+        LOGGER_TREE.critical(msg)
+        raise NoValidPaths(msg)
+    LOGGER_TREE.info(
+        f"Starting going through the tree. The tolerance is {alpha_tolerance}"
+    )
     return build_full_tree_gen(
         target_alpha,
         primes_set,
-        0.01,
+        alpha_tolerance,
         degree,
         projective_primes=projective_primes,
     )

@@ -12,19 +12,26 @@ from tree import all_primes, all_paths, projective_alpha, evaluate_path, partial
 from math import log10, ceil, sqrt, floor, log2
 from prime_knapsack import knapsack_primes
 
+
+import os
+
 # Ugly trick to import the code from the main module tree
 import sys
 sys.path.insert(0, "/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src")
 from polynomial import PolynomialPair
 from logging_local import create_logger
 
-import os
 
+load("./src/polynomial_generation/irreducible.sage")
 create_logger()
 _ = logging.getLogger("rsa_estimator.pipeline")
 LOGGER_FORGE = logging.getLogger("rsa_estimator.pipeline.forge")
 
 
+load("./src/polynomial_generation/generators_mod_p.sage")
+
+_ = logging.getLogger("rsa_estimator.pipeline")
+LOGGER_FORGE = logging.getLogger("rsa_estimator.pipeline.forge")
 
 def crt_vector_multi(vs, ps):
     """
@@ -48,60 +55,66 @@ def crt_vector_multi(vs, ps):
     return vector(ZM, cur)
 
 
-def build_matrix_A(p, q_p, precomputed_coeffs, degree):
+# def build_matrix_A(p, q_p, precomputed_coeffs, degree):
 
-    # define the finite field
-    Fp = GF(p)
+#     # define the finite field
+#     Fp = GF(p)
 
-    # reduce the precomputed_coeffs modulo p
-    precomputed_coeffs = [x % p for x in precomputed_coeffs]
+#     # reduce the precomputed_coeffs modulo p
+#     precomputed_coeffs = [x % p for x in precomputed_coeffs]
 
-    # sample roots
-    roots = sample(
-        range(0, p), k=q_p
-    )
+#     # sample roots
+#     roots = sample(
+#         range(0, p), k=q_p
+#     )
 
-    A_raw = [[r**i for i in range(degree - 2)] for r in roots]
-    b_raw = [ -1 *  sum([coeff * r**(degree - 2 + i) for i, coeff in enumerate(precomputed_coeffs)]) for r in roots]
-    A = matrix(Fp, A_raw)
-    b = vector(Fp, b_raw)
-    return A, b, roots
+#     A_raw = [[r**i for i in range(degree - 2)] for r in roots]
+#     b_raw = [ -1 *  sum([coeff * r**(degree - 2 + i) for i, coeff in enumerate(precomputed_coeffs)]) for r in roots]
+#     A = matrix(Fp, A_raw)
+#     b = vector(Fp, b_raw)
+#     return A, b, roots
 
 
-def gen_candidate_mod_p(q_p, p, precomputed_coeffs, degree):
-    target_q_p = q_p
-    unknowns = degree - len(precomputed_coeffs) + 1
+# def gen_candidate_mod_p(q_p, p, precomputed_coeffs, degree):
+#     target_q_p = q_p
+#     unknowns = degree - len(precomputed_coeffs) + 1
 
-    Fp = GF(p)
-    R = PolynomialRing(Fp, 'x')
+#     Fp = GF(p)
+#     R = PolynomialRing(Fp, 'x')
 
-    if q_p == 0:
-        V = VectorSpace(Fp, unknowns)
-        x0 = V.zero_vector()
-        B = list(V.basis())
-        roots_p = set()
-    else:
-        if q_p > degree - 2:
-            q_p = degree - 2
-        A_p, b_p, roots_p = build_matrix_A(p, q_p, precomputed_coeffs, degree)
-        x0 = vector(Fp, A_p.solve_right(b_p))
-        B = [vector(Fp, v) for v in A_p.right_kernel().basis()]
-        roots_p = set(roots_p)
+#     if q_p == 0:
+#         V = VectorSpace(Fp, unknowns)
+#         x0 = V.zero_vector()
+#         B = list(V.basis())
+#         roots_p = set()
+#     else:
+#         if q_p > degree - 2:
+#             q_p = degree - 2
+#         A_p, b_p, roots_p = build_matrix_A(p, q_p, precomputed_coeffs, degree)
+#         x0 = vector(Fp, A_p.solve_right(b_p))
+#         B = [vector(Fp, v) for v in A_p.right_kernel().basis()]
+#         roots_p = set(roots_p)
 
-    tail_coeffs = [Fp(ZZ(a)) for a in precomputed_coeffs]
-    zero = vector(Fp, [0] * unknowns)
+#     tail_coeffs = [Fp(ZZ(a)) for a in precomputed_coeffs]
+#     zero = vector(Fp, [0] * unknowns)
 
-    for c in itertools.product(Fp, repeat=len(B)):
-        candidate = x0 + sum((c[i] * B[i] for i in range(len(B))), zero)
+#     LOGGER_FORGE.debug(f"Solution space for p={p} path has dimension {len(B)}. The total size is {p * len(B)}")
+#     for i, c in enumerate(itertools.product(Fp, repeat=len(B))):
+#         candidate = x0 + sum((c[i] * B[i] for i in range(len(B))), zero)
 
-        f = R(list(candidate) + tail_coeffs)
-        if f.discriminant() == 0:
-            continue
+#         f = R(list(candidate) + tail_coeffs)
+#         if f.discriminant() == 0:
+#             LOGGER_FORGE.debug(f"Candidate {i} ({f}) has discriminant zero mod {p}")
+#             continue
 
-        actual_roots = [r for r in Fp if f(r) == 0]
-        if len(actual_roots) != target_q_p:
-            continue
-        yield f
+#         actual_roots = [r for r in Fp if f(r) == 0]
+#         if len(actual_roots) != target_q_p:
+#             LOGGER_FORGE.debug(f"Candidate {i} ({f}) has wrong number of roots mod {p}: Expected {target_q_p} but got {len(actual_roots)}")
+#             continue
+#         LOGGER_FORGE.debug(f"Candidate {i} ({f}) is okay mod {p} and is passsed to the generator")
+#         yield f
+#
+#
 
 
 def crt_lift_polynomial_dict(poly_dict):
@@ -131,7 +144,7 @@ def crt_lift_polynomial_dict(poly_dict):
             c = crt(c, a, m, p)
             m *= p
         coeffs.append(R.base_ring()(c))
-
+    LOGGER_FORGE.debug(f"Lifted coefficients: {coeffs}")
     return R(coeffs)
 
 
@@ -148,12 +161,13 @@ def restart_gen(gen, first):
 
 def gen_candidate_polynomials(q_ps, primes, precomputed_coeffs, degree):
     gens = [
-        (p, gen_candidate_mod_p(q_p, p, precomputed_coeffs, degree))
+        (p, gen_candidate_mod_p(q_p, p, precomputed_coeffs, degree, with_checks=True))
         for q_p, p in zip(q_ps, primes)
     ]
 
     def rec(i, state):
         if i == len(gens):
+            LOGGER_FORGE.debug("Lifting a polynomial")
             yield crt_lift_polynomial_dict(state)
             return
 
@@ -202,7 +216,7 @@ def format_output(polynomial, target_alpha, alpha_beyond, signs, roundup, result
 # alpha_beyond: {alpha_beyond}
 # signs: {signs},
 # roundup: {roundup}\n
-# resultant: {resultant.factor(limit=10000)}"""
+# resultant: {resultant.factor(limit=100000)}"""
 
 
 def linear_resultant_mod_p(f_coeffs, b, a, p):
@@ -267,7 +281,8 @@ def compute_alpha_beyond_bound(f_coeffs, primes_set):
             alpha_beyond += partial_alpha_affine(p, q_p)
     return alpha_beyond
 
-def gen_candidate_polynomials_main(n, degree, target_alpha, g_coeffs, precomputed_coeffs, skew, original_low_degree_coeffs, N_PATHS):
+
+def gen_candidate_polynomials_main(n, degree, target_alpha, g_coeffs, precomputed_coeffs, skew, original_low_degree_coeffs, N_PATHS, alpha_tolerance):
     ad = precomputed_coeffs[-1]
 
     original_g_coeffs = g_coeffs
@@ -277,20 +292,23 @@ def gen_candidate_polynomials_main(n, degree, target_alpha, g_coeffs, precompute
     primes_projective = compute_primes_projective(ad, precomputed_coeffs[-2])
 
     computed_proj_alpha = sum([projective_alpha(p) for p in primes_projective])
+    LOGGER_FORGE.debug(f"Projective alpha induced by projective primes {primes_projective} is {computed_proj_alpha}")
 
     primes_set, bar_p = knapsack_primes(abs(original_a_d_minus_3))
+    LOGGER_FORGE.debug(f"bar_p = {bar_p} (product of {primes_set})")
 
-    paths = all_paths(target_alpha, primes_set, degree, primes_projective)
+    paths = all_paths(target_alpha, primes_set, degree, primes_projective, alpha_tolerance)
 
     counter_path = 0
     for q_ps, alpha_attained in paths:
         path_has_produced = False
         if counter_path >= N_PATHS:
             return
-        LOGGER_FORGE.debug(f"Roots: {q_ps}; alpha_attained: {alpha_attained}")
+        LOGGER_FORGE.debug(f"""One valid path found with roots: {[f"{p}:{qp}" for qp, p in zip(q_ps, primes_set)]}; alpha_attained: {alpha_attained}""")
         assert len(q_ps) == len(primes_set), f"{q_ps} vs {primes_set}"
 
         # run the main solving loop. It produces a generator of candidates that match the requirements
+        LOGGER_FORGE.debug("Beginning to generate polynomials with this path")
         candidates = gen_candidate_polynomials(q_ps, primes_set, precomputed_coeffs, degree)
 
         for candidate in candidates :
@@ -299,8 +317,8 @@ def gen_candidate_polynomials_main(n, degree, target_alpha, g_coeffs, precompute
             for (signs, roundup, coeffs_low_degrees) in level_coeffs_low_degree(candidate[:degree + 1 - len(precomputed_coeffs)], original_low_degree_coeffs, bar_p):
                 f_coeffs = [int(c) for c in coeffs_low_degrees]  + [c for c in precomputed_coeffs]
                 alpha_beyond = compute_alpha_beyond_bound(f_coeffs, primes_set)
-                if abs(alpha_beyond) > 0.5:
-                    LOGGER_FORGE.info(f"One candidate rejected because alpha beyond too large: {alpha_beyond}")
+                if abs(alpha_beyond) > alpha_tolerance:
+                    LOGGER_FORGE.info(f"One candidate rejected because alpha beyond too large: abs({alpha_beyond}) > alpha_tolerance")
                     continue
                 if gcd(f_coeffs) == 1 :
                     while 1:
@@ -313,7 +331,7 @@ def gen_candidate_polynomials_main(n, degree, target_alpha, g_coeffs, precompute
                             continue
                         resultant = linear_resultant_in_Z(f_coeffs, g_coeffs[0], g_coeffs[1])
                         break
-                    LOGGER_FORGE.info("One candidate found")
+                    LOGGER_FORGE.info(f"One candidate found. For q_ps = {q_ps}")
                     candidate = PolynomialPair(abs(int(resultant)), f_coeffs, g_coeffs, skew)   # I put an abs beccause cado cannot parse negative values for n
 
                     # recompute optimal skewness with the formula
@@ -342,11 +360,13 @@ def forge_polynomial(
     precomputed_coeffs,
     skew,
     original_low_degree_coeffs,
-    root_out,
+    folder_candidates,
     N_PATHS,
+    alpha_tolerance
 ):
     LOGGER_FORGE.info("logger in sage is alive")
-    os.makedirs(root_out, exist_ok=True)
+    LOGGER_FORGE.info(f"Creating the folder {folder_candidates} to store the candidates")
+    os.makedirs(folder_candidates, exist_ok=True)
     counter = 0
     for i, candidate in enumerate(gen_candidate_polynomials_main(
         n,
@@ -356,12 +376,14 @@ def forge_polynomial(
         precomputed_coeffs,
         skew,
         original_low_degree_coeffs,
-        N_PATHS
+        N_PATHS,
+        alpha_tolerance
     )):
 
-        LOGGER_FORGE.info(f"root out: {root_out}")
-        outfile = os.path.join(root_out, f"candidate_{i}")
+        current_folder = os.path.join(folder_candidates, f"{i}")
+        os.makedirs(current_folder, exist_ok=True)
 
+        outfile = os.path.join(current_folder, "forged.poly")
         content = format_output(**candidate)
 
         LOGGER_FORGE.info(f"Candidate {i} has been stored in {outfile}! TODO: Add more infos about the candidate in this log message.")

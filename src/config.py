@@ -1,4 +1,5 @@
 import json
+import os
 from math import log
 
 from parameters import _parse_polyselect_params_from_path
@@ -93,21 +94,23 @@ class ConfigLas(Config):
             "lpb1": self.lpb1,
             "mfb0": self.mfb0,
             "mfb1": self.mfb1,
-            "lambda0": self.lambda0,
-            "lambda1": self.lambda1,
             "dup": True,
             "-dup-qmin": f"0,{self.qmin}",  # same than "q0",
             "I": self.I,
             "random-sample": n_sample,
             "seed": seed,
-            "t": t,
+            "t": "auto",
             "q0": self.qmin,
             "q1": int(self.qmin) * 2,  # We take twice q0
             "out": out_file,
             "memory_margin": memory_margin,
             "adjust-strategy": 2,  # choice made in the records doc
             "sqside": 1,  # "algebraic side"
+            "v": True,
         }
+        for optional in ["lambda0", "lambda1"]:
+            args_dict[optional] = getattr(self, optional)
+
         return compile_command_from_dict(args_dict)
 
     def compile_command_freerel(self, poly_file, renumber_file, t):
@@ -182,6 +185,7 @@ def load_config_from_cado_parameter_file(path):
         key = key.split(".")[-1]
         filter[key] = value
     for key, value in params["linalg"].items():
+        key = key.split(".")[-1]
         linalg[key] = value
 
     return ConfigsHolder(
@@ -266,6 +270,38 @@ class ConfigFilter(Config):
             / shrink_factor
         )
 
+    def compile_replay_command(
+        self, path_purged_file, path_merged_file, path_out_bin_file, path_index_file
+    ):
+        replay = {
+            "purged": path_purged_file,
+            "his": path_merged_file,
+            "out": path_out_bin_file,
+            "index": path_index_file,
+        }
+        return compile_command_from_dict(replay)
+
 
 class ConfigLinalg(Config):
-    pass
+    def compile_krylov_command(
+        self,
+        path_matrix,
+        grid_thread,
+    ):
+        path_wdir = path_matrix.parent / "krylov_wdir"
+        krylov = {
+            "m": self.m,
+            "n": self.n,
+            "prime": 2,
+            "static_random_matrix": path_matrix,
+            "nullspace": "left",
+            "ys": f"0..{self.n}",  # Check avec Emmanuel. Diviser par 2 if interleaving is enabled ?
+            "start": 0,
+            "interval": 2,
+            "end": 2,
+            "thr": f"{grid_thread}",
+            "seed": 1,
+            # "full_report": 1,
+            "wdir": path_wdir,
+        }
+        return compile_command_from_dict(krylov)

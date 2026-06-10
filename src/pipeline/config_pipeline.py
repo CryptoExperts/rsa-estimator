@@ -1,0 +1,83 @@
+import logging
+import pathlib
+
+import pyjson5 as json
+
+LOGGER_PIPELINE = logging.getLogger("rsa_estimator.pipeline")
+
+
+class ConfigPipeline:
+    DEFAULTS = {"allow_erasing_previous_data": False}
+
+    def __init__(self, data):
+        default_values = {**self.DEFAULTS, **data}
+        for key, value in default_values.items():
+            setattr(self, key, value)
+
+        for key, value in data.items():
+            setattr(self, key, value)
+
+    def export_to_file(self, path_file):
+        with open(path_file, "w") as f:
+            json.dump(self.__dict__, f, indent=4)
+
+    @classmethod
+    def load_from_file(cls, path_file):
+        LOGGER_PIPELINE.info(f"Loading the pipeline config from {path_file}")
+
+        with open(path_file, "r") as f:
+            data = json.load(f)
+        return cls(data)
+
+    def set_workdir(self, path_workdir):
+        path_workdir = pathlib.Path(path_workdir)
+        try:
+            path_workdir.mkdir(parents=True, exist_ok=False)
+        except FileExistsError:
+            if self.allow_erasing_previous_data:
+                LOGGER_PIPELINE.warning(
+                    "Workdir not empty. Previous data may be erased"
+                )
+                path_workdir.mkdir(parents=True, exist_ok=True)
+            else:
+                raise FileExistsError(
+                    f"""The parameter "allow_erasing_previous_data" is set to False, and data already exists at location {path_workdir}"""
+                )
+        self.workdir = path_workdir
+        self.path_forged_poly = path_workdir / "forged.poly"
+        self.path_forged_relations = path_workdir / "forged_relations.las"
+        self.path_plot_relations = path_workdir / "compare_las.png"
+        self.path_factor_base = path_workdir / "factor_base.fb1.gz"
+        self.path_real_relations = path_workdir / "real_relations.las"
+        self.path_score_poly_cado = path_workdir / "cado_polynomial.score"
+
+        self.path_folder_candidates = path_workdir / "candidates"
+        self.path_folder_candidates.mkdir(parents=False, exist_ok=True)
+
+        self.path_folder_filtering = path_workdir / "filtering"
+        self.path_folder_filtering.mkdir(parents=False, exist_ok=True)
+        self.path_fake_relations = self.path_folder_filtering / "fake_relations"
+        self.path_renumber_file = self.path_folder_filtering / "renumber"
+        self.path_purged_file = self.path_folder_filtering / "purged.gz"
+        self.path_log_purge = self.path_folder_filtering / "purge.log"
+        self.path_merged_file = self.path_folder_filtering / "history.gz"
+
+        self.path_folder_linalg = path_workdir / "linalg"
+        self.path_folder_linalg.mkdir(parents=False, exist_ok=True)
+        self.path_index_file = self.path_folder_linalg / "matrix_index.gz"
+        self.path_matrix_bin = self.path_folder_linalg / "matrix.bin"
+        self.path_log_krylov = self.path_folder_linalg / "krylov.log"
+
+    def set_path_cado(self, path_cado):
+        if hasattr(self, "path_cado") and self.path_cado != path_cado:
+            LOGGER_PIPELINE.warning(
+                f"Overriding the Cado-NFS install path in the pipeline config from {self.path_cado} to {path_cado}"
+            )
+        self.path_cado = pathlib.Path(path_cado)
+        if not self.path_cado.exists():
+            LOGGER_PIPELINE.critical(
+                f"Could not find Cado-NFS installation at {self.path_cado}"
+            )
+            raise FileNotFoundError
+        self.path_parameters_cado = self.path_cado / "parameters/"
+        self.path_polynomials_cado = self.path_parameters_cado / "polynomials"

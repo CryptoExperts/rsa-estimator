@@ -7,12 +7,13 @@ _THIS_DIR = Path(__file__).resolve().parent
 _BIN_DIR = (_THIS_DIR / "../build").resolve()
 
 
-def _run(cmd, *args, check=True, text=True, echo=True, **kwargs):
+def _run(cmd, *args, check=True, text=True, echo=True, echo_cmd=True, **kwargs):
     import io
     import threading
 
     full_cmd = [str(_BIN_DIR / cmd), *map(str, args)]
-    print(f"Running: {' '.join(full_cmd)}")
+    if echo_cmd:
+        print(f"Running: {' '.join(full_cmd)}")
 
     proc = subprocess.Popen(
         full_cmd,
@@ -168,7 +169,7 @@ def fake_rels(outfile, args_fake_rels):
 
 def purge(path_log_file, args):
     try:
-        output = _run("filter/purge", *args)
+        output = _run("filter/purge", echo=False, *args)
         stdout = output.stdout
         stderr = output.stderr
     except subprocess.CalledProcessError as e:
@@ -181,7 +182,28 @@ def purge(path_log_file, args):
 
 def merge(args):
     try:
-        output = _run("filter/merge", *args)
+        output = _run("filter/merge", echo=False, *args)
         return output.stdout
     except subprocess.CalledProcessError as e:
         return e.stderr
+
+
+def replay(args):
+    try:
+        output = _run("filter/replay", echo=False, *args)
+        return output.stdout
+    except subprocess.CalledProcessError as e:
+        return e.stderr
+
+
+def krylov(path_log_file, args):
+    try:
+        output = _run("linalg/bwc/krylov", *args)
+        stdout = output.stdout
+        stderr = output.stderr
+    except subprocess.CalledProcessError as e:
+        stdout = e.output or ""
+        stderr = e.stderr or ""
+    with open(path_log_file, "w") as f:
+        f.write(stdout)
+        f.write(stderr)
