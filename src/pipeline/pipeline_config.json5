@@ -41,6 +41,6 @@
     "skip_las_cado_poly": true,
     "skip_las_forged_poly": true,
     "skip_las_candidates": true,
-    "skip_filtering": false,
+    "skip_filtering": true,
     "skip_linalg": false,
 }

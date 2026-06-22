@@ -8,16 +8,16 @@ from config import load_config_from_cado_parameter_file
 from logging_local import create_logger
 from parsing_logs.parse_las import plot_relations
 from pipeline.config_pipeline import ConfigPipeline
+from pipeline.filtering import (
+    build_fake_rels,
+    run_merge,
+    run_purge,
+)
 from pipeline.forging import forge_one_polynomial
 from pipeline.las import run_las
 from pipeline.linalg import (
-    build_fake_rels,
-    run_merge,
-    run_one_iteration_of_krylov,
-    run_purge,
-)
-from pipeline.linalg import (
-    run_replay as run_replay,
+    read_matrix_properties,
+    run_one_iteration_of_krylov_on_one_block,
 )
 from pipeline.lognorm_estimation import estimate_lognorm
 from polynomial import import_from_cado_file
@@ -191,9 +191,20 @@ def pipeline_digit(num_digits, config):
         LOGGER_PIPELINE.info("Filtering has been skipped")
 
     if not config.skip_linalg:
-        LOGGER_PIPELINE.info("Starting Krylov")
-        run_one_iteration_of_krylov(config)
-        LOGGER_PIPELINE.info("Krylov done !")
+        shape, density = read_matrix_properties(config)
+        LOGGER_PIPELINE.info(f"The matrix has shape {shape} and density {density}")
+
+        # shape_block, density_block = compute_block_properties(config, shape, density)
+        # LOGGER_PIPELINE.info(
+        #     f"A block has shape {shape_block} with density {density_block}"
+        # )
+
+        # generate_random_block(config, shape_block, density_block)
+        # LOGGER_PIPELINE.info("A random block has been generated")
+
+        # LOGGER_PIPELINE.info("Running one Krylov iteration on the random block.")
+        # run_one_iteration_of_krylov_on_one_block(config)
+        # LOGGER_PIPELINE.info("Krylov done !")
 
 
 def full_pipeline():
@@ -219,7 +230,7 @@ def full_pipeline():
                 digits.append(num_digits)
 
     for num_digits in sorted(digits):
-        if num_digits >= 140 and num_digits <= 170:
+        if num_digits == 140:
             LOGGER_PIPELINE.info(f"Running Pipeline for size: {num_digits} digits")
 
             config = ConfigPipeline.load_from_file(PATH_CONFIG_PIPELINE)
