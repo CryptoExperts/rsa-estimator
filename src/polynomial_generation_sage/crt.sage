@@ -55,67 +55,6 @@ def crt_vector_multi(vs, ps):
     return vector(ZM, cur)
 
 
-# def build_matrix_A(p, q_p, precomputed_coeffs, degree):
-
-#     # define the finite field
-#     Fp = GF(p)
-
-#     # reduce the precomputed_coeffs modulo p
-#     precomputed_coeffs = [x % p for x in precomputed_coeffs]
-
-#     # sample roots
-#     roots = sample(
-#         range(0, p), k=q_p
-#     )
-
-#     A_raw = [[r**i for i in range(degree - 2)] for r in roots]
-#     b_raw = [ -1 *  sum([coeff * r**(degree - 2 + i) for i, coeff in enumerate(precomputed_coeffs)]) for r in roots]
-#     A = matrix(Fp, A_raw)
-#     b = vector(Fp, b_raw)
-#     return A, b, roots
-
-
-# def gen_candidate_mod_p(q_p, p, precomputed_coeffs, degree):
-#     target_q_p = q_p
-#     unknowns = degree - len(precomputed_coeffs) + 1
-
-#     Fp = GF(p)
-#     R = PolynomialRing(Fp, 'x')
-
-#     if q_p == 0:
-#         V = VectorSpace(Fp, unknowns)
-#         x0 = V.zero_vector()
-#         B = list(V.basis())
-#         roots_p = set()
-#     else:
-#         if q_p > degree - 2:
-#             q_p = degree - 2
-#         A_p, b_p, roots_p = build_matrix_A(p, q_p, precomputed_coeffs, degree)
-#         x0 = vector(Fp, A_p.solve_right(b_p))
-#         B = [vector(Fp, v) for v in A_p.right_kernel().basis()]
-#         roots_p = set(roots_p)
-
-#     tail_coeffs = [Fp(ZZ(a)) for a in precomputed_coeffs]
-#     zero = vector(Fp, [0] * unknowns)
-
-#     LOGGER_FORGE.debug(f"Solution space for p={p} path has dimension {len(B)}. The total size is {p * len(B)}")
-#     for i, c in enumerate(itertools.product(Fp, repeat=len(B))):
-#         candidate = x0 + sum((c[i] * B[i] for i in range(len(B))), zero)
-
-#         f = R(list(candidate) + tail_coeffs)
-#         if f.discriminant() == 0:
-#             LOGGER_FORGE.debug(f"Candidate {i} ({f}) has discriminant zero mod {p}")
-#             continue
-
-#         actual_roots = [r for r in Fp if f(r) == 0]
-#         if len(actual_roots) != target_q_p:
-#             LOGGER_FORGE.debug(f"Candidate {i} ({f}) has wrong number of roots mod {p}: Expected {target_q_p} but got {len(actual_roots)}")
-#             continue
-#         LOGGER_FORGE.debug(f"Candidate {i} ({f}) is okay mod {p} and is passsed to the generator")
-#         yield f
-#
-#
-
 
 def crt_lift_polynomial_dict(poly_dict):
     ps = list(poly_dict.keys())

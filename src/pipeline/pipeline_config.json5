@@ -28,10 +28,8 @@
     // 1 in estimate_matsize.sh
     "keep_purge": 3,
 
-    // 3 in estimate_matsize.sh
-    "value_skip_merge": 32,
-
     // 32 in estimate_matsize.sh
+    "value_skip_merge": 32,
 
     // Set the grid layout to share the matrix.
     // This should match the hardware

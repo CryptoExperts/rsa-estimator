@@ -69,8 +69,11 @@ def pipeline_digit(num_digits, config):
             ad_minus_two_mean = df[f"opt_c{degree - 2}"].mean()
             skew = max(sqrt(ad_minus_two_mean / ad_mean), (ad_minus_one_mean / ad_mean))
 
-            alpha = expected_rotation_gain(predicted_minimal_lognorm)
             f_coeffs = [df[f"opt_c{i}"].mean() for i in range(degree + 1)]
+            g_coeffs = [df[f"opt_Y{i}"].mean() for i in range(2)]
+            alpha = expected_rotation_gain(
+                predicted_minimal_lognorm, f_coeffs, g_coeffs, skew
+            )
 
         # make sure that the ad has a reasonable number of small divisors
         num_candidates = forge_one_polynomial(
@@ -81,7 +84,6 @@ def pipeline_digit(num_digits, config):
             f_coeffs,
             g_coeffs,
             config.projective_primes,
-            config.workdir,
             config.path_forged_poly,
             config.path_folder_candidates,
             config.n_paths,

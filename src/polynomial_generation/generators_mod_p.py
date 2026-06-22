@@ -1,6 +1,9 @@
 import itertools
+import logging
 
 import galois
+
+LOGGER_FORGE = logging.getLogger("rsa_estimator.pipeline.forge")
 
 
 def degree_4_q_0(p, _a4, a3):
@@ -18,12 +21,11 @@ def degree_4_q_0(p, _a4, a3):
 def degree_4_q_1(p, _a4, a3):
     GF = galois.GF(p)
     for c in galois.irreducible_polys(p, 3):
-        c1 = c.coefficients(order="asc")[1]
         c2 = c.coefficients(order="asc")[2]
 
         r0 = c2 - a3
 
-        yield [galois.Poly([1, r0], field=GF)], c, GF(1)
+        yield [galois.Poly([1, -r0], field=GF)], c, GF(1)
 
 
 def degree_4_q_2(p, _a4, a3):
@@ -31,11 +33,11 @@ def degree_4_q_2(p, _a4, a3):
     for c in galois.irreducible_polys(p, 2):
         c1 = c.coefficients(order="asc")[1]
 
-        for r0 in GF.elements():
+        for r0 in GF.elements:
             r1 = c1 - r0 - a3
             if r1 != r0:
                 yield (
-                    [galois.Poly([1, r0], field=GF), galois.Poly([1, r1], field=GF)],
+                    [galois.Poly([1, -r0], field=GF), galois.Poly([1, -r1], field=GF)],
                     c,
                     GF(1),
                 )
@@ -45,7 +47,7 @@ def degree_4_q_4(p, _a4, a3):
     GF = galois.GF(p)
     for roots in itertools.combinations(GF.elements, 4):
         if a3 == -sum(roots):
-            yield [galois.Poly([1, r], field=GF) for r in roots], GF(1), GF(1)
+            yield [galois.Poly([1, -r], field=GF) for r in roots], GF(1), GF(1)
 
 
 def degree_5_q_0(p, a4, a3):
@@ -73,7 +75,7 @@ def degree_5_q_1(p, a4, a3):
 
             r0 = c1 + d1 - a4
             if c0 == a3 + r0 * (d1 + c1) - c1 * d1 - d0:
-                yield [galois.Poly([1, r0], field=GF)], c, d
+                yield [galois.Poly([1, -r0], field=GF)], c, d
 
 
 def degree_5_q_2(p, a4, a3):
@@ -84,7 +86,7 @@ def degree_5_q_2(p, a4, a3):
         for r0, r1 in itertools.combinations(GF.elements, 2):
             if -(r0 + r1) + c2 == a4 and a3 == r0 * r1 - (r0 + r1) * c2 + c1:
                 yield (
-                    [galois.Poly([1, r0], field=GF), galois.Poly([1, r1], field=GF)],
+                    [galois.Poly([1, -r0], field=GF), galois.Poly([1, -r1], field=GF)],
                     c,
                     GF(1),
                 )
@@ -102,19 +104,9 @@ def degree_5_q_3(p, a4, a3):
             ):
                 yield (
                     [
-                        galois.Poly([1, r0], field=GF),
-                        galois.Poly([1, r1], field=GF),
-                        galois.Poly([1, r2], field=GF),
-                    ],
-                    c,
-                    GF(1),
-                )
-
-                yield (
-                    [
-                        galois.Poly([1, r0], field=GF),
-                        galois.Poly([1, r1], field=GF),
-                        galois.Poly([1, r2], field=GF),
+                        galois.Poly([1, -r0], field=GF),
+                        galois.Poly([1, -r1], field=GF),
+                        galois.Poly([1, -r2], field=GF),
                     ],
                     c,
                     GF(1),
@@ -124,10 +116,12 @@ def degree_5_q_3(p, a4, a3):
 def degree_5_q_5(p, a4, a3):
     GF = galois.GF(p)
     for roots in itertools.combinations(GF.elements, 5):
-        s = -1 * sum(roots)
-        s_prod = sum([ri * rj for (ri, rj) in itertools.combinations(roots, 2)])
+        s = -sum(roots, start=GF(0))
+        s_prod = sum(
+            [ri * rj for (ri, rj) in itertools.combinations(roots, 2)], start=GF(0)
+        )
         if s == a4 and s_prod == a3:
-            yield [galois.Poly([1, ri], field=GF) for ri in roots], GF(1), GF(1)
+            yield [galois.Poly([1, -ri], field=GF) for ri in roots], GF(1), GF(1)
 
 
 FUNCTION_MAP = {
@@ -150,11 +144,15 @@ FUNCTION_MAP = {
 
 
 def gen_candidate_mod_p(q_p, p, precomputed_coeffs, degree, with_checks=False):
+    LOGGER_FORGE.debug(f"Forging a modular candidate modulo {p} with {q_p} roots")
     GF = galois.GF(p)
-    ad = GF(precomputed_coeffs[-1])
-    ad_minus_1 = GF(precomputed_coeffs[-2])
-    ad_minus_2 = GF(precomputed_coeffs[-3])
+    ad = GF(precomputed_coeffs[-1] % p)
+    ad_minus_1 = GF(precomputed_coeffs[-2] % p)
+    ad_minus_2 = GF(precomputed_coeffs[-3] % p)
 
+    LOGGER_FORGE.debug(
+        f"ad = {ad}; ad_minus_one = {ad_minus_1}; ad_minus_two={ad_minus_2}"
+    )
     if degree != 5:
         raise NotImplementedError("Only degree=5 is supported for now")
     if q_p == degree - 1 - int(ad == 0):
@@ -185,7 +183,10 @@ def gen_candidate_mod_p(q_p, p, precomputed_coeffs, degree, with_checks=False):
         else:
             f *= ad
         if with_checks:
-            assert len(f.roots()) == q_p
+            print(r, c, d)
+            assert len(f.roots()) == q_p, (
+                f"Polynomial has {len(f.roots())} roots modulo {p}, expected {q_p}"
+            )
             assert f.is_square_free()
             if ad != 0:
                 assert f.coefficients(order="asc")[4] == ad_minus_1, (
@@ -195,7 +196,7 @@ def gen_candidate_mod_p(q_p, p, precomputed_coeffs, degree, with_checks=False):
             else:
                 assert f.degree == degree - 1
 
-            assert f.list()[3] == ad_minus_2, (
+            assert f.coefficients(order="asc")[3] == ad_minus_2, (
                 f"Error on ad-2: {f.coefficients(order='asc')[3]} vs {ad_minus_2}"
             )
         yield f
