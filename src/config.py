@@ -217,7 +217,7 @@ class ConfigsHolder:
                 "lpb0": self.config_las.lpb0,
                 "lpb1": self.config_las.lpb1,
                 "q0": self.config_las.qmin,
-                "q1": int(self.config_las.qmin) * 2,  # We take twice q0
+                "q1": int(self.config_las.qmin) * 5,  # We take twice q0
                 "sqside": 1,
                 "allow-compsq": False,
                 # for the three previous args, cf `estimate_matsize.sh` (these are the default argsd used in the script)
@@ -262,12 +262,8 @@ class ConfigFilter(Config):
         nprimes=`echo "(2*2^$lpb0/l(2^$lpb0) + 2*2^$lpb1/l(2^$lpb1))/$shrink_factor" | bc -l | cut -d "." -f 1`
         """
         return (
-            0.5
-            * (
-                2 * 2 ** int(self.lpb0) / log(2 ** int(self.lpb0))
-                + 2 * 2 ** int(self.lpb1) / log(2 ** int(self.lpb1))
-            )
-            / shrink_factor
+            2 * 2 ** int(self.lpb0) / log(2 ** int(self.lpb0))
+            + 2 * 2 ** int(self.lpb1) / log(2 ** int(self.lpb1)) / shrink_factor
         )
 
     def compile_replay_command(
@@ -299,9 +295,19 @@ class ConfigLinalg(Config):
             "start": 0,
             "interval": 2,
             "end": 2,
-            "thr": f"{grid_thread}",
+            "thr": "1x1",  # we bench only one chunk
             "seed": 1,
             # "full_report": 1,
             "wdir": path_wdir,
         }
         return compile_command_from_dict(krylov)
+
+    def compile_random_matrix_command(self, density, path_random_matrix):
+        args = {"d": density, "o": path_random_matrix, "-binary": True}
+        return compile_command_from_dict(args)
+
+    def compile_mfscan2_command(self, path_random_matrix):
+        args = {
+            "mfile": path_random_matrix,
+        }
+        return compile_command_from_dict(args)

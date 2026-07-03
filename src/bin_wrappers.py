@@ -152,14 +152,14 @@ def las(args_makefb, args_las):
 
 def freerel(args):
     try:
-        _ = _run("sieve/freerel", *args)
+        _ = _run("sieve/freerel", *args, echo=False)
     except subprocess.CalledProcessError as e:
         return e.stderr
 
 
 def fake_rels(outfile, args_fake_rels):
     try:
-        output = _run("sieve/fake_rels", *args_fake_rels)
+        output = _run("sieve/fake_rels", *args_fake_rels, echo=False)
         with open(outfile, "w") as f:
             f.write(output.stdout)
         return output.stdout
@@ -207,3 +207,19 @@ def krylov(path_log_file, args):
     with open(path_log_file, "w") as f:
         f.write(stdout)
         f.write(stderr)
+
+
+def random_matrix(shape, args):
+    try:
+        output = _run("linalg/bwc/random_matrix", shape[0], shape[1], *args)
+        return output.stdout
+    except subprocess.CalledProcessError as e:
+        return e.stderr
+
+
+def mf_scan2(args):
+    try:
+        output = _run("linalg/bwc/mf_scan2", *args)
+        return output.stdout
+    except subprocess.CalledProcessError as e:
+        return e.stderr

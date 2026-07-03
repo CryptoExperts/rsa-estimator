@@ -1,9 +1,12 @@
 import re
+import sys
 from dataclasses import dataclass
 
 import polars as pl
 
 
+###### Parsing the  "grid of cores" #########
+# TODO: this may be unnecessary for our use-case
 @dataclass(frozen=True)
 class Cell:
     a: float
@@ -103,3 +106,31 @@ def export_matrix_to_df(matrix):
         }
     )
     return df
+
+
+##### Parsing of the "summary" at the end of the file
+DAYS = r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
+MONTHS = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
+FLOAT = r"\d+(?:\.\d+)?"
+
+
+RE_SUMMARY = re.compile(rf"""krylov: N=(?P<N>\d+) ; ETA \(N=(?P<N_eta>\d+)\): (?P<date>{DAYS}\s+{MONTHS}\s+\d+\s+\d{{2}}:\d{{2}}:\d{{2}}\s+\d{{4}}) \[(?P<total_time>{FLOAT}) s/iter\]
+krylov done N=\d+ ; CPU0: (?P<cpu_time>{FLOAT}) s/iter \[{FLOAT}\.\.{FLOAT}\], (?P<ns_per_Gitems>{FLOAT}) ns/(?P<Gitems>{FLOAT})Gitems
+krylov done N=\d+ ; cpu-wait0: (?P<cpu_wait>{FLOAT}) s/iter \[{FLOAT}\.\.{FLOAT}\]
+krylov done N=\d+ ; COMM0: (?P<comm>{FLOAT}) s/iter \[{FLOAT}\.\.{FLOAT}\]
+krylov done N=\d+ ; comm-wait0: (?P<comm_wait>{FLOAT}) s/iter \[{FLOAT}\.\.{FLOAT}\]""")
+
+
+def parse_log_krylov(path):
+    with open(path, "r") as f:
+        lines = f.read()
+    m = RE_SUMMARY.search(lines)
+    if m is None:
+        raise ValueError(f"Unable to parse the file {path}")
+    return m.groupdict()
+
+
+if __name__ == "__main__":
+    parse_log_krylov(
+        "/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/pipeline/data/125/linalg/krylov.log"
+    )

@@ -61,12 +61,14 @@ class ConfigPipeline:
         self.path_purged_file = self.path_folder_filtering / "purged.gz"
         self.path_log_purge = self.path_folder_filtering / "purge.log"
         self.path_merged_file = self.path_folder_filtering / "history.gz"
+        self.path_matrix_bin = self.path_folder_filtering / "matrix.bin"
+        self.path_index_file = self.path_folder_filtering / "matrix_index.gz"
 
         self.path_folder_linalg = path_workdir / "linalg"
         self.path_folder_linalg.mkdir(parents=False, exist_ok=True)
-        self.path_index_file = self.path_folder_linalg / "matrix_index.gz"
-        self.path_matrix_bin = self.path_folder_linalg / "matrix.bin"
+        self.path_random_matrix = self.path_folder_linalg / "random_matrix.bin"
         self.path_log_krylov = self.path_folder_linalg / "krylov.log"
+        self.path_result_krylov = self.path_folder_linalg / "krylov.json"
 
     def set_path_cado(self, path_cado):
         if hasattr(self, "path_cado") and self.path_cado != path_cado:
