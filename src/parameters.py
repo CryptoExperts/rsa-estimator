@@ -5,6 +5,16 @@ import re
 import pandas as pd
 
 _RE_KV = re.compile(r"^\s*([A-Za-z0-9_.-]+)\s*=\s*(.*?)\s*$")
+_RE_INT = re.compile(r"^[+-]?\d+$")
+_RE_FLOAT = re.compile(r"^[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?$")
+
+
+def _coerce_value(value: str):
+    if _RE_INT.fullmatch(value):
+        return int(value)
+    if _RE_FLOAT.fullmatch(value):
+        return float(value)
+    return value
 
 
 def _strip_inline_comment(s: str) -> str:
@@ -56,7 +66,7 @@ def _parse_polyselect_params_from_path(path: str):
             if not m:
                 continue
 
-            key, val = m.group(1), _unquote(m.group(2))
+            key, val = m.group(1), _coerce_value((m.group(2)))
             if key.startswith("tasks.polyselect."):
                 params["polyselect"][key] = val
             elif key.startswith("tasks.sieve"):
