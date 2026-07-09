@@ -1,0 +1,59 @@
+from .runner import run_cado
+
+
+def polyselect(args, stdout=None):
+    run_cado("polyselect/polyselect", *args, stdout=stdout)
+
+
+def polyselect_ropt(args, stdout=None):
+    run_cado("polyselect/polyselect_ropt", *args, stdout=stdout)
+
+
+def score(inputfile, *extra_args):
+    output = run_cado("polyselect/score", inputfile, *extra_args, capture_output=True)
+    return output.stdout
+
+
+def las(args_makefb, args_las):
+    run_cado("sieve/makefb", *args_makefb)
+    run_cado("sieve/las", *args_las)
+
+
+def freerel(args):
+    run_cado("sieve/freerel", *args)
+
+
+def fake_rels(outfile, args_fake_rels):
+    run_cado("sieve/fake_rels", *args_fake_rels, stdout=outfile)
+
+
+def purge(path_log_file, args):
+    completed_process = run_cado("filter/purge", *args, capture_output=True)
+    with open(path_log_file, "w") as f:
+        f.write(completed_process.stdout)
+        f.write(completed_process.stderr)
+
+
+def merge(args):
+    run_cado("filter/merge", *args)
+
+
+def replay(args):
+    run_cado("filter/replay", *args)
+
+
+def krylov(path_log_file, args):
+    output = run_cado("linalg/bwc/krylov", *args, capture_output=True)
+    stdout = output.stdout
+    stderr = output.stderr
+    with open(path_log_file, "w") as f:
+        f.write(stdout)
+        f.write(stderr)
+
+
+def random_matrix(shape, args):
+    run_cado("linalg/bwc/random_matrix", shape[0], shape[1], *args)
+
+
+def mf_scan2(args):
+    run_cado("linalg/bwc/mf_scan2", *args)

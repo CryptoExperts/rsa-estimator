@@ -1,18 +1,49 @@
 [project]
 name = "rsa_estimator"
 version = "0.1.0"
-dependencies = []
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Nicolas Bon", email = "nicolas.bon@cryptoexperts.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "galois>=0.4.11",
+    "numpy>=2.4.6",
+    "pandas>=3.0.3",
+    "polars>=1.42.1",
+    "pycryptodome>=3.23.0",
+    "pyjson5>=2.0.1",
+    "scipy>=1.18.0",
+    "seaborn>=0.13.2",
+]
+env-file = ".env"
+
+[project.scripts]
+rsa_estimator = "rsa_estimator:main"
 
 [build-system]
-requires = ["setuptools>=61"]
-build-backend = "setuptools.build_meta"
+requires = ["uv_build>=0.11.28,<0.12.0"]
+build-backend = "uv_build"
 
-[tool.setuptools]
-package-dir = {"" = "src"}
+[dependency-groups]
+test = [
+    "pytest",
+    "pytest-cov",
+    "nbmake",
+]
 
-[tool.setuptools.packages.find]
-where = ["src"]
+notebook = [
+    "ipykernel>=7.3.0",
+    "jupyterlab>=4.6.1",
+]
 
 
-[tool.basedpyright]
-typeCheckingMode = "off"
+dev = [
+    { include-group = "test" },
+    { include-group = "notebook" },
+    "pytest>=9.1.1",
+    "nbstripout>=0.9.1",
+    "pre-commit>=4.6.0",
+    "ruff>=0.15.20",
+]
