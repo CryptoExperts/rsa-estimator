@@ -1,4 +1,5 @@
 import logging
+import pathlib
 from math import log
 
 from bin_wrappers import polyselect
@@ -24,19 +25,17 @@ def estimate_lognorm(num_digits, configs_holder, n_polyselect_tries):
         f"Random modulusm sampled for reduced polyselect: {random_modulus}"
     )
 
+    path_buffer_output_polyselect = pathlib.Path("/tmp/truc.polys")
     # Run the polyselect, parse it and format to CSV
-    output_polyselect = polyselect(
-        configs_holder.config_polyselect.compile_cmd(), echo=False
+    polyselect(
+        configs_holder.config_polyselect.compile_cmd(),
+        stdout=path_buffer_output_polyselect,
     )
 
-    path_buffer_output_polyselect = "/tmp/truc.polys"
-    path_buffer_data_polyselect_csv = "/tmp/polyselect.csv"
-
-    with open(path_buffer_output_polyselect, "w") as f:
-        f.write(output_polyselect)
     LOGGER_LOGNORM.info(
         f"Output of the reduced run of Polyselect stored in: {path_buffer_output_polyselect}"
     )
+    path_buffer_data_polyselect_csv = "/tmp/polyselect.csv"
 
     degree, records = parse_log_polyselect(path_buffer_output_polyselect)
     df = write_csv_polyselect(path_buffer_data_polyselect_csv, degree, records)

@@ -1,225 +1,112 @@
 import subprocess
-import sys
 from pathlib import Path
 
 # Path to the build output directory relative to this file
 _THIS_DIR = Path(__file__).resolve().parent
 _BIN_DIR = (_THIS_DIR / "../build").resolve()
+_DEFAULT_STDERR_LOG_FILE = "/tmp/stderr_cado.log"
 
 
-def _run(cmd, *args, check=True, text=True, echo=True, echo_cmd=True, **kwargs):
-    import io
-    import threading
-
+## if stdout or stderr are None, the corresponding stream is sent to DEVNULL
+# If they are Paths, the parent folder should be created a priori
+def _run(
+    cmd,
+    *args,
+    check=True,
+    text=True,
+    echo_cmd=True,
+    stdout=None,
+    stderr=None,
+    capture_output=False,
+):
+    # sanity check
+    if capture_output:
+        assert stdout is None and stderr is None
     full_cmd = [str(_BIN_DIR / cmd), *map(str, args)]
     if echo_cmd:
         print(f"Running: {' '.join(full_cmd)}")
 
-    proc = subprocess.Popen(
+    if not capture_output:
+        if stdout is not None:
+            if not stdout.parent.exists():
+                raise FileNotFoundError(f"The directory {stdout.parent} does not exist")
+            fp_stdout = open(stdout)
+        else:
+            fp_stdout = subprocess.DEVNULL
+
+        if stderr is not None:
+            if not stderr.parent.exists():
+                raise FileNotFoundError(f"The directory {stderr.parent} does not exist")
+            fp_stderr = open(stderr)
+        else:
+            # we set this default file to collect the outputs of logerr; This is useful for debugging.
+            fp_stderr = open(_DEFAULT_STDERR_LOG_FILE)
+
+    completed_process = subprocess.run(
         full_cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=capture_output,
+        stdout=fp_stdout,
+        stderr=fp_stderr,
         text=text,
-        **kwargs,
+        close_fds=True,
     )
 
-    out_buf = io.StringIO() if text else io.BytesIO()
-    err_buf = io.StringIO() if text else io.BytesIO()
-
-    def _forward(stream, target, buffer, echo_stream):
-        try:
-            while True:
-                chunk = stream.readline()
-                if not chunk:
-                    break
-                buffer.write(chunk)
-                if echo_stream:
-                    target.write(chunk)
-                    target.flush()
-        finally:
-            stream.close()
-
-    t_out = threading.Thread(
-        target=_forward, args=(proc.stdout, sys.stdout, out_buf, echo)
-    )
-    t_err = threading.Thread(
-        target=_forward, args=(proc.stderr, sys.stderr, err_buf, echo)
-    )
-
-    t_out.start()
-    t_err.start()
-
-    t_out.join()
-    t_err.join()
-
-    proc.wait()
-
-    out = out_buf.getvalue()
-    err = err_buf.getvalue()
-
-    if check and proc.returncode != 0:
-        raise subprocess.CalledProcessError(
-            proc.returncode, full_cmd, output=out, stderr=err
-        )
-
-    return subprocess.CompletedProcess(
-        args=full_cmd,
-        returncode=proc.returncode,
-        stdout=out,
-        stderr=err,
-    )
+    return completed_process
 
 
-def polyselect(args, echo=True):
-    """
-    ### Required
-
-        -n                    (alias -N) (required, alias N) input number
-        -degree               (alias -d) (required, alias d) polynomial degree
-        -P                    (required) deg-1 coeff of g(x) has two prime factors in [P,2P]
-
-    ### Variation of the ad
-            -admax                maximal value for ad (+ 1)
-        -admin                minimal value for ad (default 0)
-        -incr                 (alias -i) increment of ad (default 60)
-        -nq                   maximum number of special-q's considered
-                   for each ad (default 1000)
-
-    ### Output
-
-        -keep                 number of polynomials kept (default 10)
+def polyselect(args, stdout=None):
+    _run("polyselect/polyselect", *args, stdout=stdout)
 
 
-    ### Perfs
-            -s                    size-optimization effort (default 0)
-        -sopteffort           size-optimization effort (default 0)
-        -t                    number of threads to use (default 1)
-        -F                    number of finer-grain threads to use (default 1)
-
-
-    ### Utils
-        -chronogram           store chronogram raw data to this file
-        -maxtime              stop the search after maxtime seconds
-        -q                    (switch) quiet mode
-        -v                    (switch) verbose mode
-        -verbose_flags        fine grained control on which messages get printed
-
-    """
-    try:
-        result = _run("polyselect/polyselect", *args, echo=echo)
-        return result.stdout
-    except subprocess.CalledProcessError as e:
-        return e.stderr
-
-
-def polyselect_ropt(args):
-    """The available parameters are the following:
-    -A                    A-value (alternative to -area)
-    -Bf                   algebraic smoothness bound (default 1.00e+07)
-    -Bg                   rational smoothness bound (default 5.00e+06)
-    -I                    I-value (alternative to -area)
-    -alpha_bound          (alias -B) bound for computing alpha (default 2000)
-    -area                 sieving area (default 1.00e+16)
-    -boundmaxlognorm      Maximum lognorm. Used to compute bounds for rotations for the sieve stage of ropt
-    -inputpolys           root-sieve the size-optimized polynomials given in this file
-    -ropteffort           root-sieve effort (default 5)
-    -t                    number of threads to use (default 1)
-    -v                    (switch) verbose mode
-    -verbose_flags        fine grained control on which messages get printed"""
-    try:
-        result = _run("polyselect/polyselect_ropt", *args)
-        return result.stdout
-    except subprocess.CalledProcessError as e:
-        return e.stderr
+def polyselect_ropt(args, stdout=None):
+    _run("polyselect/polyselect_ropt", *args, stdout=stdout)
 
 
 def score(inputfile, *extra_args):
-    try:
-        output = _run("polyselect/score", inputfile, *extra_args)
-        return output.stdout
-    except subprocess.CalledProcessError as e:
-        return e.stderr
+    output = _run("polyselect/score", inputfile, *extra_args, capture_output=True)
+    return output.stdout
 
 
 def las(args_makefb, args_las):
-    try:
-        _ = _run("sieve/makefb", *args_makefb)
-        output = _run("sieve/las", *args_las)
-        return output.stdout
-    except subprocess.CalledProcessError as e:
-        return e.stderr
+    _run("sieve/makefb", *args_makefb)
+    _run("sieve/las", *args_las)
 
 
 def freerel(args):
-    try:
-        _ = _run("sieve/freerel", *args, echo=False)
-    except subprocess.CalledProcessError as e:
-        return e.stderr
+    _run("sieve/freerel", *args)
 
 
 def fake_rels(outfile, args_fake_rels):
-    try:
-        output = _run("sieve/fake_rels", *args_fake_rels, echo=False)
-        with open(outfile, "w") as f:
-            f.write(output.stdout)
-        return output.stdout
-    except subprocess.CalledProcessError as e:
-        return e.stderr
+    _run("sieve/fake_rels", *args_fake_rels, stdout=outfile)
 
 
 def purge(path_log_file, args):
-    try:
-        output = _run("filter/purge", echo=False, *args)
-        stdout = output.stdout
-        stderr = output.stderr
-    except subprocess.CalledProcessError as e:
-        stdout = e.output or ""
-        stderr = e.stderr or ""
+    completed_process = _run("filter/purge", *args, capture_output=True)
     with open(path_log_file, "w") as f:
-        f.write(stdout)
-        f.write(stderr)
+        f.write(completed_process.stdout)
+        f.write(completed_process.stderr)
 
 
 def merge(args):
-    try:
-        output = _run("filter/merge", echo=False, *args)
-        return output.stdout
-    except subprocess.CalledProcessError as e:
-        return e.stderr
+    _run("filter/merge", *args)
 
 
 def replay(args):
-    try:
-        output = _run("filter/replay", echo=False, *args)
-        return output.stdout
-    except subprocess.CalledProcessError as e:
-        return e.stderr
+    _run("filter/replay", *args)
 
 
 def krylov(path_log_file, args):
-    try:
-        output = _run("linalg/bwc/krylov", *args)
-        stdout = output.stdout
-        stderr = output.stderr
-    except subprocess.CalledProcessError as e:
-        stdout = e.output or ""
-        stderr = e.stderr or ""
+    output = _run("linalg/bwc/krylov", *args, capture_output=True)
+    stdout = output.stdout
+    stderr = output.stderr
     with open(path_log_file, "w") as f:
         f.write(stdout)
         f.write(stderr)
 
 
 def random_matrix(shape, args):
-    try:
-        output = _run("linalg/bwc/random_matrix", shape[0], shape[1], *args)
-        return output.stdout
-    except subprocess.CalledProcessError as e:
-        return e.stderr
+    _run("linalg/bwc/random_matrix", shape[0], shape[1], *args)
 
 
 def mf_scan2(args):
-    try:
-        output = _run("linalg/bwc/mf_scan2", *args)
-        return output.stdout
-    except subprocess.CalledProcessError as e:
-        return e.stderr
+    _run("linalg/bwc/mf_scan2", *args)

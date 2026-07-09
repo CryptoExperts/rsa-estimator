@@ -228,7 +228,7 @@ def full_pipeline():
                 digits.append(num_digits)
 
     for num_digits in sorted(digits):
-        if num_digits >= 143 and num_digits <= 170:
+        if num_digits >= 150 and num_digits <= 170:
             LOGGER_PIPELINE.info(f"Running Pipeline for size: {num_digits} digits")
 
             config = ConfigPipeline.load_from_file(PATH_CONFIG_PIPELINE)

@@ -92,7 +92,6 @@ Y1: {self.g[1]}\n"""
     def compute_score(self):
         # write in a file
         self.export_to_file("/tmp/poly_for_scoring.poly")
-        score("/tmp/poly_for_scoring.poly")
         # run the cado score binary
         raw_output = score("/tmp/poly_for_scoring.poly")
         self.stats = PolyStats(**parse_score(raw_output))

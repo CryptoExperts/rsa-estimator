@@ -1,4 +1,5 @@
 import logging
+import pathlib
 
 from bin_wrappers import fake_rels, freerel, merge, purge, replay
 
@@ -24,8 +25,12 @@ def build_fake_rels(config):
         )
     )
 
-    fake_rels(str(config.path_fake_relations) + ".side0", args_fake_rels_side_0)
-    fake_rels(str(config.path_fake_relations) + ".side1", args_fake_rels_side_1)
+    fake_rels(
+        pathlib.Path(str(config.path_fake_relations) + ".side0"), args_fake_rels_side_0
+    )
+    fake_rels(
+        pathlib.path(str(config.path_fake_relations) + ".side1"), args_fake_rels_side_1
+    )
 
     # count the total number of fake relations we got
     nrels = 0

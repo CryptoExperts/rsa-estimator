@@ -6,9 +6,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from random import sample
 
+from Crypto.Util.number import getPrime
+
 from bin_wrappers import polyselect, polyselect_ropt
 from config import load_config_polyselect_from_rsa_estimator
-from Crypto.Util.number import getPrime
 from parsing_logs.parse_polyselect import (
     parse_log_polyselect,
     reexport_logs,
@@ -70,13 +71,10 @@ class Experiment:
             )
             config.__setattr__("N", self.N)
 
-        logs_polyselect = polyselect(config.compile_cmd())
-
         path = pathlib.Path(self.output_log_filename("polyselect"))
         path.parent.mkdir(parents=True, exist_ok=True)
 
-        with open(self.output_log_filename("polyselect"), "w") as f:
-            f.write(logs_polyselect)
+        polyselect(config.compile_cmd(), stdout=path)
 
     def run_polyselect_ropt(self):
         _, config = load_config_polyselect_from_rsa_estimator(self.config_filename())
@@ -86,10 +84,9 @@ class Experiment:
                 "polyselect"
             )  # output of `polyselect`` is the input of `polyselect_ropt`
 
-        logs_polyselect_ropt = polyselect_ropt(config.compile_cmd())
-
-        with open(self.output_log_filename("polyselect_ropt"), "w") as f:
-            f.write(logs_polyselect_ropt)
+        path = self.output_log_filename("polyselect_ropt")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        polyselect_ropt(config.compile_cmd(), stdout=path)
 
     def run_all(self):
         self.run_polyselect()

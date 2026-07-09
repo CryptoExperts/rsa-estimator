@@ -24,6 +24,7 @@ def create_logger():
     )
     LOG_FILE_HANDLER.setFormatter(FORMATTER)
     LOG_STREAM_HANDLER.setFormatter(FORMATTER)
+    REMOTE_HANDLER.setFormatter(FORMATTER)
     # add the handlers to the logger
     LOGGER.addHandler(LOG_FILE_HANDLER)
     LOGGER.addHandler(LOG_STREAM_HANDLER)
