@@ -5,3 +5,4 @@ configs/
 run_notebook_client.sh
 run_notebook_server.sh
 matrices_linalg/
+.pytest_cache

@@ -24,7 +24,7 @@ LOGGER = logging.getLogger(__name__)
 def crt_lift_polynomial_dict(poly_dict):
     ps = list(poly_dict.keys())
     bar_p = prod(ps)
-    LOGGER.debug(f"Lifting to \Z_{bar_p}")
+    LOGGER.debug(f"Lifting to ZZ_{bar_p}")
 
     polys = list(poly_dict.values())
     dmax = max(f.degree for f in polys if f != 0)
@@ -81,13 +81,17 @@ def gen_candidate_polynomials(q_ps, primes, precomputed_coeffs, degree):
     yield from rec(0, {})
 
 
-def compute_primes_projective(ad, ad_minus_one):
+def compute_primes_projective(ad, ad_minus_one, check_coprimality=True):
+    """
+    For RSA Estimator, it is handy to check that gcd(ad, ad_minus_one) == 1 to avoid multiple projective roots. But this test can be turned off  with `check_coprimality`
+    """
     result = []
     for p in all_primes(round(sqrt(abs(ad)))):
         if ad % p == 0:
-            # assert ad_minus_one % p != 0, (
-            #     f"Prime {p} divided a_d, but also a_[d-1]. This is a problem, because the projective root will not behave like a simple root."
-            # )
+            if check_coprimality:
+                assert ad_minus_one % p != 0, (
+                    f"Prime {p} divided a_d, but also a_[d-1]. This is a problem, because the projective root will not behave like a simple root."
+                )
             result.append(p)
     return result
 

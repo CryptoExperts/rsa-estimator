@@ -245,7 +245,7 @@ def full_pipeline():
             pipeline_digit(num_digits, config)
 
 
-if __name__ == "__main__":
+def main():
     configure_logging()
     full_pipeline()
 

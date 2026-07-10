@@ -62,7 +62,7 @@ def compute_realistic_incr(config_polyselect, n_polyselect_tries):
         LOGGER.warning(
             f"No modification of the `incr` hardcoded in Cado because user sets {n_polyselect_tries} tries for polyselect, while thoe original of cado is {n_tries}"
         )
-        return n_tries
+        return incr, incr
     else:
         ratio = n_tries // n_polyselect_tries
     return incr, incr * round(ratio)

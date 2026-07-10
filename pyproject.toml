@@ -21,6 +21,10 @@ env-file = ".env"
 
 [project.scripts]
 rsa_estimator = "rsa_estimator:main"
+pipeline = "rsa_estimator.pipeline.pipeline:main"
+
+# benches for reproducibility
+bench_alpha_estimation = "benches.alpha_estimation.experiment:reproduce"
 
 [build-system]
 requires = ["uv_build>=0.11.28,<0.12.0"]
@@ -47,3 +51,8 @@ dev = [
     "pre-commit>=4.6.0",
     "ruff>=0.15.20",
 ]
+
+
+[tool.basedpyright]
+reportAttributeAccessIssue = false
+typeCheckingMode = "off"
