@@ -34,10 +34,10 @@ def expected_rotation_gain_from_loginf(
     expected_loginf, f_coeffs, g_coeffs, skew, degree_lambda, norm_margin=0.2
 ):
     d = len(f_coeffs) - 1
-    l_tol = expected_loginf * exp(norm_margin)
+    l_tol = expected_loginf + norm_margin
 
     # incr (cf `auxiliary.c` l 361)
-    incr = 1.0
+    incr = 0.0
 
     bounds = []
     for i in range(degree_lambda + 1):
@@ -51,8 +51,8 @@ def expected_rotation_gain_from_loginf(
                 continue
             bounds_i_j = sorted(
                 [
-                    (-l_tol / skew ** (i - d / 2) - f_coeffs[i + j]) / g_coeffs[j],
-                    (l_tol / skew ** (i - d / 2) - f_coeffs[i + j]) / g_coeffs[j],
+                    (-exp(l_tol) / skew ** (i - d / 2) - f_coeffs[i + j]) / g_coeffs[j],
+                    (exp(l_tol) / skew ** (i - d / 2) - f_coeffs[i + j]) / g_coeffs[j],
                 ]
             )
             if bounds_i_j[0] > bounds_i[0]:
@@ -67,7 +67,14 @@ def expected_rotation_gain_from_loginf(
 
     if log(size_space) < 0.999:
         return incr
-    return -1 * sqrt(2 * log(size_space)) + incr
+    return (
+        -0.824
+        * (
+            sqrt(2 * log(size_space))
+            - (log(log(size_space) + 1.3766) / (2 * sqrt(2 * log(size_space))))
+        )
+        + incr
+    )
 
 
 def expected_rotation_gain(
