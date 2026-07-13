@@ -6,6 +6,7 @@ import numpy as np
 from .cado.commands import score
 from .parsing.parse_polynomial import parse_polynomial
 from .parsing.parsing_utils import parse_score
+from .polynomial_generation.resultant import linear_resultant_in_Z
 
 
 class PolynomialPair:
@@ -54,7 +55,7 @@ Y1: {self.g[1]}\n"""
         # write in a file
         self.export_to_file("/tmp/poly_for_scoring.poly")
         # run the cado score binary
-        raw_output = score("/tmp/poly_for_scoring.poly")
+        raw_output = score("/tmp/poly_for_scoring.poly", echo_cmd=False)
         self.stats = PolyStats(**parse_score(raw_output))
         self.stats.real_roots_value = self.compute_real_roots()
 

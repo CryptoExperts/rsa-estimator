@@ -17,7 +17,8 @@ def plot_lognorm_loginf(config, df, savefig=False):
 
 
 def plot_prediction(config, df, savefig=False):
-    ax = sns.scatterplot(df, x="predicted_alpha", y="opt_exp_alpha", color="green")
+    fig, ax = plt.subplots()
+    sns.scatterplot(df, x="predicted_alpha", y="opt_exp_alpha", color="green", ax=ax)
     xmin = min(df["predicted_alpha"].min(), df["opt_exp_alpha"].min())
     xmax = max(df["predicted_alpha"].max(), df["opt_exp_alpha"].max())
     ax.plot([xmin, xmax], [xmin, xmax], color="red", linestyle="-", linewidth=1)
@@ -27,5 +28,6 @@ def plot_prediction(config, df, savefig=False):
         path_savefig_folder = config.path_figures / f"{config.num_digits}"
         path_savefig_folder.mkdir(exist_ok=True)
         plt.savefig(path_savefig_folder / "accuracy_prediction.png")
+        plt.close(fig)
     else:
         plt.show()

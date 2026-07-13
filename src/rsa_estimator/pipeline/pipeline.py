@@ -11,6 +11,7 @@ from rsa_estimator.polynomial import import_from_cado_file
 
 from .config_pipeline import ConfigPipeline
 from .filtering import build_fake_rels, run_merge, run_purge, run_replay
+from .las import run_las
 from .linalg import (
     compute_block_properties,
     generate_random_block,
@@ -107,17 +108,13 @@ def pipeline_digit(num_digits, config):
     if not config.skip_las_forged_poly:
         LOGGER.info("Sieving the forged polynomial")
         # Run the las pipeline on the forged polynomial
-        las(
-            config.cado_configs.config_las.compile_command_makefb(
-                config.path_forged_poly, config.path_factor_base
-            ),
-            config.cado_configs.config_las.compile_command_las(
-                config.path_forged_poly,
-                config.path_factor_base,
-                config.path_forged_relations,
-                t=config.n_threads,
-                n_sample=config.n_special_q,
-            ),
+        run_las(
+            config.cado_configs,
+            config.path_forged_poly,
+            config.path_factor_base,
+            config.path_forged_relations,
+            config.n_threads,
+            config.n_special_q,
         )
 
         plot_relations(
@@ -139,17 +136,13 @@ def pipeline_digit(num_digits, config):
             path_relations_i = path_folder_i / "forged_relation.las"
             path_factor_base_i = path_folder_i / "factor_base.fb1.gz"
             # Run the las pipeline on the forged polynomials
-            las(
-                config.cado_configs.config_las.compile_command_makefb(
-                    path_candidate_i, path_factor_base_i
-                ),
-                config.cado_configs.config_las.compile_command_las(
-                    path_candidate_i,
-                    config.path_factor_base,
-                    path_relations_i,
-                    t=config.n_threads,
-                    n_sample=config.n_special_q,
-                ),
+            run_las(
+                config.cado_configs,
+                path_candidate_i,
+                path_factor_base_i,
+                path_relations_i,
+                config.n_threads,
+                config.n_special_q
             )
 
             path_plot_relations_i = path_folder_i / "compare_las.png"

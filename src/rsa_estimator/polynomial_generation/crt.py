@@ -16,6 +16,7 @@ from .tree import (
     partial_alpha_affine,
     projective_alpha,
 )
+from .resultant import linear_resultant_in_Z, linear_resultant_mod_p
 
 LOGGER = logging.getLogger(__name__)
 
@@ -132,7 +133,7 @@ def format_output(
     assert len(primes_factors) == len(exponents)
     resultant_factorization = (
         " x ".join(f"{pi}^{ei}" for pi, ei in zip(primes_factors, exponents))
-        + f"x fact({cofactor})"
+        + f" x fact({cofactor})"
     )
 
     return f"""# Crafted polynomial:
@@ -155,31 +156,9 @@ def compute_alpha_beyond_bound(f_coeffs, primes_set):
     return alpha_beyond
 
 
-def linear_resultant_in_Z(f_coeffs, b, a):
-    d = len(f_coeffs) - 1
-    res = 0
-    for i, ci in enumerate(f_coeffs):
-        res += ci * (-b) ** i * a ** (d - i)
-    return res
-
-
-def linear_resultant_mod_p(f_coeffs, b, a, p):
-    d = len(f_coeffs) - 1
-    Fp = galois.GF(p)
-
-    a = Fp(a)
-    b = Fp(b)
-
-    res = Fp(0)
-
-    for i, ci in enumerate(f_coeffs):
-        res += Fp(ci) * (-b) ** i * a ** (d - i)
-
-    return res
-
 
 # TODO: clean that
-def generate_linear_polynomial(f_coeffs, original_g_coeffs):
+def generate_linear_polynomial(f_coeffs, original_g_coeffs, smallest_divisor_resultant=None):
     """sample the two coefficients of a linear polynomial of the right sizes, and such that Res(f, g) has no small prime factor"""
     primes, bar_p = knapsack_primes(
         min(abs(original_g_coeffs[0]), abs(original_g_coeffs[1]))
@@ -193,7 +172,8 @@ def generate_linear_polynomial(f_coeffs, original_g_coeffs):
         for a, b in itertools.product(values, repeat=2):
             if a % p == 0:
                 continue
-            if linear_resultant_mod_p(f_coeffs, b, a, p) != 0:
+            # if linear_resultant_mod_p(f_coeffs, b, a, p) != 0:
+            if 1:
                 Fp = galois.GF(p)
                 g_mod_ps[p] = galois.Poly([b, a], field=Fp)
                 found_mod_p = True
@@ -223,6 +203,7 @@ def gen_candidate_polynomials_main(
     original_low_degree_coeffs,
     n_paths,
     alpha_tolerance,
+    smallest_divisor_resultant=None
 ):
     ad = precomputed_coeffs[-1]
 
@@ -286,6 +267,7 @@ def gen_candidate_polynomials_main(
                             g_coeffs = generate_linear_polynomial(
                                 f_coeffs,
                                 original_g_coeffs,
+                                smallest_divisor_resultant
                             )
                         except ValueError:
                             LOGGER.debug("Linear polynomial generation failed")
@@ -327,6 +309,7 @@ def forge_polynomial(
     folder_candidates,
     n_paths,
     alpha_tolerance,
+    smallest_divisor_resultant=None
 ):
     LOGGER.info(f"Creating the folder {folder_candidates} to store the candidates")
     os.makedirs(folder_candidates, exist_ok=True)
@@ -341,6 +324,7 @@ def forge_polynomial(
             original_low_degree_coeffs,
             n_paths,
             alpha_tolerance,
+            smallest_divisor_resultant
         )
     ):
         current_folder = os.path.join(folder_candidates, f"{i}")

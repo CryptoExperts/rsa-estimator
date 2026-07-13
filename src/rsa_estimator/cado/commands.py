@@ -9,8 +9,8 @@ def polyselect_ropt(args, stdout=None):
     run_cado("polyselect/polyselect_ropt", *args, stdout=stdout)
 
 
-def score(inputfile, *extra_args):
-    output = run_cado("polyselect/score", inputfile, *extra_args, capture_output=True)
+def score(inputfile, echo_cmd=True, *extra_args):
+    output = run_cado("polyselect/score", inputfile, *extra_args, capture_output=True, echo_cmd=echo_cmd)
     return output.stdout
 
 

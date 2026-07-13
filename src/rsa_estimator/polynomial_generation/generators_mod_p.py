@@ -12,7 +12,7 @@ def degree_4_q_0(p, _a4, a3):
             if c == d:
                 continue  # guarantees square-freeness
             c1 = c.coefficients(order="asc")[1]
-            d1 = c.coefficients(order="asc")[2]
+            d1 = d.coefficients(order="asc")[1]
 
             if a3 == c1 + d1:
                 yield [], c, d
@@ -46,12 +46,15 @@ def degree_4_q_2(p, _a4, a3):
 def degree_4_q_4(p, _a4, a3):
     GF = galois.GF(p)
     for roots in itertools.combinations(GF.elements, 4):
-        if a3 == -sum(roots):
+        if a3 == -sum(roots, start=GF(0)):
             yield [galois.Poly([1, -r], field=GF) for r in roots], GF(1), GF(1)
 
 
 def degree_5_q_0(p, a4, a3):
+    print('tic')
     for d in galois.irreducible_polys(p, 3):
+        print('tac')
+        print(d)
         d2 = d.coefficients(order="asc")[2]
         d1 = d.coefficients(order="asc")[1]
 
@@ -181,7 +184,6 @@ def gen_candidate_mod_p(q_p, p, precomputed_coeffs, degree, with_checks=False):
         else:
             f *= ad
         if with_checks:
-            print(r, c, d)
             assert len(f.roots()) == q_p, (
                 f"Polynomial has {len(f.roots())} roots modulo {p}, expected {q_p}"
             )

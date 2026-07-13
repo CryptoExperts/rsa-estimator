@@ -71,7 +71,6 @@ def parse_polynomial(lines):
                 g = _parse_poly(m.group(1))
                 continue
 
-    print(n, skew, f, g)
     if n is None or skew is None or f is None or g is None:
         raise ValueError("Missing required fields")
 

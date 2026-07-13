@@ -37,8 +37,8 @@ def configure_logging(
         logger.addHandler(stream_handler)
 
     if socket:
-        remote_handler = SocketHandler(socket_host, 19996)
-        remote_handler.setLevel(level)
+        remote_handler = SocketHandler(socket_host, socket_port)
+        remote_handler.setLevel(logging.INFO)
         remote_handler.setFormatter(formatter)
         logger.addHandler(remote_handler)
 
