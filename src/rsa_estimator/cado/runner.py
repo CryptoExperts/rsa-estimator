@@ -1,10 +1,11 @@
 import subprocess
+import logging
 from pathlib import Path
 
 from .paths import get_cado_build_dir
 
 DEFAULT_STDERR_LOG_FILE = Path("/tmp/stderr_cado.log")
-
+LOGGER = logging.getLogger(__name__)
 
 def run_cado(
     cmd: str,
@@ -23,7 +24,7 @@ def run_cado(
     full_cmd = [str(bin_dir / cmd), *map(str, args)]
 
     if echo_cmd:
-        print(f"Running: {' '.join(full_cmd)}")
+        LOGGER.info(f"Running: {' '.join(full_cmd)}")
 
     if capture_output:
         return subprocess.run(

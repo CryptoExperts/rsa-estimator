@@ -23,13 +23,16 @@ run_notebooks_client:
 # Building blocks for the pipeline
 setup_pipeline:
 	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
-
 	uv run --env-file .env setup $(NUM_DIGITS)
-
 
 reduced_polyselect:
 	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
 	uv run --env-file .env reduced_polyselect $(NUM_DIGITS)
+
+estimation_lognorm:
+	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
+	uv run --env-file .env estimation_lognorm $(NUM_DIGITS)
+
 
 # test-fast:
 # 	uv run pytest -m "not integration"

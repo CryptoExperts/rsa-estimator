@@ -26,6 +26,7 @@ pipeline = "rsa_estimator.pipeline.pipeline:main"
 # Building blocks
 setup = "rsa_estimator.pipeline.pipeline:runner_setup"
 reduced_polyselect = "rsa_estimator.pipeline.lognorm_estimation:runner_reduced_polyselect"
+estimation_lognorm = "rsa_estimator.pipeline.lognorm_estimation:runner_estimation"
 
 # benches for reproducibility
 bench_alpha_estimation = "benches.alpha_estimation.experiment:reproduce"

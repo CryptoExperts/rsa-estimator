@@ -2,18 +2,38 @@ import logging
 import os
 import pathlib
 import sys
+import json
 from math import log
 
 from rsa_estimator.evt.gpd import gpd_wrapper
 from rsa_estimator.parsing.parse_polyselect import (
     parse_log_polyselect,
     write_csv_polyselect,
+    load_csv_polyselect
 )
 from rsa_estimator.cado.commands import polyselect
 from rsa_estimator.utils import create_random_rsa_modulus
 from rsa_estimator.pipeline.config_pipeline import ConfigPipeline
+from rsa_estimator.logging import configure_logging
 
 LOGGER = logging.getLogger("__name__")
+
+
+def compute_realistic_incr(config_polyselect, n_polyselect_tries):
+    admax = config_polyselect.admax
+    admin = config_polyselect.admin
+    incr = config_polyselect.incr
+    n_tries = (admax - admin) // incr
+
+    if n_tries < n_polyselect_tries:
+        LOGGER.warning(
+            f"No modification of the `incr` hardcoded in Cado because user sets {n_polyselect_tries} tries for polyselect, while thoe original of cado is {n_tries}"
+        )
+        return incr, incr
+    else:
+        ratio = n_tries // n_polyselect_tries
+    return incr, incr * round(ratio)
+
 
 
 def reduced_polyselect(config):
@@ -25,7 +45,6 @@ def reduced_polyselect(config):
     config.cado_configs.config_polyselect.__setattr__("incr", increased_incr)
 
     # Sample a random RSA modulus of the right size
-    print(config.num_digits, type(config.num_digits))
     random_modulus = create_random_rsa_modulus(round(config.num_digits * log(10) / log(2)))
     config.cado_configs.config_polyselect.__setattr__("n", random_modulus)
     LOGGER.info(f"Random modulusm sampled for reduced polyselect: {random_modulus}")
@@ -59,6 +78,7 @@ def reduced_polyselect(config):
 
 
 def runner_reduced_polyselect():
+    configure_logging(console=True, append=False)
     num_digits = int(sys.argv[1])
     try:
         path_workdir_root = os.environ["PATH_WORKDIR_PIPELINE"]
@@ -69,12 +89,19 @@ def runner_reduced_polyselect():
     path_workdir = path_workdir_root / f"{num_digits}"
     # Load the config
     config = ConfigPipeline.unserialize(path_workdir)
-    reduced_polyselect(config)
+    _, increased_incr, original_incr = reduced_polyselect(config)
+    with open(config.path_folder_polyselect / "increments.json", "w") as f:
+        json.dump(
+            {
+                "original": original_incr,
+                "increased": increased_incr
+            }, f
+        )
+
 
 
 
 def estimate_lognorm(df, increased_incr, original_incr):
-
     # Predict the best lognorms for the actual size specified in the parameters
     lognorms = df["opt_lognorm"]
     predicted_minimal_lognorm = gpd_wrapper(
@@ -84,17 +111,32 @@ def estimate_lognorm(df, increased_incr, original_incr):
     return df, predicted_minimal_lognorm
 
 
-def compute_realistic_incr(config_polyselect, n_polyselect_tries):
-    admax = config_polyselect.admax
-    admin = config_polyselect.admin
-    incr = config_polyselect.incr
-    n_tries = (admax - admin) // incr
 
-    if n_tries < n_polyselect_tries:
-        LOGGER.warning(
-            f"No modification of the `incr` hardcoded in Cado because user sets {n_polyselect_tries} tries for polyselect, while thoe original of cado is {n_tries}"
-        )
-        return incr, incr
-    else:
-        ratio = n_tries // n_polyselect_tries
-    return incr, incr * round(ratio)
+
+def runner_estimation():
+    configure_logging(console=True, append=False)
+    num_digits = int(sys.argv[1])
+    try:
+        path_workdir_root = os.environ["PATH_WORKDIR_PIPELINE"]
+    except KeyError:
+        raise EnvironmentError("Environment Variable PATH_WORKDIR is not set")
+
+    path_workdir_root = pathlib.Path(path_workdir_root)
+    path_workdir = path_workdir_root / f"{num_digits}"
+    # Load the config
+    config = ConfigPipeline.unserialize(path_workdir)
+
+    # recompute the incr
+    original_incr, increased_incr = compute_realistic_incr(
+        config.cado_configs.config_polyselect, config.n_polyselect_tries
+    )
+
+    # load the data
+    df = load_csv_polyselect(config.path_polyselect_csv)
+
+    _, predicted_minimal_lognorm = estimate_lognorm(df, increased_incr, original_incr)
+
+    with open(config.path_folder_polyselect / "estimate.json") as f:
+        json.dump({
+            "estimation_lognorm": predicted_minimal_lognorm
+        })

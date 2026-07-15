@@ -323,6 +323,9 @@ def write_csv_polyselect(
 
     return df
 
+def load_csv_polyselect(path):
+    return pd.read_csv(path)
+
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(
