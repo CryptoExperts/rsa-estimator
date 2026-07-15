@@ -23,6 +23,10 @@ env-file = ".env"
 rsa_estimator = "rsa_estimator:main"
 pipeline = "rsa_estimator.pipeline.pipeline:main"
 
+# Building blocks
+setup = "rsa_estimator.pipeline.pipeline:runner_setup"
+reduced_polyselect = "rsa_estimator.pipeline.lognorm_estimation:runner_reduced_polyselect"
+
 # benches for reproducibility
 bench_alpha_estimation = "benches.alpha_estimation.experiment:reproduce"
 

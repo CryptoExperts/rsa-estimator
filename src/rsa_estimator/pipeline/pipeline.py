@@ -1,9 +1,11 @@
+
+import sys
 import logging
+import os
 import pathlib
 import re
 from math import sqrt
 
-from rsa_estimator.cado.commands import las
 from rsa_estimator.config import load_config_from_cado_parameter_file
 from rsa_estimator.logging import configure_logging
 from rsa_estimator.parsing.parse_las import plot_relations
@@ -18,18 +20,25 @@ from .linalg import (
     read_matrix_properties,
     run_one_iteration_of_krylov_on_one_block,
 )
-from .lognorm_estimation import estimate_lognorm
+from .lognorm_estimation import estimate_lognorm, reduced_polyselect
 
 LOGGER = logging.getLogger(__name__)
 
 
-def pipeline_digit(num_digits, config):
+def pipeline_digit(config):
+    # Reduced Polyselect Run
+    if not config.skip_reduced_polyselect_run:
+        LOGGER.info("Start of the reduced polyselect run")
+        df, increased_incr, original_incr = reduced_polyselect(config.num_digits, config.cado_configs, config.n_polyselect_tries)
+    else:
+        LOGGER.info("Reduced Polyselect has been skipped")
+
 
     ###############Lognorm Estomation#################
     if not config.skip_estimate_lognorm:
         LOGGER.info("Start of the lognorm estimation phase")
         df, predicted_minimal_lognorm = estimate_lognorm(
-            config.num_digits, config.cado_configs, config.n_polyselect_tries
+             df, increased_incr, original_incr
         )
     else:
         LOGGER.info("Lognorm Estimation has been skipped")
@@ -190,17 +199,87 @@ def pipeline_digit(num_digits, config):
         LOGGER.info("Krylov done !")
 
 
-def full_pipeline():
-    ROOT_WORKDIRS = pathlib.Path(
-        "/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/pipeline/data"
-    )
 
+def setup_pipeline(num_digits, path_workdir_root_override=None):
+    # Lookup the pipeline config
+    try:
+        path_config_pipeline = os.environ["PATH_CONFIG_PIPELINE"]
+    except KeyError:
+        raise EnvironmentError("Environment Variable PATH_CONFIG_PIPELINE is not set")
+
+    path_config_pipeline = pathlib.Path(path_config_pipeline)
+    if not path_config_pipeline.exists():
+        raise FileNotFoundError(f"File {path_config_pipeline} (set in PATH_CONFIG_PIPELINE) does not exists")
+    config = ConfigPipeline.load_from_file(path_config_pipeline)
+
+    config.num_digits = num_digits
+
+    # Set the path to the cado installation
+    try:
+        path_cado = os.environ["CADO_BUILD_DIR"]
+    except KeyError:
+        raise EnvironmentError("Environment Variable PATH_CONFIG_PIPELINE is not set")
+    path_cado_build = pathlib.Path(path_cado)
+    if not path_cado_build.exists():
+        raise FileNotFoundError(f"Folder {path_cado_build} (set in CADO_BUILD_DIR) does not exists")
+    config.set_path_cado(path_cado_build)
+
+
+    # Load the cado config for this modulus size
+    path_cado_config_file = (
+        path_cado_build.parent / f"parameters/factor/params.c{num_digits}"
+    )
+    LOGGER.info(
+        f"Loading of the config for cado for {num_digits} in {path_cado_config_file}"
+    )
+    if not path_cado_config_file.exists():
+        raise FileNotFoundError(f"File {path_cado_config_file} (set with CADO_BUILD_DIR) does not exists")
+    setattr(config, "cado_configs",load_config_from_cado_parameter_file(
+        path_cado_config_file
+    ))
+
+
+    if path_workdir_root_override is None:
+        # Set the wordir for this run. Append the num digits
+        try:
+            path_workdir_root = os.environ["PATH_WORKDIR_PIPELINE"]
+        except KeyError:
+            raise EnvironmentError("Environment Variable PATH_WORKDIR is not set")
+    else:
+        path_workdir_root = path_workdir_root_override
+    path_workdir_root = pathlib.Path(path_workdir_root)
+    path_workdir = path_workdir_root / f"{num_digits}"
+    path_workdir.mkdir(parents=True, exist_ok=True)
+    config.set_workdir(path_workdir)
+
+
+    # Set the path of the reference polynomial from cado (useful if we do some comparisons)
+    path_cado_polynomial = path_cado_build.parent / "parameters" / "polynomials" / f"c{num_digits}.poly"
+    if not path_cado_polynomial.exists():
+        raise FileNotFoundError(f"The polynomial at {path_cado_polynomial} does not exists")
+
+    setattr(config, "path_cado_polynomial", path_cado_polynomial)
+
+    # Set the path to save the figures
+    path_figures = path_workdir_root.parent / "figures"
+    path_figures.mkdir(exist_ok=True)
+    setattr(config, "path_figures", path_figures)
+
+
+    # serialize the config object in the workdir
+    config.serialize(path_workdir)
+    return config
+
+
+
+def runner_setup():
+    setup_pipeline(int(sys.argv[1]))
+
+
+
+def full_pipeline():
     PATH_CADO = pathlib.Path(
         "/home/nicolas/kleptomaniak/inria_kleptomaniac/inria_kleptomaniak_cado_nfs/"
-    )
-
-    PATH_CONFIG_PIPELINE = pathlib.Path(
-        "/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/pipeline/pipeline_config.json5"
     )
     pattern = re.compile(r"c(\d+)\.poly$")
 
@@ -215,27 +294,9 @@ def full_pipeline():
     for num_digits in sorted(digits):
         if num_digits >= 150 and num_digits <= 170:
             LOGGER.info(f"Running Pipeline for size: {num_digits} digits")
+            config = setup_pipeline(num_digits)
 
-            config = ConfigPipeline.load_from_file(PATH_CONFIG_PIPELINE)
-            config.num_digits = num_digits
-
-            path_cado_config_file = (
-                PATH_CADO / f"parameters/factor/params.c{num_digits}"
-            )
-
-            LOGGER.info(
-                f"Loading of the config for cado for {num_digits} in {path_cado_config_file}"
-            )
-            config.cado_configs = load_config_from_cado_parameter_file(
-                path_cado_config_file
-            )
-            config.set_workdir(ROOT_WORKDIRS / f"{num_digits}")
-            config.set_path_cado(PATH_CADO)
-            config.path_cado_polynomial = (
-                PATH_CADO / "parameters" / "polynomials" / f"c{num_digits}.poly"
-            )
-
-            pipeline_digit(num_digits, config)
+            pipeline_digit(config)
 
 
 def main():

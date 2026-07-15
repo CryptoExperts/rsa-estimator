@@ -1,6 +1,6 @@
 import logging
 import pathlib
-
+import pickle
 import pyjson5 as json
 
 LOGGER = logging.getLogger("__name__")
@@ -42,6 +42,12 @@ class ConfigPipeline:
                     f"""The parameter "allow_erasing_previous_data" is set to False, and data already exists at location {path_workdir}"""
                 )
         self.workdir = path_workdir
+
+        self.path_folder_polyselect = path_workdir / "polyselect"
+        self.path_folder_polyselect.mkdir(parents=False, exist_ok=True)
+        self.path_polyselect_output = self.path_folder_polyselect / "polyselect.log"
+        self.path_polyselect_csv = self.path_folder_polyselect / "polyselect.log.csv"
+
         self.path_forged_poly = path_workdir / "forged.poly"
         self.path_forged_relations = path_workdir / "forged_relations.las"
         self.path_plot_relations = path_workdir / "compare_las.png"
@@ -79,3 +85,19 @@ class ConfigPipeline:
             raise FileNotFoundError
         self.path_parameters_cado = self.path_cado / "parameters/"
         self.path_polynomials_cado = self.path_parameters_cado / "polynomials"
+
+
+    def serialize(self, path):
+        if not path.exists():
+            raise ValueError(f"Impossible to serialize the config. Path {path} does not exists")
+        with open(path / "config.pickle", "wb") as f:
+            pickle.dump(self, f)
+
+
+
+    @classmethod
+    def unserialize(cls, path):
+        if not (path / "config.pickle").exists():
+            raise ValueError(f"Config not found at path {path}")
+        with open(path / "config.pickle", "rb") as f:
+            return pickle.load(f)

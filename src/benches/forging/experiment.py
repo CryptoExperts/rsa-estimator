@@ -101,7 +101,7 @@ def load_datapoint(config, num_candidates):
     return df, target
 
 
-def load_data(bounds):
+def load_data_forging(bounds):
     """
     Returns two dataframes:
         - One contains the data about the candidates that have been generated. It has a layer of indexation corresponding to num_digits
@@ -253,7 +253,7 @@ def load_stats_las(bounds, with_cado_poly=True, with_forged_poly=True, with_cand
 
 def runner(bounds, with_cado_poly=True, with_forged_poly=True, with_candidates=True, max_candidates=None):
     runner_forge(bounds)
-    df, target_df = load_data(bounds)
+    df, target_df = load_data_forging(bounds)
     runner_las(bounds, with_cado_poly, with_forged_poly, with_candidates, max_candidates)
     return df, target_df
 
