@@ -15,6 +15,8 @@ from rsa_estimator.cado.commands import polyselect
 from rsa_estimator.utils import create_random_rsa_modulus
 from rsa_estimator.pipeline.config_pipeline import ConfigPipeline
 from rsa_estimator.logging import configure_logging
+from .runner_utils import load_config_for_runners
+
 
 LOGGER = logging.getLogger("__name__")
 
@@ -78,17 +80,8 @@ def reduced_polyselect(config):
 
 
 def runner_reduced_polyselect():
-    configure_logging(console=True, append=False)
-    num_digits = int(sys.argv[1])
-    try:
-        path_workdir_root = os.environ["PATH_WORKDIR_PIPELINE"]
-    except KeyError:
-        raise EnvironmentError("Environment Variable PATH_WORKDIR is not set")
+    config = load_config_for_runners()
 
-    path_workdir_root = pathlib.Path(path_workdir_root)
-    path_workdir = path_workdir_root / f"{num_digits}"
-    # Load the config
-    config = ConfigPipeline.unserialize(path_workdir)
     _, increased_incr, original_incr = reduced_polyselect(config)
     with open(config.path_folder_polyselect / "increments.json", "w") as f:
         json.dump(
@@ -114,18 +107,7 @@ def estimate_lognorm(df, increased_incr, original_incr):
 
 
 def runner_estimation():
-    configure_logging(console=True, append=False)
-    num_digits = int(sys.argv[1])
-    try:
-        path_workdir_root = os.environ["PATH_WORKDIR_PIPELINE"]
-    except KeyError:
-        raise EnvironmentError("Environment Variable PATH_WORKDIR is not set")
-
-    path_workdir_root = pathlib.Path(path_workdir_root)
-    path_workdir = path_workdir_root / f"{num_digits}"
-    # Load the config
-    config = ConfigPipeline.unserialize(path_workdir)
-
+    config = load_config_for_runners()
     # recompute the incr
     original_incr, increased_incr = compute_realistic_incr(
         config.cado_configs.config_polyselect, config.n_polyselect_tries
@@ -136,7 +118,7 @@ def runner_estimation():
 
     _, predicted_minimal_lognorm = estimate_lognorm(df, increased_incr, original_incr)
 
-    with open(config.path_folder_polyselect / "estimate.json") as f:
+    with open(config.path_folder_polyselect / "estimate.json", "w") as f:
         json.dump({
             "estimation_lognorm": predicted_minimal_lognorm
-        })
+        }, f)

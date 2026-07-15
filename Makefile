@@ -33,6 +33,13 @@ estimation_lognorm:
 	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
 	uv run --env-file .env estimation_lognorm $(NUM_DIGITS)
 
+estimation_alpha:
+	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
+	uv run --env-file .env estimation_alpha $(NUM_DIGITS)
+
+forging:
+	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
+	uv run --env-file .env forging $(NUM_DIGITS)
 
 # test-fast:
 # 	uv run pytest -m "not integration"

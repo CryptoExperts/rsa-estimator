@@ -127,7 +127,7 @@ def format_output(
 ):
     LOGGER.debug("Starting to factor the resultant")
     primes_factors, exponents, cofactor = galois.trial_division(
-        resultant, B=bound_factorization
+        abs(resultant), B=bound_factorization
     )
     LOGGER.debug("Facto done")
     assert len(primes_factors) == len(exponents)
@@ -135,6 +135,9 @@ def format_output(
         " x ".join(f"{pi}^{ei}" for pi, ei in zip(primes_factors, exponents))
         + f" x fact({cofactor})"
     )
+
+    if resultant < 0:
+        resultant_factorization = "-1 x " + resultant_factorization
 
     return f"""# Crafted polynomial:
 {polynomial.to_string()}
@@ -145,10 +148,10 @@ def format_output(
 # resultant: {resultant_factorization}"""
 
 
-def compute_alpha_beyond_bound(f_coeffs, primes_set):
+def compute_alpha_beyond_bound(f_coeffs, primes_set, bound_p):
     # compute_alpha between bound_p and 2000
     alpha_beyond = 0
-    for p in all_primes(2000):
+    for p in all_primes(bound_p):
         LOGGER.debug(f"computing roots for p={p}")
         if p not in primes_set:
             q_p = roots_mod_p(f_coeffs, p)
@@ -158,10 +161,11 @@ def compute_alpha_beyond_bound(f_coeffs, primes_set):
 
 
 # TODO: clean that
-def generate_linear_polynomial(f_coeffs, original_g_coeffs, smallest_divisor_resultant=None):
+def generate_linear_polynomial(f_coeffs, original_g_coeffs, bound_p, smallest_divisor_resultant=None):
     """sample the two coefficients of a linear polynomial of the right sizes, and such that Res(f, g) has no small prime factor"""
     primes, bar_p = knapsack_primes(
-        min(abs(original_g_coeffs[0]), abs(original_g_coeffs[1]))
+        min(abs(original_g_coeffs[0]), abs(original_g_coeffs[1])),
+        bound_p
     )
     LOGGER.info(f"Resultant won't be divisible by: {primes}")
 
@@ -172,8 +176,7 @@ def generate_linear_polynomial(f_coeffs, original_g_coeffs, smallest_divisor_res
         for a, b in itertools.product(values, repeat=2):
             if a % p == 0:
                 continue
-            # if linear_resultant_mod_p(f_coeffs, b, a, p) != 0:
-            if 1:
+            if linear_resultant_mod_p(f_coeffs, b, a, p) != 0:
                 Fp = galois.GF(p)
                 g_mod_ps[p] = galois.Poly([b, a], field=Fp)
                 found_mod_p = True
@@ -203,6 +206,7 @@ def gen_candidate_polynomials_main(
     original_low_degree_coeffs,
     n_paths,
     alpha_tolerance,
+    bound_p,
     smallest_divisor_resultant=None
 ):
     ad = precomputed_coeffs[-1]
@@ -218,7 +222,7 @@ def gen_candidate_polynomials_main(
         f"Projective alpha induced by projective primes {primes_projective} is {computed_proj_alpha}"
     )
 
-    primes_set, bar_p = knapsack_primes(abs(original_a_d_minus_3))
+    primes_set, bar_p = knapsack_primes(abs(original_a_d_minus_3), bound_p)
     LOGGER.debug(f"bar_p = {bar_p} (product of {primes_set})")
 
     paths = all_paths(
@@ -253,7 +257,7 @@ def gen_candidate_polynomials_main(
                 ]
                 LOGGER.debug("Computing alpha_beyond")
 
-                alpha_beyond = compute_alpha_beyond_bound(f_coeffs, primes_set)
+                alpha_beyond = compute_alpha_beyond_bound(f_coeffs, primes_set, bound_p)
                 if abs(alpha_beyond) > alpha_tolerance:
                     LOGGER.info(
                         f"One candidate rejected because alpha beyond too large: abs({alpha_beyond}) > alpha_tolerance"
@@ -267,6 +271,7 @@ def gen_candidate_polynomials_main(
                             g_coeffs = generate_linear_polynomial(
                                 f_coeffs,
                                 original_g_coeffs,
+                                bound_p,
                                 smallest_divisor_resultant
                             )
                         except ValueError:
@@ -309,7 +314,8 @@ def forge_polynomial(
     folder_candidates,
     n_paths,
     alpha_tolerance,
-    smallest_divisor_resultant=None
+    bound_p,
+    smallest_divisor_resultant
 ):
     LOGGER.info(f"Creating the folder {folder_candidates} to store the candidates")
     os.makedirs(folder_candidates, exist_ok=True)
@@ -324,6 +330,7 @@ def forge_polynomial(
             original_low_degree_coeffs,
             n_paths,
             alpha_tolerance,
+            bound_p,
             smallest_divisor_resultant
         )
     ):

@@ -45,7 +45,8 @@ def datapoint_forge(config):
         config.path_folder_candidates,
         config.n_paths,
         config.alpha_tolerance,
-        smallest_divisor_resultant=2
+        config.bound_p_alpha,
+        config.bound_divisors_resultant
     )
 
     assert num_candidates > 0

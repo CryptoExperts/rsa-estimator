@@ -9,7 +9,7 @@ from rsa_estimator.cado.commands import polyselect
 from rsa_estimator.parsing.parse_polyselect import parse_log_polyselect, write_csv_polyselect
 from rsa_estimator.polynomial_generation.crt import compute_primes_projective
 from rsa_estimator.polynomial_generation.tree import projective_alpha
-from rsa_estimator.pipeline.rotation_gain import compute_l_inf
+from rsa_estimator.pipeline.rotation_gain import compute_l_inf, compute_projective_alpha
 from rsa_estimator.pipeline.rotation_gain import expected_rotation_gain_from_loginf
 from .plots import plot_lognorm_loginf, plot_prediction
 
@@ -99,7 +99,7 @@ def predict_alpha(df, degree, degree_lambda):
     """
 
     # compute the projective alphas
-    df["computed_proj_alpha"] = df.apply(lambda row: compute_projective_alpha(row, degree), axis=1)
+    df["computed_proj_alpha"] = compute_projective_alpha(df, degree)
 
     # Use the function of the estimator to predict the alpha
     coeff_cols = [f"opt_c{i}" for i in range(degree + 1)]

@@ -1,15 +1,15 @@
-
 import sys
 import logging
 import os
 import pathlib
 import re
-from math import sqrt
 
 from rsa_estimator.config import load_config_from_cado_parameter_file
 from rsa_estimator.logging import configure_logging
 from rsa_estimator.parsing.parse_las import plot_relations
 from rsa_estimator.polynomial import import_from_cado_file
+from rsa_estimator.pipeline.forging import forge_one_polynomial
+from rsa_estimator.pipeline.rotation_gain import expected_rotation_gain, estimate_skewness, get_average_coeffs
 
 from .config_pipeline import ConfigPipeline
 from .filtering import build_fake_rels, run_merge, run_purge, run_replay
@@ -34,7 +34,7 @@ def pipeline_digit(config):
         LOGGER.info("Reduced Polyselect has been skipped")
 
 
-    ###############Lognorm Estomation#################
+    ###############Lognorm Estimation#################
     if not config.skip_estimate_lognorm:
         LOGGER.info("Start of the lognorm estimation phase")
         df, predicted_minimal_lognorm = estimate_lognorm(
@@ -58,7 +58,6 @@ def pipeline_digit(config):
         # Extract the infos to directly plug into the forge
         n = poly_cado.n
         degree = poly_cado.degree
-        g_coeffs = poly_cado.g
         if config.skip_estimate_lognorm:
             # if we did not estimate the lognorm, we just take the cado poly has a reference
             f_coeffs = poly_cado.f
@@ -66,15 +65,10 @@ def pipeline_digit(config):
             skew = poly_cado.skew
         else:
             # estimate skewness and expected rotation gain
-            ad_mean = df[f"opt_c{degree}"].mean()
-            ad_minus_one_mean = df[f"opt_c{degree - 1}"].mean()
-            ad_minus_two_mean = df[f"opt_c{degree - 2}"].mean()
-            skew = max(sqrt(ad_minus_two_mean / ad_mean), (ad_minus_one_mean / ad_mean))
-
-            f_coeffs = [df[f"opt_c{i}"].mean() for i in range(degree + 1)]
-            g_coeffs = [df[f"opt_Y{i}"].mean() for i in range(2)]
+            skew = estimate_skewness(df, degree)
+            f_coeffs, g_coeffs = get_average_coeffs(df, degree)
             alpha = expected_rotation_gain(
-                predicted_minimal_lognorm, f_coeffs, g_coeffs, skew
+                predicted_minimal_lognorm, f_coeffs, g_coeffs, skew, degree_lambda=config.degree_lambda, norm_margin=config.norm_margin
             )
 
         # make sure that the ad has a reasonable number of small divisors
@@ -90,6 +84,8 @@ def pipeline_digit(config):
             config.path_folder_candidates,
             config.n_paths,
             config.alpha_tolerance,
+            config.bound_p_alpha,
+            config.bound_divisors_resultant
         )
     else:
         LOGGER.info("Forging has been skipped")

@@ -1,11 +1,15 @@
+import sys
+import json
 import logging
 import os
 import re
 from math import gcd, prod, inf
 
-from rsa_estimator.logging import configure_logging
 from rsa_estimator.polynomial import import_from_cado_file
 from rsa_estimator.polynomial_generation.crt import forge_polynomial
+from .runner_utils import load_config_for_runners
+from .rotation_gain import estimate_skewness, get_average_coeffs
+from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
 
 LOGGER = logging.getLogger(__name__)
 
@@ -21,6 +25,7 @@ def forge_one_polynomial(
     path_folder_candidates,
     n_paths,
     alpha_tolerance,
+    bound_p,
     smallest_divisor_resultant=None
 ):
     # make sure that the ad has is divisible by the projective primes
@@ -58,6 +63,7 @@ def forge_one_polynomial(
             str(path_folder_candidates),
             n_paths,
             alpha_tolerance,
+            bound_p,
             smallest_divisor_resultant
         )
 
@@ -125,28 +131,38 @@ def smallest_factor_resultant(polynomial_file):
         return factors[0]
 
 
-## testing
-if __name__ == "__main__":
-    configure_logging()
-    degree = 5
-    alpha = -2.9
-    skew = 1
-    f_coeffs = [100000000, 10000000, 1000000, 100000, 10000, 10]
-    g_coeffs = [100000000, 10000000]
-    projective_primes = [2, 5]
-    path_forged_poly = "/tmp/forged_poly"
-    path_folder_candidates = "/tmp/candidates"
-    n_paths = 1
-    alpha_tolerance = 0.1
-    forge_one_polynomial(
+def runner():
+    config = load_config_for_runners()
+
+    with open(config.path_folder_polyselect / "estimate.json", "r") as f:
+        estimations = json.load(f)
+
+    try:
+        alpha = estimations["estimation_alpha"]
+    except KeyError:
+        LOGGER.critical("Please run alpha_estimation before running forging")
+        sys.exit(1)
+
+    degree = config.cado_configs.config_polyselect.degree
+
+
+    df = load_csv_polyselect(config.path_polyselect_csv)
+    skew = estimate_skewness(df, degree)
+    f_coeffs, g_coeffs = get_average_coeffs(df, degree)
+
+    n_candidates = forge_one_polynomial(
         degree,
         alpha,
         skew,
         f_coeffs,
         g_coeffs,
-        projective_primes,
-        path_forged_poly,
-        path_folder_candidates,
-        n_paths,
-        alpha_tolerance,
+        config.projective_primes,
+        config.path_forged_poly,
+        config.path_folder_candidates,
+        config.n_paths,
+        config.alpha_tolerance,
+        config.bound_p_alpha,
+        config.bound_divisors_resultant
     )
+
+    LOGGER.info(f"The foring produced {n_candidates} candidates")

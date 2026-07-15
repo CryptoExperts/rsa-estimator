@@ -8,3 +8,4 @@ matrices_linalg/
 .pytest_cache
 .env
 rsa_estimator/workdir/*
+*/workdir/*

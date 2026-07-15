@@ -51,10 +51,7 @@ def degree_4_q_4(p, _a4, a3):
 
 
 def degree_5_q_0(p, a4, a3):
-    print('tic')
     for d in galois.irreducible_polys(p, 3):
-        print('tac')
-        print(d)
         d2 = d.coefficients(order="asc")[2]
         d1 = d.coefficients(order="asc")[1]
 

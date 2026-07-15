@@ -27,6 +27,8 @@ pipeline = "rsa_estimator.pipeline.pipeline:main"
 setup = "rsa_estimator.pipeline.pipeline:runner_setup"
 reduced_polyselect = "rsa_estimator.pipeline.lognorm_estimation:runner_reduced_polyselect"
 estimation_lognorm = "rsa_estimator.pipeline.lognorm_estimation:runner_estimation"
+estimation_alpha = "rsa_estimator.pipeline.rotation_gain:runner"
+forging = "rsa_estimator.pipeline.forging:runner"
 
 # benches for reproducibility
 bench_alpha_estimation = "benches.alpha_estimation.experiment:reproduce"
@@ -61,3 +63,5 @@ dev = [
 [tool.basedpyright]
 reportAttributeAccessIssue = false
 typeCheckingMode = "off"
+
+[tool.ruff]
