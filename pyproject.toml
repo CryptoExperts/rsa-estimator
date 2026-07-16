@@ -29,6 +29,8 @@ reduced_polyselect = "rsa_estimator.pipeline.lognorm_estimation:runner_reduced_p
 estimation_lognorm = "rsa_estimator.pipeline.lognorm_estimation:runner_estimation"
 estimation_alpha = "rsa_estimator.pipeline.rotation_gain:runner"
 forging = "rsa_estimator.pipeline.forging:runner"
+las_forged_poly = "rsa_estimator.pipeline.las:runner_las_forged_poly"
+las_cado_poly = "rsa_estimator.pipeline.las:runner_las_cado_poly"
 
 # benches for reproducibility
 bench_alpha_estimation = "benches.alpha_estimation.experiment:reproduce"

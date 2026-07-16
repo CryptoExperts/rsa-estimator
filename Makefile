@@ -41,6 +41,14 @@ forging:
 	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
 	uv run --env-file .env forging $(NUM_DIGITS)
 
+las_forged_poly:
+	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
+	uv run --env-file .env las_forged_poly $(NUM_DIGITS)
+
+las_cado_poly:
+	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
+	uv run --env-file .env las_cado_poly $(NUM_DIGITS)
+
 # test-fast:
 # 	uv run pytest -m "not integration"
 

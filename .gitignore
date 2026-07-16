@@ -7,5 +7,5 @@ run_notebook_server.sh
 matrices_linalg/
 .pytest_cache
 .env
-rsa_estimator/workdir/*
-*/workdir/*
+rsa_estimator/src/rsa_estimator/workdir/**
+src/rsa_estimator/workdir

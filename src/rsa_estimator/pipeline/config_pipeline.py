@@ -49,14 +49,19 @@ class ConfigPipeline:
         self.path_polyselect_csv = self.path_folder_polyselect / "polyselect.log.csv"
 
         self.path_forged_poly = path_workdir / "forged.poly"
-        self.path_forged_relations = path_workdir / "forged_relations.las"
-        self.path_plot_relations = path_workdir / "compare_las.png"
-        self.path_factor_base = path_workdir / "factor_base.fb1.gz"
-        self.path_real_relations = path_workdir / "real_relations.las"
         self.path_score_poly_cado = path_workdir / "cado_polynomial.score"
 
         self.path_folder_candidates = path_workdir / "candidates"
         self.path_folder_candidates.mkdir(parents=False, exist_ok=True)
+
+        self.path_folder_las = path_workdir / "las"
+        self.path_folder_las.mkdir(parents=False, exist_ok=True)
+        self.path_factor_base = self.path_folder_las / "factor_base.fb1.gz"
+        self.path_forged_relations = self.path_folder_las / "forged_relations.las"
+        self.path_plot_relations = self.path_folder_las / "compare_las.png"
+        self.path_real_relations = self.path_folder_las / "real_relations.las"
+
+
 
         self.path_folder_filtering = path_workdir / "filtering"
         self.path_folder_filtering.mkdir(parents=False, exist_ok=True)
