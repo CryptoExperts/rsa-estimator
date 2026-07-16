@@ -61,8 +61,6 @@ class ConfigPipeline:
         self.path_plot_relations = self.path_folder_las / "compare_las.png"
         self.path_real_relations = self.path_folder_las / "real_relations.las"
 
-
-
         self.path_folder_filtering = path_workdir / "filtering"
         self.path_folder_filtering.mkdir(parents=False, exist_ok=True)
         self.path_fake_relations = self.path_folder_filtering / "fake_relations"

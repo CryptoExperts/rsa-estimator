@@ -5,6 +5,8 @@ import struct
 
 from rsa_estimator.cado.commands import krylov, mf_scan2, random_matrix
 from rsa_estimator.parsing.parse_krylov import parse_log_krylov
+from .runner_utils import load_config_for_runners
+
 
 LOGGER = logging.getLogger("__name__")
 
@@ -70,3 +72,13 @@ def run_one_iteration_of_krylov_on_one_block(config):
     LOGGER.info(f"One iteration of Krylov took {data['total_time']} seconds")
     with open(config.path_result_krylov, "w") as f:
         json.dump(data, f)
+
+
+
+def runner():
+    config = load_config_for_runners()
+    assert config.path_matrix_bin.exists()
+    shape, density = read_matrix_properties(config)
+    shape_block, density_block = compute_block_properties(config, shape, density)
+    generate_random_block(config, shape_block, density_block)
+    run_one_iteration_of_krylov_on_one_block(config)

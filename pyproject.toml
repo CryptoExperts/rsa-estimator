@@ -31,6 +31,8 @@ estimation_alpha = "rsa_estimator.pipeline.rotation_gain:runner"
 forging = "rsa_estimator.pipeline.forging:runner"
 las_forged_poly = "rsa_estimator.pipeline.las:runner_las_forged_poly"
 las_cado_poly = "rsa_estimator.pipeline.las:runner_las_cado_poly"
+filtering = "rsa_estimator.pipeline.filtering:runner"
+linalg = "rsa_estimator.pipeline.linalg:runner"
 
 # benches for reproducibility
 bench_alpha_estimation = "benches.alpha_estimation.experiment:reproduce"

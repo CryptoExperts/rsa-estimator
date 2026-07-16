@@ -1,5 +1,6 @@
 import logging
 import pathlib
+from .runner_utils import load_config_for_runners
 
 from rsa_estimator.cado.commands import fake_rels, freerel, merge, purge, replay
 
@@ -86,3 +87,17 @@ def run_replay(config):
         config.path_index_file,
     )
     replay(args_replay)
+
+
+def runner():
+    config = load_config_for_runners()
+    assert config.path_forged_relations.exists(), "Please run LAS before running filtering"
+    # create the fake relations and filter them to create the matrix
+    nrels = build_fake_rels(config)
+    LOGGER.info(f"{nrels} fake relations have been created")
+    run_purge(config, nrels)
+    LOGGER.info("Purge done")
+    run_merge(config)
+    LOGGER.info("Merge done")
+    run_replay(config)
+    LOGGER.info("Replay done")

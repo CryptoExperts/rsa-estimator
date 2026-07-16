@@ -47,7 +47,15 @@ las_forged_poly:
 
 las_cado_poly:
 	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
-	uv run --env-file .env las_cado_poly $(NUM_DIGITS)
+	uv run --env-file .env las_cado _poly $(NUM_DIGITS)
+
+filtering:
+	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
+	uv run --env-file .env filtering $(NUM_DIGITS)
+
+linalg:
+	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
+	uv run --env-file .env linalg $(NUM_DIGITS)
 
 # test-fast:
 # 	uv run pytest -m "not integration"
