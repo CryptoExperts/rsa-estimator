@@ -264,22 +264,20 @@ def gen_candidate_polynomials_main(
                     continue
                 if gcd(*f_coeffs) == 1:
                     LOGGER.info("The GCD of the coefficients of f is 1. Moving to linear polynomial generation")
-                    while 1:
-                        LOGGER.debug("linear polynomial generation")
-                        try:
-                            g_coeffs = generate_linear_polynomial(
-                                f_coeffs,
-                                original_g_coeffs,
-                                bound_p,
-                                smallest_divisor_resultant
-                            )
-                        except ValueError:
-                            LOGGER.debug("Linear polynomial generation failed")
-                            continue
-                        resultant = linear_resultant_in_Z(
-                            f_coeffs, g_coeffs[0], g_coeffs[1]
+                    try:
+                        g_coeffs = generate_linear_polynomial(
+                            f_coeffs,
+                            original_g_coeffs,
+                            bound_p,
+                            smallest_divisor_resultant
                         )
-                        break
+                    except ValueError:
+                        LOGGER.debug("Linear polynomial generation failed. Moving to the next candidate")
+                        continue
+                    LOGGER.info("Linear Polynomial generated")
+                    resultant = linear_resultant_in_Z(
+                        f_coeffs, g_coeffs[0], g_coeffs[1]
+                    )
                     LOGGER.info(f"One candidate found. For q_ps = {q_ps}")
                     candidate = PolynomialPair(
                         abs(int(resultant)), f_coeffs, g_coeffs, skew

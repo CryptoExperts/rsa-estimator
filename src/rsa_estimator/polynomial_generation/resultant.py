@@ -18,6 +18,6 @@ def linear_resultant_mod_p(f_coeffs, b, a, p):
     res = Fp(0)
 
     for i, ci in enumerate(f_coeffs):
-        res += Fp(ci) * (-b) ** i * a ** (d - i)
+        res += Fp(ci % p) * (-b) ** i * a ** (d - i)
 
     return res

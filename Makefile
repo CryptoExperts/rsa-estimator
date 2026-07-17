@@ -6,7 +6,7 @@ setup:
 	uv run nbstripout --install
 
 test:
-	uv run pytest
+	uv run --env-file .env pytest
 
 
 run_notebooks_server:
