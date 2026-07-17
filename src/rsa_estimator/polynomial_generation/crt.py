@@ -178,13 +178,12 @@ def generate_linear_polynomial(f_coeffs, original_g_coeffs, bound_p, smallest_di
                 continue
             if linear_resultant_mod_p(f_coeffs, b, a, p) != 0:
                 Fp = galois.GF(p)
-                g_mod_ps[p] = galois.Poly([b, a], field=Fp)
+                g_mod_ps[p] = galois.Poly([b, a], field=Fp, order='asc')
                 found_mod_p = True
                 break
         if not found_mod_p:
-            raise ValueError(
-                f"Impossible to find a linear polynomial with nonzero resultant mod {p}"
-            )
+            LOGGER.info(f"Impossible to find a linear polynomial with nonzero resultant mod {p}")
+            raise ValueError
     coeffs_poly_lifted = crt_lift_polynomial_dict(g_mod_ps)
     LOGGER.info(f"Coefficients of the linear polynomial lifted: {coeffs_poly_lifted}")
     # level the degree-zero coefficient byy multiple of \bar P
@@ -263,8 +262,8 @@ def gen_candidate_polynomials_main(
                         f"One candidate rejected because alpha beyond too large: abs({alpha_beyond}) > alpha_tolerance"
                     )
                     continue
-                LOGGER.debug("gcd")
                 if gcd(*f_coeffs) == 1:
+                    LOGGER.info("The GCD of the coefficients of f is 1. Moving to linear polynomial generation")
                     while 1:
                         LOGGER.debug("linear polynomial generation")
                         try:
@@ -298,6 +297,8 @@ def gen_candidate_polynomials_main(
                         "roundup": roundup,
                         "resultant": resultant,
                     }
+                else:
+                    LOGGER.info("The GCD of the coefficients of f is not 1. Trying the next candidate")
             if path_has_produced:
                 LOGGER.info("Counter path incermented")
                 counter_path += 1
