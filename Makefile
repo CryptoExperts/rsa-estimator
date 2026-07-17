@@ -1,5 +1,3 @@
-
-
 setup:
 	uv sync --group dev
 	uv run pre-commit install
@@ -56,6 +54,31 @@ filtering:
 linalg:
 	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
 	uv run --env-file .env linalg $(NUM_DIGITS)
+
+clean_all:
+	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
+	uv run --env-file .env clean-all $(NUM_DIGITS)
+
+clean_polyselect:
+	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
+	uv run --env-file .env clean-step $(NUM_DIGITS) polyselect
+
+clean_forging:
+	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
+	uv run --env-file .env clean-step $(NUM_DIGITS) forging
+
+clean_las:
+	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
+	uv run --env-file .env clean-step $(NUM_DIGITS) las
+
+clean_filtering:
+	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
+	uv run --env-file .env clean-step $(NUM_DIGITS) filtering
+
+clean_linalg:
+	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
+	uv run --env-file .env clean-step $(NUM_DIGITS) linalg
+
 
 # test-fast:
 # 	uv run pytest -m "not integration"

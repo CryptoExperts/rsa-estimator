@@ -34,6 +34,10 @@ las_cado_poly = "rsa_estimator.pipeline.las:runner_las_cado_poly"
 filtering = "rsa_estimator.pipeline.filtering:runner"
 linalg = "rsa_estimator.pipeline.linalg:runner"
 
+# Cleaning utilities
+clean-all = "rsa_estimator.pipeline.config_pipeline:runner_clean_all"
+clean-step = "rsa_estimator.pipeline.config_pipeline:runner_clean_step"
+
 # benches for reproducibility
 bench_alpha_estimation = "benches.alpha_estimation.experiment:reproduce"
 

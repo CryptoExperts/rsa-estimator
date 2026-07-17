@@ -1,7 +1,12 @@
 import logging
 import pathlib
+import shutil
 import pickle
 import pyjson5 as json
+import sys
+import os
+
+from rsa_estimator.logging import configure_logging
 
 LOGGER = logging.getLogger("__name__")
 
@@ -96,11 +101,58 @@ class ConfigPipeline:
         with open(path / "config.pickle", "wb") as f:
             pickle.dump(self, f)
 
-
-
     @classmethod
     def unserialize(cls, path):
         if not (path / "config.pickle").exists():
             raise ValueError(f"Config not found at path {path}")
         with open(path / "config.pickle", "rb") as f:
             return pickle.load(f)
+
+
+    def clean(self, step):
+        if step == "linalg":
+            _remove_content_folder(self.path_folder_linalg)
+        elif step == "filtering":
+            _remove_content_folder(self.path_folder_filtering)
+        elif step == "las":
+            _remove_content_folder(self.path_folder_las)
+        elif step == "forging":
+            _remove_content_folder(self.path_folder_candidates)
+            self.path_forged_poly.unlink()
+        elif step == "polyselect":
+            _remove_content_folder(self.path_folder_polyselect)
+
+    def clean_all(self):
+        for step in ["linalg", "filtering", "las", "forging", "polyselect"]:
+            self.clean(step)
+            self.path_score_poly_cado.unlink(missing_ok=True)
+            (self.path_workdir / "config.pickle").unlink(missing_ok=True)
+
+
+def _remove_content_folder(path_folder):
+    shutil.rmtree(path_folder)
+    path_folder.mkdir(parents=True, exist_ok=True)
+
+
+def runner_clean_step():
+    step = sys.argv[2]
+    config = load_config_for_runners()
+    config.clean(step)
+
+def runner_clean_all():
+    config = load_config_for_runners()
+    config.clean_all()
+
+
+def load_config_for_runners():
+    configure_logging(console=True, append=False, socket=True)
+    num_digits = int(sys.argv[1])
+    try:
+        path_workdir_root = os.environ["PATH_WORKDIR_PIPELINE"]
+    except KeyError:
+        raise EnvironmentError("Environment Variable PATH_WORKDIR is not set")
+
+    path_workdir_root = pathlib.Path(path_workdir_root)
+    path_workdir = path_workdir_root / f"{num_digits}"
+    # Load the config
+    return ConfigPipeline.unserialize(path_workdir)
