@@ -206,32 +206,29 @@ class ConfigsHolder:
         self.config_filter = config_filter
         self.config_linalg = config_linalg
 
-    def compile_commands_fake_rels(
+    def compile_command_fake_rels(
         self, poly_file, renumber_file, sample_file, t, shrink_factor
     ):
-        commands = []
-        for side in [0, 1]:
-            fake_rels = {
-                "poly": poly_file,
-                "lpb0": self.config_las.lpb0,
-                "lpb1": self.config_las.lpb1,
-                "q0": self.config_las.qmin,
-                "q1": int(self.config_las.qmin) * 5,  # We take twice q0
-                "sqside": 1,
-                "allow-compsq": False,
-                # for the three previous args, cf `estimate_matsize.sh` (these are the default argsd used in the script)
-                "sample": f"{sample_file}",  # voir si on peut formater mieyx
-                "shrink_factor": shrink_factor,
-                "t": t,
-                "renumber": renumber_file,
-            }
-            commands.append(compile_command_from_dict(fake_rels))
-        return commands
+        fake_rels = {
+            "poly": poly_file,
+            "lpb0": self.config_las.lpb0,
+            "lpb1": self.config_las.lpb1,
+            "q0": self.config_las.qmin,
+            "q1": int(self.config_las.qmin) * 5,  # We take twice q0
+            "sqside": 1,
+            "allow-compsq": False,
+            # for the three previous args, cf `estimate_matsize.sh` (these are the default argsd used in the script)
+            "sample": f"{sample_file}",  # voir si on peut formater mieyx
+            "shrink_factor": shrink_factor,
+            "t": t,
+            "renumber": renumber_file,
+        }
+        return compile_command_from_dict(fake_rels)
 
 
 class ConfigFilter(Config):
     def compile_purge_command(
-        self, path_purged_file, path_sample_file, nrels, cmi, nprimes, t
+        self, path_purged_file, path_output, nrels, cmi, nprimes, t
     ):
         purge = {
             "out": path_purged_file,
@@ -242,8 +239,7 @@ class ConfigFilter(Config):
             "t": t,
         }
         return compile_command_from_dict(purge) + [
-            f"{path_sample_file}.side0",
-            f"{path_sample_file}.side1",
+            path_output
         ]
 
     def compile_merge_command(self, path_merged_file, path_purged_file, skip, t):

@@ -16,29 +16,21 @@ def build_fake_rels(config):
 
     LOGGER.info(f"Renumber table stored in {config.path_renumber_file}")
 
-    args_fake_rels_side_0, args_fake_rels_side_1 = (
-        config.cado_configs.compile_commands_fake_rels(
+    args_fake_rels = config.cado_configs.compile_command_fake_rels(
             config.path_forged_poly,
             config.path_renumber_file,
             config.path_forged_relations,
             config.n_threads,
             config.shrink_factor,
         )
-    )
 
     fake_rels(
-        pathlib.Path(str(config.path_fake_relations) + ".side0"), args_fake_rels_side_0
-    )
-    fake_rels(
-        pathlib.Path(str(config.path_fake_relations) + ".side1"), args_fake_rels_side_1
+        pathlib.Path(str(config.path_fake_relations)), args_fake_rels
     )
 
     # count the total number of fake relations we got
-    nrels = 0
-    for side in [0, 1]:
-        filename = str(config.path_fake_relations) + f".side{side}"
-        with open(filename) as f:
-            nrels += sum(1 for line in f if not line.startswith("#"))
+    with open(config.path_fake_relations) as f:
+        nrels = sum(1 for line in f if not line.startswith("#"))
 
     return nrels
 
