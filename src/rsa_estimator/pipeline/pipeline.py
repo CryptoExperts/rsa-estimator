@@ -13,7 +13,7 @@ from rsa_estimator.pipeline.rotation_gain import expected_rotation_gain, estimat
 
 from .config_pipeline import ConfigPipeline
 from .filtering import build_fake_rels, run_merge, run_purge, run_replay
-from .las import run_las
+from .las import run_las, parse_and_export_results_las
 from .linalg import (
     compute_block_properties,
     generate_random_block,
@@ -102,6 +102,7 @@ def pipeline_digit(config):
                 config.n_threads,
                 config.n_special_q,
             )
+            parse_and_export_results_las(config.path_real_relations, config.path_parsed_results_real_relations)
         else:
             LOGGER.info(
                 "Sieving on the Cado polynomial has already been computed. We don't do it again"
@@ -122,6 +123,8 @@ def pipeline_digit(config):
             config.n_special_q,
         )
 
+        parse_and_export_results_las(config.path_forged_relations, config.path_parsed_results_forged_relations)
+
         plot_relations(
             config.path_real_relations,
             config.path_forged_relations,
@@ -130,7 +133,6 @@ def pipeline_digit(config):
     else:
         LOGGER.info("Sieving on the forged polynomial has been skipped")
 
-    # "experimental version"
     if not config.skip_las_candidates:
         LOGGER.info("Begin to sieve each candidate")
         for i in range(num_candidates):
@@ -149,6 +151,9 @@ def pipeline_digit(config):
                 config.n_threads,
                 config.n_special_q
             )
+
+            path_parsed_results_i = path_factor_base_i = path_folder_i / "results_las.json"
+            parse_and_export_results_las(path_relations_i, path_parsed_results_i)
 
             path_plot_relations_i = path_folder_i / "compare_las.png"
 

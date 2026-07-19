@@ -41,6 +41,9 @@ clean-step = "rsa_estimator.pipeline.config_pipeline:runner_clean_step"
 # benches for reproducibility
 bench_alpha_estimation = "benches.alpha_estimation.experiment:reproduce"
 
+# other utilities
+plot_relations = "rsa_estimator.parsing.parse_las:cli"
+
 [build-system]
 requires = ["uv_build>=0.11.28,<0.12.0"]
 build-backend = "uv_build"
