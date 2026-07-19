@@ -1,5 +1,5 @@
 from rsa_estimator.cado.commands import las
-from .runner_utils import load_config_for_runners
+from .config_pipeline import load_config_for_runners
 from rsa_estimator.parsing.parse_las import parse_log_las, plot_relations
 import logging
 import json
@@ -38,7 +38,7 @@ def runner_las_forged_poly():
         config.n_threads,
         config.n_special_q,
     )
-    results = parse_log_las(config.config.path_real_relations)
+    results = parse_log_las(config.path_forged_relations)
     avg_relations = mean(results["relations"])
     n_special_q = len(results["special_q"])
     #TODO: Parser le temps
@@ -46,7 +46,7 @@ def runner_las_forged_poly():
         json.dump({
             "n_special_q" : n_special_q,
             "avg_relations": avg_relations
-        })
+        }, f)
     if config.path_real_relations.exists():
         plot_relations(
             config.path_real_relations,

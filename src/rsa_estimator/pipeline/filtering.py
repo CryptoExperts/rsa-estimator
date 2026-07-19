@@ -1,6 +1,6 @@
 import logging
 import pathlib
-from .runner_utils import load_config_for_runners
+from .config_pipeline import load_config_for_runners
 
 from rsa_estimator.cado.commands import fake_rels, freerel, merge, purge, replay
 

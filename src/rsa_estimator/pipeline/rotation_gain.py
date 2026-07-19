@@ -4,7 +4,7 @@ from math import exp, inf, log, prod, sqrt
 from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
 from rsa_estimator.polynomial_generation.crt import projective_alpha
 from scipy.stats import linregress
-from .runner_utils import load_config_for_runners
+from .config_pipeline import load_config_for_runners
 
 
 LOGGER = logging.getLogger(__name__)

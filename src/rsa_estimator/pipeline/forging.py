@@ -7,7 +7,7 @@ from math import gcd, prod, inf
 
 from rsa_estimator.polynomial import import_from_cado_file
 from rsa_estimator.polynomial_generation.crt import forge_polynomial
-from .runner_utils import load_config_for_runners
+from .config_pipeline import load_config_for_runners
 from .rotation_gain import estimate_skewness, get_average_coeffs
 from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
 

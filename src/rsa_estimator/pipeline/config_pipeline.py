@@ -126,7 +126,7 @@ class ConfigPipeline:
         for step in ["linalg", "filtering", "las", "forging", "polyselect"]:
             self.clean(step)
             self.path_score_poly_cado.unlink(missing_ok=True)
-            (self.path_workdir / "config.pickle").unlink(missing_ok=True)
+            (self.workdir / "config.pickle").unlink(missing_ok=True)
 
 
 def _remove_content_folder(path_folder):

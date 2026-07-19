@@ -45,7 +45,7 @@ las_forged_poly:
 
 las_cado_poly:
 	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))
-	uv run --env-file .env las_cado _poly $(NUM_DIGITS)
+	uv run --env-file .env las_cado_poly $(NUM_DIGITS)
 
 filtering:
 	$(if $(NUM_DIGITS),,$(error NUM_DIGITS is not set))

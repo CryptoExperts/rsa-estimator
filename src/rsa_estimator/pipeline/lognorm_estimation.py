@@ -1,7 +1,4 @@
 import logging
-import os
-import pathlib
-import sys
 import json
 from math import log
 
@@ -13,9 +10,7 @@ from rsa_estimator.parsing.parse_polyselect import (
 )
 from rsa_estimator.cado.commands import polyselect
 from rsa_estimator.utils import create_random_rsa_modulus
-from rsa_estimator.pipeline.config_pipeline import ConfigPipeline
-from rsa_estimator.logging import configure_logging
-from .runner_utils import load_config_for_runners
+from .config_pipeline import load_config_for_runners
 
 
 LOGGER = logging.getLogger("__name__")

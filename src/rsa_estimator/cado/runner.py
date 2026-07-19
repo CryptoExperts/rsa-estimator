@@ -38,16 +38,16 @@ def run_cado(
     fp_stdout = open(stdout, "w") if stdout is not None else subprocess.DEVNULL
     fp_stderr = open(stderr or DEFAULT_STDERR_LOG_FILE, "w")
 
-    try:
-        return subprocess.run(
-            full_cmd,
-            check=check,
-            stdout=fp_stdout,
-            stderr=fp_stderr,
-            text=text,
-            close_fds=True,
-        )
-    finally:
-        if fp_stdout is not subprocess.DEVNULL:
-            fp_stdout.close()
-        fp_stderr.close()
+    # try:
+    return subprocess.run(
+        full_cmd,
+        check=check,
+        stdout=fp_stdout,
+        stderr=fp_stderr,
+        text=text,
+        close_fds=True,
+    )
+    # finally:
+    #     if fp_stdout is not subprocess.DEVNULL:
+    #         fp_stdout.close()
+    #     fp_stderr.close()
