@@ -129,12 +129,12 @@ def format_output(
     primes_factors, exponents, cofactor = galois.trial_division(
         abs(resultant), B=bound_factorization
     )
-    LOGGER.debug("Facto done")
+    LOGGER.debug("Factorization done")
     assert len(primes_factors) == len(exponents)
-    resultant_factorization = (
-        " x ".join(f"{pi}^{ei}" for pi, ei in zip(primes_factors, exponents))
-        + f" x fact({cofactor})"
-    )
+    resultant_factorization = " x ".join([f"{pi}^{ei}" for pi, ei in zip(primes_factors, exponents)])
+    if len(primes_factors) > 0:
+        resultant_factorization += " x "
+    resultant_factorization += f"fact({cofactor})"
 
     if resultant < 0:
         resultant_factorization = "-1 x " + resultant_factorization

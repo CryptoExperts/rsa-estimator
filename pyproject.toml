@@ -20,8 +20,6 @@ dependencies = [
 env-file = ".env"
 
 [project.scripts]
-rsa_estimator = "rsa_estimator:main"
-pipeline = "rsa_estimator.pipeline.pipeline:main"
 
 # Building blocks
 setup = "rsa_estimator.pipeline.pipeline:runner_setup"

@@ -52,8 +52,16 @@ class ConfigPipeline:
         self.path_folder_polyselect.mkdir(parents=False, exist_ok=True)
         self.path_polyselect_output = self.path_folder_polyselect / "polyselect.log"
         self.path_polyselect_csv = self.path_folder_polyselect / "polyselect.log.csv"
+        self.path_manifest_polyselect = self.path_folder_polyselect / "polyselect.manifest"
+
+        self.path_folder_estimations = path_workdir / "estimations"
+        self.path_folder_estimations.mkdir(parents=False, exist_ok=True)
+        self.path_estimation_lognorm = self.path_folder_estimations / "estimate_lognorm.json"
+        self.path_estimation_alpha = self.path_folder_estimations / "estimate_alpha.json"
+        self.path_manifest_estimation = self.path_folder_polyselect / "estimations.manifest"
 
         self.path_forged_poly = path_workdir / "forged.poly"
+        self.path_manifest_forging = path_workdir / "forging.manifest"
         self.path_score_poly_cado = path_workdir / "cado_polynomial.score"
 
         self.path_folder_candidates = path_workdir / "candidates"
@@ -63,10 +71,9 @@ class ConfigPipeline:
         self.path_folder_las.mkdir(parents=False, exist_ok=True)
         self.path_factor_base = self.path_folder_las / "factor_base.fb1.gz"
         self.path_forged_relations = self.path_folder_las / "forged_relations.las"
-        self.path_parsed_results_forged_relations = self.path_folder_las / "results_las_forged.json"
         self.path_plot_relations = self.path_folder_las / "compare_las.png"
         self.path_real_relations = self.path_folder_las / "real_relations.las"
-        self.path_parse_results_real_relations = self.path_folder_las / "results_las_cado.json"
+        self.path_manifest_las = self.path_folder_las / "las.manifest"
 
         self.path_folder_filtering = path_workdir / "filtering"
         self.path_folder_filtering.mkdir(parents=False, exist_ok=True)
@@ -76,13 +83,20 @@ class ConfigPipeline:
         self.path_log_purge = self.path_folder_filtering / "purge.log"
         self.path_merged_file = self.path_folder_filtering / "history.gz"
         self.path_matrix_bin = self.path_folder_filtering / "matrix.bin"
+        self.path_matrix_bin_rw = self.path_folder_filtering / "matrix.rw.bin"
+        self.path_matrix_bin_cw = self.path_folder_filtering / "matrix.cw.bin"
         self.path_index_file = self.path_folder_filtering / "matrix_index.gz"
+        self.path_manifest_filtering = self.path_folder_filtering / "filtering.manifest"
 
         self.path_folder_linalg = path_workdir / "linalg"
         self.path_folder_linalg.mkdir(parents=False, exist_ok=True)
         self.path_random_matrix = self.path_folder_linalg / "random_matrix.bin"
+        self.path_random_matrix_rw = self.path_folder_linalg / "random_matrix.rw.bin"
+        self.path_random_matrix_cw = self.path_folder_linalg / "random_matrix.cw.bin"
         self.path_log_krylov = self.path_folder_linalg / "krylov.log"
-        self.path_result_krylov = self.path_folder_linalg / "krylov.json"
+        self.path_manifest_filtering = self.path_folder_linalg / "linalg.manifest"
+
+
 
     def set_path_cado(self, path_cado):
         if hasattr(self, "path_cado") and self.path_cado != path_cado:

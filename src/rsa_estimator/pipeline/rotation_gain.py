@@ -2,6 +2,7 @@ import json
 import logging
 from math import exp, inf, log, prod, sqrt
 from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
+from rsa_estimator.pipeline.manifest import update_manifest
 from rsa_estimator.polynomial_generation.crt import projective_alpha
 from scipy.stats import linregress
 from .config_pipeline import load_config_for_runners
@@ -114,7 +115,7 @@ def runner():
     df = load_csv_polyselect(config.path_polyselect_csv)
 
     # load the expected lognorm computed by the previous phase
-    with open(config.path_folder_polyselect / "estimate.json", "r") as f:
+    with open(config.path_estimation_lognorm, "r") as f:
         estimations = json.load(f)
         expected_lognorm = estimations["estimation_lognorm"]
 
@@ -134,6 +135,10 @@ def runner():
     )
 
     computed_proj_alpha = sum([projective_alpha(p) for p in config.projective_primes])
-    estimations["estimation_alpha"] = computed_proj_alpha + rotation_gain
-    with open(config.path_folder_polyselect / "estimate.json", "w") as f:
-        json.dump(estimations, f)
+    estimation_alpha = computed_proj_alpha + rotation_gain
+    with open(config.path_estimation_alpha, "w") as f:
+        json.dump({
+            "estimation_alpha": estimation_alpha
+        }, f)
+
+    update_manifest(config, "estimation", files = [config.path_estimation_alpha])

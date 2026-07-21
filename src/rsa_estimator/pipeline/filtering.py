@@ -1,5 +1,7 @@
 import logging
 import pathlib
+
+from .manifest import update_manifest
 from .config_pipeline import load_config_for_runners
 
 from rsa_estimator.cado.commands import fake_rels, freerel, merge, purge, replay
@@ -32,6 +34,11 @@ def build_fake_rels(config):
     with open(config.path_fake_relations) as f:
         nrels = sum(1 for line in f if not line.startswith("#"))
 
+    update_manifest(config, "filtering", files=[
+        config.path_renumber_file,
+        config.path_fake_relations
+    ], dict={"nrels":nrels})
+
     return nrels
 
 
@@ -59,6 +66,10 @@ def run_purge(
         if any("number of rows < number of columns + keep" in line for line in f):
             LOGGER.critical("Negative excess: no way to build a matrix")
 
+    update_manifest(config, "filtering", [
+        config.path_purged_file, config.path_log_purge
+    ])
+
 
 def run_merge(config):
     args_merge = config.cado_configs.config_filter.compile_merge_command(
@@ -69,6 +80,9 @@ def run_merge(config):
     )
 
     merge(args_merge)
+    update_manifest(config, "filtering", [
+        config.path_purged_file
+    ])
 
 
 def run_replay(config):
@@ -79,6 +93,11 @@ def run_replay(config):
         config.path_index_file,
     )
     replay(args_replay)
+    update_manifest(config, "filtering", [
+        config.path_merged_file,
+        config.path_matrix_bin,
+        config.path_index_file,
+    ])
 
 
 def runner():

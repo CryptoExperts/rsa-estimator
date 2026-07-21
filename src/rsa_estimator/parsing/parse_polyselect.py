@@ -2,6 +2,7 @@ import argparse
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, TextIO, Tuple
+import json
 
 import pandas as pd
 
@@ -325,6 +326,28 @@ def write_csv_polyselect(
 
 def load_csv_polyselect(path):
     return pd.read_csv(path)
+
+
+def parse_polyselect_time(path):
+    _RE_FLOAT = r"[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?"
+    RE_TOTAL_CPU_TIME = re.compile(rf"^\# Stat: total phase took ({_RE_FLOAT})s")
+    RE_SOPT_CPU_TIME = re.compile(rf"^\# Stat: size-optimization took ({_RE_FLOAT})s")
+    with open(path, 'r') as f:
+        for line in f:
+            m = RE_TOTAL_CPU_TIME.match(line.strip())
+            if m:
+                time_cpu = m.group(1)
+                continue
+            m = RE_SOPT_CPU_TIME.match(line.strip())
+            if m:
+                time_sopt = m.group(1)
+                continue
+
+    return {
+        "time total cpu": float(time_cpu),
+        "time sopt": float(time_sopt)
+    }
+
 
 
 if __name__ == "__main__":

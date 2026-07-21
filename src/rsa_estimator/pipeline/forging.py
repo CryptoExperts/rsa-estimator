@@ -10,6 +10,7 @@ from rsa_estimator.polynomial_generation.crt import forge_polynomial
 from .config_pipeline import load_config_for_runners
 from .rotation_gain import estimate_skewness, get_average_coeffs
 from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
+from .manifest import update_manifest
 
 LOGGER = logging.getLogger(__name__)
 
@@ -134,7 +135,7 @@ def smallest_factor_resultant(polynomial_file):
 def runner():
     config = load_config_for_runners()
 
-    with open(config.path_folder_polyselect / "estimate.json", "r") as f:
+    with open(config.path_estimation_alpha, "r") as f:
         estimations = json.load(f)
 
     try:
@@ -165,4 +166,8 @@ def runner():
         config.bound_divisors_resultant
     )
 
-    LOGGER.info(f"The foring produced {n_candidates} candidates")
+    LOGGER.info(f"The forging produced {n_candidates} candidates")
+
+    update_manifest(config, "forging", dict={
+        "n_candidates": n_candidates
+    })

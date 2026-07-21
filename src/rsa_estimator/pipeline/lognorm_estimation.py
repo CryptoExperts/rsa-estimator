@@ -5,10 +5,12 @@ from math import log
 from rsa_estimator.evt.gpd import gpd_wrapper
 from rsa_estimator.parsing.parse_polyselect import (
     parse_log_polyselect,
+    parse_polyselect_time,
     write_csv_polyselect,
     load_csv_polyselect
 )
 from rsa_estimator.cado.commands import polyselect
+from rsa_estimator.pipeline.manifest import update_manifest
 from rsa_estimator.utils import create_random_rsa_modulus
 from .config_pipeline import load_config_for_runners
 
@@ -69,7 +71,9 @@ def reduced_polyselect(config):
     LOGGER.info(
         f"CSV of the data of the reduced Polyselect stored in: {config.path_polyselect_csv}"
     )
-    return df, increased_incr, original_incr
+
+    timings = parse_polyselect_time(config.path_polyselect_output)
+    return df, increased_incr, original_incr, timings
 
 
 
@@ -77,16 +81,15 @@ def reduced_polyselect(config):
 def runner_reduced_polyselect():
     config = load_config_for_runners()
 
-    _, increased_incr, original_incr = reduced_polyselect(config)
-    with open(config.path_folder_polyselect / "increments.json", "w") as f:
-        json.dump(
-            {
-                "original": original_incr,
-                "increased": increased_incr
-            }, f
-        )
-
-
+    _, increased_incr, original_incr, timings = reduced_polyselect(config)
+    update_manifest(config, "polyselect", files = [
+        config.path_polyselect_output,
+        config.path_polyselect_csv
+    ], dict=timings)
+    update_manifest(config, "polyselect", dict={
+        "original increment": original_incr,
+        "increased increment": increased_incr
+    })
 
 
 def estimate_lognorm(df, increased_incr, original_incr):
@@ -113,7 +116,9 @@ def runner_estimation():
 
     _, predicted_minimal_lognorm = estimate_lognorm(df, increased_incr, original_incr)
 
-    with open(config.path_folder_polyselect / "estimate.json", "w") as f:
+    with open(config.path_estimation_lognorm, "w") as f:
         json.dump({
             "estimation_lognorm": predicted_minimal_lognorm
         }, f)
+
+    update_manifest(config,"estimation", files=[config.path_estimation_lognorm])

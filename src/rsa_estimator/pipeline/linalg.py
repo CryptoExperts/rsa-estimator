@@ -6,29 +6,30 @@ import struct
 from rsa_estimator.cado.commands import krylov, mf_scan2, random_matrix
 from rsa_estimator.parsing.parse_krylov import parse_log_krylov
 from .config_pipeline import load_config_for_runners
-
+from .manifest import update_manifest
 
 LOGGER = logging.getLogger("__name__")
 
 
 def read_matrix_properties(config):
-    path_info_rows = config.path_folder_filtering / "matrix.rw.bin"
-    size_rows = path_info_rows.stat().st_size
+    size_rows = config.path_matrix_bin_rw.stat().st_size
     num_rows = size_rows // 4  # the weight of each column is stored on a 32-bit integer
 
-    path_info_columns = config.path_folder_filtering / "matrix.cw.bin"
-    size_cols = path_info_columns.stat().st_size
+    size_cols = config.path_matrix_bin_cw.stat().st_size
     num_cols = size_cols // 4  # the weight of each column is stored on a 32-bit integer
 
     shape = (num_rows, num_cols)
 
     # average the number of ones each row
-    with open(path_info_rows, "rb") as f:
+    with open(config.path_matrix_bin_rw, "rb") as f:
         density = 0
         while chunk := f.read(4):
             density += struct.unpack("<I", chunk)[0]
 
     density /= num_rows
+    update_manifest(
+        config, "linalg",  dict={"shape":shape, "density":density}
+    )
     return shape, density
 
 
@@ -43,12 +44,13 @@ def compute_block_properties(config, shape, density):
 
     shape_blocks = (shape[0] // num_blocks_rows, shape[1] // num_blocks_cols)
     density_block = density / num_blocks_cols
-
+    update_manifest(
+        config, "linalg", dict={"shape_block":shape_blocks, "density_block":density_block}
+    )
     return shape_blocks, density_block
 
 
 def generate_random_block(config, shape_block, density_block):
-    density_block = 1
     args = config.cado_configs.config_linalg.compile_random_matrix_command(
         density_block, config.path_random_matrix
     )
@@ -58,6 +60,13 @@ def generate_random_block(config, shape_block, density_block):
         config.path_random_matrix
     )
     mf_scan2(args_mfscan)
+    update_manifest(
+        config, "linalg", files=[
+            config.path_random_matrix,
+            config.path_random_matrix_rw,
+            config.path_random_matrix_cw
+        ]
+    )
 
 
 def run_one_iteration_of_krylov_on_one_block(config):
@@ -70,8 +79,7 @@ def run_one_iteration_of_krylov_on_one_block(config):
     except ValueError:
         LOGGER.critical(f"Cannot parse the log file at {config.path_log_krylov}")
     LOGGER.info(f"One iteration of Krylov took {data['total_time']} seconds")
-    with open(config.path_result_krylov, "w") as f:
-        json.dump(data, f)
+    update_manifest(config, "linalg", files=[config.path_log_krylov], dict=data)
 
 
 
