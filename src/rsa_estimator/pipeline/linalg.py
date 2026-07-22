@@ -8,7 +8,7 @@ from rsa_estimator.parsing.parse_krylov import parse_log_krylov
 from .config_pipeline import load_config_for_runners
 from .manifest import update_manifest
 
-LOGGER = logging.getLogger("__name__")
+LOGGER = logging.getLogger(__name__)
 
 
 def read_matrix_properties(config):

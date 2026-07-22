@@ -55,7 +55,7 @@ def setup_pipeline(num_digits, path_workdir_root_override=None):
     if path_workdir_root_override is None:
         # Set the wordir for this run. Append the num digits
         try:
-            path_workdir_root = os.environ["PATH_WORKDIR_PIPELINE"]
+            path_workdir_root = os.environ["PATH_WORKDIR"]
         except KeyError:
             raise EnvironmentError("Environment Variable PATH_WORKDIR is not set")
     else:

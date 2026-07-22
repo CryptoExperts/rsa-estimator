@@ -1,3 +1,5 @@
+from subprocess import CalledProcessError, CompletedProcess
+
 from .runner import run_cado
 
 
@@ -24,14 +26,31 @@ def freerel(args):
 
 
 def fake_rels(outfile, args_fake_rels):
-    run_cado("sieve/fake_rels", *args_fake_rels, stdout=outfile, stderr="fake_rels.err")
+    run_cado("sieve/fake_rels", *args_fake_rels, stdout=outfile)
+
+
+class PurgeError(Exception):
+    """Raised when the purge binary returns the code 2 (so there is likely a zero or negative excess) """
+    def __init__(self, subprocess_error):
+        self.subprocess_error = subprocess_error
+        super().__init__(f"Error during purge: {subprocess_error}")
+
 
 
 def purge(path_log_file, args):
-    completed_process = run_cado("filter/purge", *args, capture_output=True)
-    with open(path_log_file, "w") as f:
-        f.write(completed_process.stdout)
-        f.write(completed_process.stderr)
+    try:
+        completed_process = run_cado("filter/purge", *args, capture_output=True)
+        with open(path_log_file, "w") as f:
+            f.write(completed_process.stdout)
+            f.write(completed_process.stderr)
+    except CalledProcessError as e:
+        assert e.returncode == 2, f"Unhandled execption occured when running purge: {e}"
+        with open(path_log_file, "w") as f:
+            f.write(e.stdout)
+            f.write(e.stderr)
+        raise PurgeError(e)
+
+
 
 
 def merge(args):

@@ -1,0 +1,4 @@
+{
+    // erase the prvious results when running the pipeline
+    "allow_erasing_previous_data": true,
+}

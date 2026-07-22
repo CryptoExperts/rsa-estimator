@@ -10,7 +10,7 @@ LOGGER_LAS = logging.getLogger("rsa_estimator.pipeline.las")
 
 def parse_log_las(file):
     stats_relations = parse_relations_las(file)
-    timings = parse_relations_las(file)
+    timings = parse_time_las(file)
     return stats_relations, timings
 
 

@@ -9,3 +9,4 @@ matrices_linalg/
 .env
 rsa_estimator/src/rsa_estimator/workdir/**
 src/rsa_estimator/workdir
+workdir/

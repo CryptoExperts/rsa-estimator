@@ -32,6 +32,12 @@ las_cado_poly = "rsa_estimator.pipeline.las:runner_las_cado_poly"
 filtering = "rsa_estimator.pipeline.filtering:runner"
 linalg = "rsa_estimator.pipeline.linalg:runner"
 
+# Baseline scripts (to run the full cado steps)
+setup_baseline = "baseline.setup:runner_setup_baseline"
+las_baseline = "baseline.steps:runner_las"
+filtering_baseline = "baseline.steps:runner_baseline"
+linalg_baseline = "baseline.steps:runner_linalg"
+
 # Cleaning utilities
 clean-all = "rsa_estimator.pipeline.config_pipeline:runner_clean_all"
 clean-step = "rsa_estimator.pipeline.config_pipeline:runner_clean_step"

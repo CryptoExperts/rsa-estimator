@@ -8,7 +8,7 @@ from numpy import mean
 LOGGER = logging.getLogger(__name__)
 
 def run_las(
-    configs_holder, path_polynomial, path_factor_base, path_output_las, t, n_samples
+    configs_holder, path_polynomial, path_factor_base, path_output_las, mode="estimator", t=None, n_samples=None
 ):
     LOGGER.info(f"Running Las for polynomial {path_polynomial}. Storing results in {path_output_las}")
 
@@ -20,6 +20,7 @@ def run_las(
             path_polynomial,
             path_factor_base,
             path_output_las,
+            mode=mode,
             t=t,
             n_sample=n_samples,
         ),
@@ -35,7 +36,8 @@ def parse_and_export_results_las(path_relations):
     return {
             "n_special_q" : n_special_q,
             "avg_relations": avg_relations,
-            "timings": timings
+            "timings": timings,
+            "relations_details": relations
         }
 
 

@@ -8,7 +8,7 @@ import os
 
 from rsa_estimator.logging import configure_logging
 
-LOGGER = logging.getLogger("__name__")
+LOGGER = logging.getLogger(__name__)
 
 
 class ConfigPipeline:
@@ -48,26 +48,28 @@ class ConfigPipeline:
                 )
         self.workdir = path_workdir
 
-        self.path_folder_polyselect = path_workdir / "polyselect"
+        self.path_folder_polyselect = path_workdir / "01_polyselect"
         self.path_folder_polyselect.mkdir(parents=False, exist_ok=True)
         self.path_polyselect_output = self.path_folder_polyselect / "polyselect.log"
         self.path_polyselect_csv = self.path_folder_polyselect / "polyselect.log.csv"
         self.path_manifest_polyselect = self.path_folder_polyselect / "polyselect.manifest"
 
-        self.path_folder_estimations = path_workdir / "estimations"
+        self.path_folder_estimations = path_workdir / "02_estimations"
         self.path_folder_estimations.mkdir(parents=False, exist_ok=True)
         self.path_estimation_lognorm = self.path_folder_estimations / "estimate_lognorm.json"
         self.path_estimation_alpha = self.path_folder_estimations / "estimate_alpha.json"
-        self.path_manifest_estimation = self.path_folder_polyselect / "estimations.manifest"
+        self.path_manifest_estimation = self.path_folder_estimations / "estimations.manifest"
 
-        self.path_forged_poly = path_workdir / "forged.poly"
-        self.path_manifest_forging = path_workdir / "forging.manifest"
-        self.path_score_poly_cado = path_workdir / "cado_polynomial.score"
-
-        self.path_folder_candidates = path_workdir / "candidates"
+        self.path_folder_forging = path_workdir / "03_forging"
+        self.path_folder_forging.mkdir(parents=False, exist_ok=True)
+        self.path_forged_poly = self.path_folder_forging / "forged.poly"
+        self.path_manifest_forging = self.path_folder_forging / "forging.manifest"
+        self.path_folder_candidates = self.path_folder_forging / "candidates"
         self.path_folder_candidates.mkdir(parents=False, exist_ok=True)
 
-        self.path_folder_las = path_workdir / "las"
+        self.path_score_poly_cado = path_workdir / "cado_polynomial.score"
+
+        self.path_folder_las = path_workdir / "04_las"
         self.path_folder_las.mkdir(parents=False, exist_ok=True)
         self.path_factor_base = self.path_folder_las / "factor_base.fb1.gz"
         self.path_forged_relations = self.path_folder_las / "forged_relations.las"
@@ -75,7 +77,7 @@ class ConfigPipeline:
         self.path_real_relations = self.path_folder_las / "real_relations.las"
         self.path_manifest_las = self.path_folder_las / "las.manifest"
 
-        self.path_folder_filtering = path_workdir / "filtering"
+        self.path_folder_filtering = path_workdir / "05_filtering"
         self.path_folder_filtering.mkdir(parents=False, exist_ok=True)
         self.path_fake_relations = self.path_folder_filtering / "fake_relations"
         self.path_renumber_file = self.path_folder_filtering / "renumber"
@@ -88,13 +90,13 @@ class ConfigPipeline:
         self.path_index_file = self.path_folder_filtering / "matrix_index.gz"
         self.path_manifest_filtering = self.path_folder_filtering / "filtering.manifest"
 
-        self.path_folder_linalg = path_workdir / "linalg"
+        self.path_folder_linalg = path_workdir / "06_linalg"
         self.path_folder_linalg.mkdir(parents=False, exist_ok=True)
         self.path_random_matrix = self.path_folder_linalg / "random_matrix.bin"
         self.path_random_matrix_rw = self.path_folder_linalg / "random_matrix.rw.bin"
         self.path_random_matrix_cw = self.path_folder_linalg / "random_matrix.cw.bin"
         self.path_log_krylov = self.path_folder_linalg / "krylov.log"
-        self.path_manifest_filtering = self.path_folder_linalg / "linalg.manifest"
+        self.path_manifest_linalg = self.path_folder_linalg / "linalg.manifest"
 
 
 
@@ -134,15 +136,15 @@ class ConfigPipeline:
             _remove_content_folder(self.path_folder_las)
         elif step == "forging":
             _remove_content_folder(self.path_folder_candidates)
-            self.path_forged_poly.unlink()
+            self.path_forged_poly.unlink(missing_ok=True)
         elif step == "polyselect":
             _remove_content_folder(self.path_folder_polyselect)
 
     def clean_all(self):
         for step in ["linalg", "filtering", "las", "forging", "polyselect"]:
             self.clean(step)
-            self.path_score_poly_cado.unlink(missing_ok=True)
-            (self.workdir / "config.pickle").unlink(missing_ok=True)
+        self.path_score_poly_cado.unlink(missing_ok=True)
+        (self.workdir / "config.pickle").unlink(missing_ok=True)
 
 
 def _remove_content_folder(path_folder):
@@ -164,7 +166,7 @@ def load_config_for_runners():
     configure_logging(console=True, append=False, socket=True)
     num_digits = int(sys.argv[1])
     try:
-        path_workdir_root = os.environ["PATH_WORKDIR_PIPELINE"]
+        path_workdir_root = os.environ["PATH_WORKDIR"]
     except KeyError:
         raise EnvironmentError("Environment Variable PATH_WORKDIR is not set")
 

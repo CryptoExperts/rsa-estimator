@@ -15,7 +15,7 @@ from rsa_estimator.utils import create_random_rsa_modulus
 from .config_pipeline import load_config_for_runners
 
 
-LOGGER = logging.getLogger("__name__")
+LOGGER = logging.getLogger(__name__)
 
 
 def compute_realistic_incr(config_polyselect, n_polyselect_tries):

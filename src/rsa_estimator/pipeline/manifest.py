@@ -1,5 +1,8 @@
 import json
 import pathlib
+import logging
+
+LOGGER = logging.getLogger(__name__)
 
 class Manifest:
     def __init__(self, label, path, dict={}):
@@ -36,9 +39,12 @@ class Manifest:
 def update_manifest(config, label, files=[], dict={}):
     attr = f"path_manifest_{label}"
     assert hasattr(config, attr)
+    LOGGER.debug(f"Path of the manifest: {getattr(config, attr)}")
     if getattr(config, attr).exists():
+        LOGGER.debug(f"Updating the manifest for {label} step")
         manifest = Manifest.load(label, getattr(config, attr))
     else:
+        LOGGER.debug(f"Creating the manifest for {label} step")
         manifest = Manifest(label, getattr(config, attr))
     manifest.add_created_files(files)
     manifest.add(dict)

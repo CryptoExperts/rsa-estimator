@@ -1,12 +1,15 @@
 import logging
 import pathlib
+import sys
+
+from rsa_estimator.parsing.parse_purge import parse_excess_purge
 
 from .manifest import update_manifest
 from .config_pipeline import load_config_for_runners
 
-from rsa_estimator.cado.commands import fake_rels, freerel, merge, purge, replay
+from rsa_estimator.cado.commands import fake_rels, freerel, merge, purge, PurgeError, replay
 
-LOGGER = logging.getLogger("__name__")
+LOGGER = logging.getLogger(__name__)
 
 
 def build_fake_rels(config):
@@ -60,15 +63,19 @@ def run_purge(
         config.n_threads,
     )
 
-    purge(config.path_log_purge, args_purge)
+    try:
+        purge(config.path_log_purge, args_purge)
+    except PurgeError as e:
+        LOGGER.warning("Purge returned the 2 error code: there is probably something wrong with the excess")
 
-    with open(config.path_log_purge) as f:
-        if any("number of rows < number of columns + keep" in line for line in f):
-            LOGGER.critical("Negative excess: no way to build a matrix")
-
+    sizes = parse_excess_purge(config.path_log_purge)
     update_manifest(config, "filtering", [
         config.path_purged_file, config.path_log_purge
-    ])
+    ], dict=sizes)
+    if sizes["excess"] < 0:
+        LOGGER.critical("Negative excess: no way to build a matrix")
+        sys.exit(1)
+
 
 
 def run_merge(config):

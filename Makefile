@@ -18,6 +18,8 @@ PIPELINE_TARGETS := \
 	filtering \
 	linalg \
 	pipeline \
+	setup_baseline \
+	baseline_las \
 	clean_all \
 	clean_polyselect \
 	clean_forging \
@@ -31,21 +33,33 @@ endif
 endif
 
  # read from the .env file
-DATA_DIR := $(PATH_WORKDIR_PIPELINE)/$(NUM_DIGITS)
-DATA_DIR_POLYSELECT := $(DATA_DIR)/polyselect
-DATA_DIR_ESTIMATIONS := $(DATA_DIR)/estimations
-DATA_DIR_LAS := $(DATA_DIR)/las
+DATA_DIR := $(PATH_WORKDIR)/$(NUM_DIGITS)
+DATA_DIR_POLYSELECT := $(DATA_DIR)/01_polyselect
+DATA_DIR_ESTIMATIONS := $(DATA_DIR)/02_estimations
+DATA_DIR_FORGING := $(DATA_DIR)/03_forging
+DATA_DIR_LAS := $(DATA_DIR)/04_las
+DATA_DIR_FILTERING := $(DATA_DIR)/05_filtering
+DATA_DIR_LINALG := $(DATA_DIR)/06_linalg
+
+DATA_BASELINE_DIR := $(PATH_WORKDIR)/$(NUM_DIGITS)_baseline
 
 # Replace these stamp files with actual output files when possible.
 SETUP_PIPELINE_STAMP       := $(DATA_DIR)/config.pickle
 REDUCED_POLYSELECT_STAMP   := $(DATA_DIR_POLYSELECT)/polyselect.manifest
 ESTIMATION_LOGNORM_STAMP   := $(DATA_DIR_ESTIMATIONS)/estimate_lognorm.json
 ESTIMATION_ALPHA_STAMP     := $(DATA_DIR_ESTIMATIONS)/estimate_alpha.json
-FORGING_STAMP              := $(DATA_DIR)/forging.manifest
+FORGING_STAMP              := $(DATA_DIR_FORGING)/forging.manifest
 LAS_FORGED_POLY_STAMP      := $(DATA_DIR_LAS)/forged_relations.las
 LAS_CADO_POLY_STAMP        := $(DATA_DIR_LAS)/real_relations.las
-FILTERING_STAMP            := $(DATA_DIR)/filtering/filtering.manifest
-LINALG_STAMP               := $(DATA_DIR)/linalg/linalg.manifest
+FILTERING_STAMP            := $(DATA_DIR_FILTERING)/filtering.manifest
+LINALG_STAMP               := $(DATA_DIR_LINALG)/linalg.manifest
+
+
+SETUP_BASELINE_STAMP := $(DATA_BASELINE_DIR)/config.pickle
+BASELINE_LAS_STAMP := $(DATA_BASELINE_DIR)/las/cado_relations.las
+BASELINE_FILTERING_STAMP := $(DATA_BASELINE_DIR)/filtering/filtering.manifest
+BASELINE_LINALG_STAMP               := $(DATA_BASELINE_DIR)/linalg/linalg.manifest
+
 
 .PHONY: \
 	setup \
@@ -116,6 +130,14 @@ filtering: $(FILTERING_STAMP)
 
 linalg: $(LINALG_STAMP)
 
+setup_baseline: $(SETUP_BASELINE_STAMP)
+
+baseline_las: $(BASELINE_LAS_STAMP)
+
+baseline_filtering: $(BASELINE_FILTERING_STAMP)
+
+baseline_linalg: $(BASELINE_LINALG_STAMP)
+
 
 # ----------------------------------------------------------------------
 # Actual pipeline dependencies
@@ -167,6 +189,30 @@ $(FILTERING_STAMP): \
 $(LINALG_STAMP): \
 		$(FILTERING_STAMP)
 	$(UV_RUN) linalg $(NUM_DIGITS)
+
+
+
+# ---------------------------
+# Commands for Baseline measurements
+# --------------------------
+
+$(SETUP_BASELINE_STAMP):\
+	$(PATH_CONFIG_BASELINE)
+	mkdir -p $(@D)
+	$(UV_RUN) setup_baseline $(NUM_DIGITS)
+
+
+$(BASELINE_LAS_STAMP): \
+	$(SETUP_BASELINE_STAMP)
+	$(UV_RUN) las_baseline $(NUM_DIGITS)
+
+$(BASELINE_FILTERING_STAMP): \
+	$(BASELINE_LAS_STAMP)
+	$(UV_RUN) filtering_baseline $(NUM_DIGITS)
+
+$(BASELINE_LINALG_STAMP): \
+	$(BASELINE_FILTERING_STAMP)
+	$(UV_RUN) linalg_baseline $(NUM_DIGITS)
 
 
 # ----------------------------------------------------------------------

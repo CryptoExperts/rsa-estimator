@@ -17,9 +17,9 @@ def get_average_coeffs(df, degree):
     return f_coeffs_avg, g_coeffs_avg
 
 def estimate_skewness(df, degree):
-    ad_mean = df[f"opt_c{degree}"].mean()
-    ad_minus_one_mean = df[f"opt_c{degree-1}"].mean()
-    ad_minus_two_mean = df[f"opt_c{degree-2}"].mean()
+    ad_mean = df[f"opt_c{degree}"].apply(abs).mean()
+    ad_minus_one_mean = df[f"opt_c{degree-1}"].apply(abs).mean()
+    ad_minus_two_mean = df[f"opt_c{degree-2}"].apply(abs).mean()
     return max(sqrt(ad_minus_two_mean / ad_mean), (ad_minus_one_mean / ad_mean))
 
 def compute_projective_alpha(df, degree):
@@ -28,14 +28,23 @@ def compute_projective_alpha(df, degree):
 def compute_l_inf(df, degree):
     coeff_cols = [f"opt_c{i}" for i in range(degree + 1)]
 
-    loginf = df.apply(
+    # Filter the degenerate cases
+    bad_rows = df[
+        (df["opt_skew"] <= 0)
+        | df[coeff_cols].eq(0).any(axis=1)
+    ]
+
+    LOGGER.warning(f"Removed {len(bad_rows)} from the dataset that would break the loginf computation")
+    df = df.drop(index=bad_rows.index)
+
+    df["opt_loginf"] = df.apply(
         lambda row: max(
             log(abs(row[c]) * row["opt_skew"] ** (i - degree / 2))
             for i, c in enumerate(coeff_cols)
         ),
         axis=1,
     )
-    return loginf
+    return df
 
 
 def predict_l_inf(df, expected_lognorm, degree):
@@ -101,7 +110,7 @@ def expected_rotation_gain(
 ):
     d = len(f_coeffs) - 1
     assert degree_lambda == 1, "Only the case for deg(lambda) == 1 is implemented"
-    df['opt_loginf'] = compute_l_inf(df, d)
+    df = compute_l_inf(df, d)
     l_inf = predict_l_inf(df, expected_lognorm, d)
     return expected_rotation_gain_from_loginf(
         l_inf, f_coeffs, g_coeffs, skew, degree_lambda, norm_margin

@@ -78,37 +78,61 @@ class ConfigLas(Config):
         poly_file,
         fb_file,
         out_file,
-        n_sample=180,
-        t=180,
-        seed="123",
-        memory_margin=75,  # n_samples = 180 car comme ça ça tient tout en parralèle en une fois sur kraken
+        mode="estimator",
+        n_sample=None,
+        t=None,
+        memory_margin=75,
     ):
-        # memory_margin dimensioned for Kraken
-        args_dict = {
-            "poly": str(poly_file),
-            "fb1": fb_file,
-            "lim0": self.lim0,
-            "lim1": self.lim1,
-            "lpb0": self.lpb0,
-            "lpb1": self.lpb1,
-            "mfb0": self.mfb0,
-            "mfb1": self.mfb1,
-            "dup": True,
-            "-dup-qmin": f"0,{self.qmin}",  # same than "q0",
-            "I": self.I,
-            "random-sample": n_sample,
-            "seed": seed,
-            "t": "auto",
-            "q0": self.qmin,
-            "q1": int(self.qmin) * 2,  # We take twice q0
-            "out": out_file,
-            "memory_margin": memory_margin,
-            "adjust-strategy": 2,  # choice made in the records doc
-            "sqside": 1,  # "algebraic side"
-            "v": True,
-        }
-        for optional in ["lambda0", "lambda1"]:
-            args_dict[optional] = getattr(self, optional)
+        if mode == "estimator":
+            args_dict = {
+                "poly": str(poly_file),
+                "fb1": fb_file,
+                "lim0": self.lim0,
+                "lim1": self.lim1,
+                "lpb0": self.lpb0,
+                "lpb1": self.lpb1,
+                "mfb0": self.mfb0,
+                "mfb1": self.mfb1,
+                "dup": True,
+                "-dup-qmin": f"0,{self.qmin}",  # same than "q0",
+                "I": self.I,
+                "random-sample": n_sample,
+                "seed": "123",
+                "t": "auto",
+                "q0": self.qmin,
+                "q1": int(self.qmin) * 2,  # We take twice q0
+                "out": out_file,
+                "memory_margin": memory_margin,
+                "adjust-strategy": 2,  # choice made in the records doc
+                "sqside": 1,  # "algebraic side"
+                "v": True,
+            }
+            for optional in ["lambda0", "lambda1"]:
+                args_dict[optional] = getattr(self, optional)
+        elif mode == "baseline":
+            args_dict = {
+                "poly": str(poly_file),
+                "fb1": fb_file,
+                "lim0": self.lim0,
+                "lim1": self.lim1,
+                "lpb0": self.lpb0,
+                "lpb1": self.lpb1,
+                "mfb0": self.mfb0,
+                "mfb1": self.mfb1,
+                "I": self.I,
+                "t": "auto",
+                "q0": self.qmin,
+                "q1": int(self.qmin) * 2,  # We take twice q0
+                "out": out_file,
+                "memory_margin": memory_margin,
+                "adjust-strategy": 2,  # choice made in the records doc
+                "sqside": 1,  # "algebraic side"
+                "v": True,
+            }
+            for optional in ["lambda0", "lambda1"]:
+                args_dict[optional] = getattr(self, optional)
+        else:
+            raise ValueError(f"Mode {mode} is invalid. Should be either `estimator` or `baseline`")
 
         return compile_command_from_dict(args_dict)
 
