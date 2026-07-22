@@ -44,10 +44,10 @@ def purge(path_log_file, args):
             f.write(completed_process.stdout)
             f.write(completed_process.stderr)
     except CalledProcessError as e:
-        assert e.returncode == 2, f"Unhandled execption occured when running purge: {e}"
         with open(path_log_file, "w") as f:
             f.write(e.stdout)
             f.write(e.stderr)
+        assert e.returncode == 2, f"Unhandled execption occured when running purge: {e}"
         raise PurgeError(e)
 
 

@@ -108,7 +108,8 @@ class ConfigLas(Config):
                 "v": True,
             }
             for optional in ["lambda0", "lambda1"]:
-                args_dict[optional] = getattr(self, optional)
+                if hasattr(self, optional):
+                    args_dict[optional] = getattr(self, optional)
         elif mode == "baseline":
             args_dict = {
                 "poly": str(poly_file),
@@ -130,7 +131,8 @@ class ConfigLas(Config):
                 "v": True,
             }
             for optional in ["lambda0", "lambda1"]:
-                args_dict[optional] = getattr(self, optional)
+                if hasattr(self, optional):
+                    args_dict[optional] = getattr(self, optional)
         else:
             raise ValueError(f"Mode {mode} is invalid. Should be either `estimator` or `baseline`")
 

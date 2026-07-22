@@ -1,4 +1,10 @@
 {
     // erase the prvious results when running the pipeline
     "allow_erasing_previous_data": true,
+
+    // I'm not sure it is a good idea to keeep  a shrink factor here
+    "shrink_factor": 1,
+
+    // This one is used at least for purge.
+    "n_threads": 1,
 }

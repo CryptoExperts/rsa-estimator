@@ -32,8 +32,8 @@ def parse_and_export_results_las(path_relations):
     relations, timings = parse_log_las(path_relations)
     avg_relations = mean(relations["relations"])
     n_special_q = len(relations["special_q"])
-
     return {
+            "total_relations": sum(relations["relations"]),
             "n_special_q" : n_special_q,
             "avg_relations": avg_relations,
             "timings": timings,

@@ -191,7 +191,7 @@ def runner_las(bounds, with_cado_poly=True, with_forged_poly=True, with_candidat
 def load_stats_las_config(config, with_cado_poly=True, with_forged_poly=True, with_candidates=True, max_candidates=None):
     if with_cado_poly:
         data_cado = (
-            pd.DataFrame.from_dict(parse_log_las(config.path_real_relations))
+            pd.DataFrame.from_dict(parse_log_las(config.path_real_relations)[0])
             .sort_values("special_q")
             .reset_index(drop=True)
         )
@@ -200,7 +200,7 @@ def load_stats_las_config(config, with_cado_poly=True, with_forged_poly=True, wi
 
     if with_forged_poly:
         data_forged = (
-            pd.DataFrame.from_dict(parse_log_las(config.path_forged_relations))
+            pd.DataFrame.from_dict(parse_log_las(config.path_forged_relations)[0])
             .sort_values("special_q")
             .reset_index(drop=True)
         )
@@ -209,7 +209,7 @@ def load_stats_las_config(config, with_cado_poly=True, with_forged_poly=True, wi
     if with_candidates:
         assert max_candidates is not None, "The argument max_candidate should be set."
         data_candidates = [
-            pd.DataFrame.from_dict(parse_log_las(config.path_folder_candidates / f"{i}" / "forged_relations.las"))
+            pd.DataFrame.from_dict(parse_log_las(config.path_folder_candidates / f"{i}" / "forged_relations.las")[0])
             .sort_values("special_q")
             .reset_index(drop=True)
             for i in range(max_candidates)

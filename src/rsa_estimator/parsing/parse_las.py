@@ -33,33 +33,33 @@ def parse_relations_las(log_file):
 def parse_time_las(file):
     TOTAL_CPU_TIME_RE = re.compile(
         r"""
-        ^\#\sTotal\ cpu\ time\
-        (?P<cpu_time>[0-9.]+)s,\
-        useful\ (?P<useful_time>[0-9.]+)s\
+        ^\#\s+Total\s+cpu\s+time\s+
+        (?P<cpu_time>[0-9.]+)s,\s+
+        useful\s+(?P<useful_time>[0-9.]+)s\s+
         \[
-            norm\ (?P<norm_side0>[0-9.]+)
+            norm\s+(?P<norm_side0>[0-9.]+)
             \+
-            (?P<norm_side1>[0-9.]+),\
-            sieving\ (?P<sieving_total>[0-9.]+)\
+            (?P<norm_side1>[0-9.]+),\s+
+            sieving\s+(?P<sieving_total>[0-9.]+)\s+
             \(
                 (?P<sieving_side0>[0-9.]+)
                 \+
                 (?P<sieving_side1>[0-9.]+)
-                \ \+\
+                \s+\+\s+
                 (?P<sieving_other>[0-9.]+)
-            \),\
-            factor\ (?P<factor_total>[0-9.]+)\
+            \),\s+
+            factor\s+(?P<factor_total>[0-9.]+)\s+
             \(
                 (?P<factor_side0>[0-9.]+)
                 \+
                 (?P<factor_side1>[0-9.]+)
-                \ \+\
+                \s+\+\s+
                 (?P<factor_mixed>[0-9.]+)
-            \),\
-            rest\ (?P<bookkeeping>[0-9.]+)
-        \],\
-        wasted\+waited\ (?P<wasted_waited>[0-9.]+)s,\
-        rest\ (?P<remaining_time>-?[0-9.]+)s
+            \),\s+
+            rest\s+(?P<bookkeeping>[0-9.]+)
+        \],\s+
+        wasted\+waited\s+(?P<wasted_waited>[0-9.]+)s,\s+
+        rest\s+(?P<remaining_time>-?[0-9.]+)s
         $
         """,
         re.VERBOSE,

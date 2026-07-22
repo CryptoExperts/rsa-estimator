@@ -56,7 +56,7 @@ def run_purge(
     # col-max-index = nprimes
     args_purge = config_filter.compile_purge_command(
         config.path_purged_file,
-        config.path_fake_relations,
+        config.path_relations,
         nrels,
         cmi,
         nprimes,
