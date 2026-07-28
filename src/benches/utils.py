@@ -6,13 +6,13 @@ from rsa_estimator.pipeline.pipeline import setup_pipeline
 
 
 
-
-
 def load_config_from_env_and_num_digits(num_digits, path_workdir_root):
     """
     This function is useful for all the benches. It sets all the config and paths based on the environment variables and the cado reference for the size of digits passed in input
     """
-    setup_pipeline(num_digits, path_wordir_root)
+    setup_pipeline(num_digits, path_workdir_root)
+
+
 
 def iter_on_cado_polynomials(bounds):
     # Set the path to the cado installation

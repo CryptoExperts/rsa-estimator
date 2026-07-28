@@ -5,27 +5,32 @@ from rsa_estimator.pipeline.las import run_las, parse_and_export_results_las
 from rsa_estimator.pipeline.filtering import run_purge, run_merge, run_replay
 from rsa_estimator.pipeline.linalg import update_manifest
 import json
+import logging
+
+LOGGER = logging.getLogger(__file__)
 
 
-def runner_score():
+def runner_score(num_digits=None, path_workdir=None):
     """Run the score binary to retrieve the stats about the polynomial"""
-    config = load_config_for_runners()
-    polynomial = import_from_cado_file(config.path_cado_poly)
+    config = load_config_for_runners(num_digits, path_workdir)
+    polynomial = import_from_cado_file(config.path_cado_polynomial)
     polynomial.compute_score()
-    with open("score.manifest", 'w') as f:
+    print(f"Score stored at {config.path_manifest_score}")
+    with open(config.path_manifest_score, 'w') as f:
         json.dump({
             "lognorm": polynomial.stats.lognorm,
             "alpha": polynomial.stats.alpha
         }, f)
 
 
-def runner_las():
-    config = load_config_for_runners()
+def runner_las(num_digits=None, path_workdir=None):
+    config = load_config_for_runners(num_digits, path_workdir)
     run_las(
         config.cado_configs,
         config.path_cado_polynomial,
         config.path_factor_base,
         config.path_relations,
+        t=config.n_threads,
         mode="baseline"
     )
     data = parse_and_export_results_las(config.path_relations)
@@ -42,11 +47,11 @@ def compute_nrels(path_manifest):
     return sum(manifest.dict["relations_details"]["relations"])
 
 
-def runner_filtering():
-    config = load_config_for_runners()
+def runner_filtering(num_digits=None, path_workdir=None):
+    config = load_config_for_runners(num_digits, path_workdir)
 
     nrels = compute_nrels(config.path_manifest_las)
-    run_purge(config, nrels)
+    run_purge(config, nrels, mode="baseline")
 
     run_merge(config)
 
@@ -55,8 +60,8 @@ def runner_filtering():
 
 
 
-def runner_linalg():
-    config = load_config_for_runners()
+def runner_linalg(num_digits=None, path_workdir=None):
+    config = load_config_for_runners(num_digits, path_workdir)
 
 
 

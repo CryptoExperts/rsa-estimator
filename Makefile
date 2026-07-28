@@ -19,7 +19,10 @@ PIPELINE_TARGETS := \
 	linalg \
 	pipeline \
 	setup_baseline \
+	baseline_score\
 	baseline_las \
+	baseline_filtering\
+	baseline_linalg\
 	clean_all \
 	clean_polyselect \
 	clean_forging \
@@ -56,6 +59,7 @@ LINALG_STAMP               := $(DATA_DIR_LINALG)/linalg.manifest
 
 
 SETUP_BASELINE_STAMP := $(DATA_BASELINE_DIR)/config.pickle
+BASELINE_SCORE_STAMP := $(DATA_BASELINE_DIR)/score.manifest
 BASELINE_LAS_STAMP := $(DATA_BASELINE_DIR)/las/cado_relations.las
 BASELINE_FILTERING_STAMP := $(DATA_BASELINE_DIR)/filtering/filtering.manifest
 BASELINE_LINALG_STAMP               := $(DATA_BASELINE_DIR)/linalg/linalg.manifest
@@ -132,6 +136,8 @@ linalg: $(LINALG_STAMP)
 
 setup_baseline: $(SETUP_BASELINE_STAMP)
 
+baseline_score: $(BASELINE_SCORE_STAMP)
+
 baseline_las: $(BASELINE_LAS_STAMP)
 
 baseline_filtering: $(BASELINE_FILTERING_STAMP)
@@ -201,9 +207,13 @@ $(SETUP_BASELINE_STAMP):\
 	mkdir -p $(@D)
 	$(UV_RUN) setup_baseline $(NUM_DIGITS)
 
+$(BASELINE_SCORE_STAMP):\
+	$(SETUP_BASELINE_STAMP)
+	$(UV_RUN) score_baseline $(NUM_DIGITS)
+
 
 $(BASELINE_LAS_STAMP): \
-	$(SETUP_BASELINE_STAMP)
+	$(BASELINE_SCORE_STAMP)
 	$(UV_RUN) las_baseline $(NUM_DIGITS)
 
 $(BASELINE_FILTERING_STAMP): \

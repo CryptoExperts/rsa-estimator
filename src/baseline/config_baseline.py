@@ -48,6 +48,8 @@ class ConfigBaseline:
                 )
         self.workdir = path_workdir
 
+        self.path_manifest_score = path_workdir / "score.manifest"
+
         self.path_folder_las = path_workdir / "las"
         self.path_folder_las.mkdir(parents=False, exist_ok=True)
         self.path_factor_base = self.path_folder_las / "factor_base.fb1.gz"
@@ -107,13 +109,15 @@ class ConfigBaseline:
 
 
 
-def load_config_for_runners():
+def load_config_for_runners(num_digits=None, path_workdir_root=None):
     configure_logging(console=True, append=False, socket=True)
-    num_digits = int(sys.argv[1])
-    try:
-        path_workdir_root = os.environ["PATH_WORKDIR"]
-    except KeyError:
-        raise EnvironmentError("Environment Variable PATH_WORKDIR is not set")
+    if num_digits is None:
+        num_digits = int(sys.argv[1])
+    if path_workdir_root is None:
+        try:
+            path_workdir_root = os.environ["PATH_WORKDIR"]
+        except KeyError:
+            raise EnvironmentError("Environment Variable PATH_WORKDIR is not set")
 
     path_workdir_root = pathlib.Path(path_workdir_root)
     path_workdir = path_workdir_root / f"{num_digits}_baseline"

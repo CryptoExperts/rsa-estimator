@@ -83,6 +83,8 @@ class ConfigLas(Config):
         t=None,
         memory_margin=75,
     ):
+        if t is None:
+            t = "auto"
         if mode == "estimator":
             args_dict = {
                 "poly": str(poly_file),
@@ -98,7 +100,7 @@ class ConfigLas(Config):
                 "I": self.I,
                 "random-sample": n_sample,
                 "seed": "123",
-                "t": "auto",
+                "t": t,
                 "q0": self.qmin,
                 "q1": int(self.qmin) * 2,  # We take twice q0
                 "out": out_file,
@@ -121,7 +123,7 @@ class ConfigLas(Config):
                 "mfb0": self.mfb0,
                 "mfb1": self.mfb1,
                 "I": self.I,
-                "t": "auto",
+                "t": t,
                 "q0": self.qmin,
                 "q1": int(self.qmin) * 2,  # We take twice q0
                 "out": out_file,
@@ -258,10 +260,10 @@ class ConfigFilter(Config):
     ):
         purge = {
             "out": path_purged_file,
-            "nrels": nrels,
+            # "nrels": nrels,
             "keep": self.keep,
-            "col-min-index": cmi,
-            "col-max-index": nprimes,  # mimic what is happening in `estimate-matsize.sh l 405
+            # "col-min-index": cmi,
+            # "col-max-index": nprimes,  # mimic what is happening in `estimate-matsize.sh l 405
             "t": t,
         }
         return compile_command_from_dict(purge) + [
@@ -283,8 +285,8 @@ class ConfigFilter(Config):
         nprimes=`echo "(2*2^$lpb0/l(2^$lpb0) + 2*2^$lpb1/l(2^$lpb1))/$shrink_factor" | bc -l | cut -d "." -f 1`
         """
         return (
-            2 * 2 ** int(self.lpb0) / log(2 ** int(self.lpb0))
-            + 2 * 2 ** int(self.lpb1) / log(2 ** int(self.lpb1)) / shrink_factor
+            5 * (2 * 2 ** int(self.lpb0) / log(2 ** int(self.lpb0))
+            + 2 * 2 ** int(self.lpb1) / log(2 ** int(self.lpb1))) / shrink_factor
         )
 
     def compile_replay_command(

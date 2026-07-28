@@ -7,4 +7,7 @@
 
     // This one is used at least for purge.
     "n_threads": 1,
+
+    // 32 in estimate_matsize.sh. This one is used in merge
+    "value_skip_merge": 32,
 }

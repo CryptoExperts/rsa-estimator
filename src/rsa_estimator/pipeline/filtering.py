@@ -48,6 +48,7 @@ def build_fake_rels(config):
 def run_purge(
     config,
     nrels,
+    mode="estimator"
 ):
     config_filter = config.cado_configs.config_filter
     nprimes = int(config_filter.compute_nprimes(config.shrink_factor))
@@ -56,7 +57,7 @@ def run_purge(
     # col-max-index = nprimes
     args_purge = config_filter.compile_purge_command(
         config.path_purged_file,
-        config.path_relations,
+        config.path_fake_relations if mode == "estimator" else config.path_relations,
         nrels,
         cmi,
         nprimes,
@@ -113,7 +114,7 @@ def runner():
     # create the fake relations and filter them to create the matrix
     nrels = build_fake_rels(config)
     LOGGER.info(f"{nrels} fake relations have been created")
-    run_purge(config, nrels)
+    run_purge(config, nrels, mode="estimator")
     LOGGER.info("Purge done")
     run_merge(config)
     LOGGER.info("Merge done")

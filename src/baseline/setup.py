@@ -75,5 +75,7 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
     return config
 
 
-def runner_setup_baseline():
-    setup_baseline(int(sys.argv[1]))
+def runner_setup_baseline(num_digits=None, path_workdir_root=None):
+    if num_digits is None:
+        num_digits = int(sys.argv[1])
+    setup_baseline(num_digits, path_workdir_root)

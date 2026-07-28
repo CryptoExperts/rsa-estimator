@@ -92,9 +92,9 @@ def find_and_store_best_candidate(
         polynomial_file = os.path.join(path_folder_candidates, f"{i}", "forged.poly")
         candidate = import_from_cado_file(polynomial_file)
         candidate.compute_score()
-        smallest_factor = smallest_factor_resultant(polynomial_file)
-        candidates[i] = (candidate, smallest_factor)
-    best_candidate_key = max(candidates, key=lambda x: abs(candidates[x][1]))
+        alpha =  candidate.stats.alpha
+        candidates[i] = (candidate, alpha)
+    best_candidate_key = min(candidates, key=lambda x:candidates[x][1])
     best_candidate = candidates[best_candidate_key][0]
     LOGGER.info(
         f"Logged the best candidate in {path_forged_poly}. Its alpha is {best_candidate.stats.alpha} while the target one is {target_alpha}."
@@ -132,8 +132,8 @@ def smallest_factor_resultant(polynomial_file):
         return factors[0]
 
 
-def runner():
-    config = load_config_for_runners()
+def runner_forge(num_digits=None, path_workdir_root=None):
+    config = load_config_for_runners(num_digits, path_workdir_root)
 
     with open(config.path_estimation_alpha, "r") as f:
         estimations = json.load(f)
@@ -145,7 +145,7 @@ def runner():
         sys.exit(1)
 
     degree = config.cado_configs.config_polyselect.degree
-
+    LOGGER.info(f"Starting forging with degree {degree}")
 
     df = load_csv_polyselect(config.path_polyselect_csv)
     skew = estimate_skewness(df, degree)

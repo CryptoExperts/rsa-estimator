@@ -34,6 +34,7 @@ linalg = "rsa_estimator.pipeline.linalg:runner"
 
 # Baseline scripts (to run the full cado steps)
 setup_baseline = "baseline.setup:runner_setup_baseline"
+score_baseline = "baseline.steps:runner_score"
 las_baseline = "baseline.steps:runner_las"
 filtering_baseline = "baseline.steps:runner_filtering"
 linalg_baseline = "baseline.steps:runner_linalg"
@@ -44,6 +45,8 @@ clean-step = "rsa_estimator.pipeline.config_pipeline:runner_clean_step"
 
 # benches for reproducibility
 bench_alpha_estimation = "benches.alpha_estimation.experiment:reproduce"
+
+full_run_small_moduli = "benches.full_runs_small_moduli.experiment:collect_all_data"
 
 # other utilities
 plot_relations = "rsa_estimator.parsing.parse_las:cli"

@@ -9,7 +9,7 @@
     "n_polyselect_tries": 100,
 
     //Set the number of special-q's considered for each ad value in polyselect
-    "polyselect_nq": 20000,
+    "polyselect_nq": 100000,
 
     // Set the projective primes to force in the forged polynomial
     "projective_primes": [2, 3, 5, 7],

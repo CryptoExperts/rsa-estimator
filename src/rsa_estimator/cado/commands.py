@@ -1,4 +1,4 @@
-from subprocess import CalledProcessError, CompletedProcess
+from subprocess import CalledProcessError
 
 from .runner import run_cado
 

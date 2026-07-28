@@ -34,6 +34,9 @@ def compute_realistic_incr(config_polyselect, n_polyselect_tries):
     return incr, incr * round(ratio)
 
 
+def compute_realistic_nq(config, n_candidates):
+    return round(config.min_polynomials_for_fitting / n_candidates * config.cado_configs.config_polyselect.nq)
+
 
 def reduced_polyselect(config):
     # Recompute the incr to run a "reduced" polyselect
@@ -48,29 +51,54 @@ def reduced_polyselect(config):
     config.cado_configs.config_polyselect.__setattr__("n", random_modulus)
     LOGGER.info(f"Random modulusm sampled for reduced polyselect: {random_modulus}")
 
-    # Reduce the number of special-q considereed for each candidate ad
+    # Modify the number of special-q considereed for each candidate ad
     if hasattr(config, "polyselect_nq"):
         if config.polyselect_nq < config.cado_configs.config_polyselect.nq:
             LOGGER.info(f"Reduced the nq of Polyselect from {config.cado_configs.config_polyselect.nq} to {config.polyselect_nq}")
-            setattr(config.cado_configs.config_polyselect, "nq", config.polyselect_nq)
         else:
-            LOGGER.info(f"Did not reduce the nq of Polyselect. Kept {config.cado_configs.config_polyselect.nq} because the specified one in the config file of the estimator is {config.polyselect_nq}")
+            LOGGER.info(f"Increased the nq of Polyselect from {config.cado_configs.config_polyselect.nq} to {config.polyselect_nq}")
+        setattr(config.cado_configs.config_polyselect, "nq", config.polyselect_nq)
 
-    # Run the polyselect, parse it and format to CSV
-    polyselect(
-        config.cado_configs.config_polyselect.compile_cmd(),
-        stdout=config.path_polyselect_output,
-    )
+    n_polynomials = 0
+    counter_tries = 1
+    while n_polynomials < config.min_polynomials_for_fitting:
+        # Run the polyselect, parse it and format to CSV
+        polyselect(
+            config.cado_configs.config_polyselect.compile_cmd(),
+            stdout=config.path_polyselect_output,
+        )
 
-    LOGGER.info(
-        f"Output of the reduced run of Polyselect stored in: {config.path_polyselect_output}"
-    )
+        LOGGER.info(
+            f"Output of the reduced run of Polyselect stored in: {config.path_polyselect_output}"
+        )
 
-    degree, records = parse_log_polyselect(config.path_polyselect_output)
-    df = write_csv_polyselect(config.path_polyselect_csv, degree, records)
-    LOGGER.info(
-        f"CSV of the data of the reduced Polyselect stored in: {config.path_polyselect_csv}"
-    )
+        degree, records = parse_log_polyselect(config.path_polyselect_output)
+        df = write_csv_polyselect(config.path_polyselect_csv, degree, records)
+        LOGGER.info(
+            f"CSV of the data of the reduced Polyselect stored in: {config.path_polyselect_csv}"
+        )
+
+        n_polynomials = len(df)
+        LOGGER.info(
+            f"{len(df)} polynomials have been collected"
+        )
+        if n_polynomials < config.min_polynomials_for_fitting:
+            LOGGER.info(
+                f"{n_polynomials} polynomials have been collected, which is less than the min required {config.min_polynomials_for_fitting}"
+            )
+            new_nq = compute_realistic_nq(config, n_polynomials)
+            if new_nq <= config.cado_configs.config_polyselect.nq: # if the linear trick of `compute_realistic_nq` didn't work, we just increase by 10% until it works
+                new_nq = 1.1 * new_nq
+                LOGGER.info(
+                    f"Increased nq parameter from {config.cado_configs.config_polyselect.nq} to {new_nq} (10% increase)."
+                )
+            else:
+                LOGGER.info(
+                    f"Increased nq parameter from {config.cado_configs.config_polyselect.nq} to {new_nq} by a linear extrapolation."
+                )
+            config.cado_configs.config_polyselect.nq = new_nq
+            counter_tries += 1
+            LOGGER.warning(f"Retrying the reduced polyselect with new nq: {new_nq}. This will be the {counter_tries}-th")
 
     timings = parse_polyselect_time(config.path_polyselect_output)
     return df, increased_incr, original_incr, timings
@@ -78,8 +106,8 @@ def reduced_polyselect(config):
 
 
 
-def runner_reduced_polyselect():
-    config = load_config_for_runners()
+def runner_reduced_polyselect(num_digits=None, path_workdir_root=None):
+    config = load_config_for_runners(num_digits, path_workdir_root)
 
     _, increased_incr, original_incr, timings = reduced_polyselect(config)
     update_manifest(config, "polyselect", files = [
@@ -92,11 +120,11 @@ def runner_reduced_polyselect():
     })
 
 
-def estimate_lognorm(df, increased_incr, original_incr):
+def estimate_lognorm(config, df, increased_incr, original_incr):
     # Predict the best lognorms for the actual size specified in the parameters
     lognorms = df["opt_lognorm"]
     predicted_minimal_lognorm = gpd_wrapper(
-        lognorms, len(lognorms) * round(increased_incr / original_incr)
+        config, lognorms, len(lognorms) * round(increased_incr / original_incr)
     )
     LOGGER.info(f"Prediction lognorm: {predicted_minimal_lognorm}")
     return df, predicted_minimal_lognorm
@@ -104,8 +132,8 @@ def estimate_lognorm(df, increased_incr, original_incr):
 
 
 
-def runner_estimation():
-    config = load_config_for_runners()
+def runner_estimation(num_digits=None, path_workdir_root=None):
+    config = load_config_for_runners(num_digits, path_workdir_root)
     # recompute the incr
     original_incr, increased_incr = compute_realistic_incr(
         config.cado_configs.config_polyselect, config.n_polyselect_tries
@@ -114,7 +142,7 @@ def runner_estimation():
     # load the data
     df = load_csv_polyselect(config.path_polyselect_csv)
 
-    _, predicted_minimal_lognorm = estimate_lognorm(df, increased_incr, original_incr)
+    _, predicted_minimal_lognorm = estimate_lognorm(config, df, increased_incr, original_incr)
 
     with open(config.path_estimation_lognorm, "w") as f:
         json.dump({

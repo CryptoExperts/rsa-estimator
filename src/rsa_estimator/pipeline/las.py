@@ -43,16 +43,17 @@ def parse_and_export_results_las(path_relations):
 
 
 
-def runner_las_forged_poly():
+def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
     # Run las only on the forged poly
-    config = load_config_for_runners()
+    config = load_config_for_runners(num_digits, path_workdir_root)
     run_las(
         config.cado_configs,
         config.path_forged_poly,
         config.path_factor_base,
         config.path_forged_relations,
-        config.n_threads,
-        config.n_special_q,
+        mode="estimator",
+        t=config.n_threads,
+        n_samples=config.n_special_q,
     )
 
     data = parse_and_export_results_las(config.path_forged_relations)
@@ -63,36 +64,6 @@ def runner_las_forged_poly():
 
 
     if config.path_real_relations.exists():
-        plot_relations(
-            config.path_real_relations,
-            config.path_forged_relations,
-            config.path_plot_relations,
-        )
-        update_manifest(config, "las", files=[
-            config.path_plot_relations
-        ])
-
-
-def runner_las_cado_poly():
-    # Run las only on the cado poly
-    config = load_config_for_runners()
-    run_las(
-        config.cado_configs,
-        config.path_cado_polynomial,
-        config.path_factor_base,
-        config.path_real_relations,
-        config.n_threads,
-        config.n_special_q,
-    )
-
-    data = parse_and_export_results_las(config.path_real_relations)
-
-    update_manifest(config, "las", files=[
-        config.path_factor_base,
-        config.path_real_relations,
-    ], dict=data)
-
-    if config.path_forged_relations.exists():
         plot_relations(
             config.path_real_relations,
             config.path_forged_relations,

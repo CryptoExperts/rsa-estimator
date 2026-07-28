@@ -2,6 +2,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
 from scipy.stats import genpareto
+import logging
+
+LOGGER = logging.getLogger(__name__)
 
 
 def best_rolling_mean_and_std(vector):
@@ -20,8 +23,12 @@ def best_rolling_mean_and_std(vector):
             best_start = start
         stop += 1
         start += 1
+    LOGGER.debug(f"Found a plateau in the GPD parameters: from idx {best_start} to idx {best_start + width_window}. The lowest variance obtained is {best_variance}")
     return best_start, best_mean, best_variance
 
+
+class TooFewExceedancesError(Exception):
+    pass
 
 def fit_gpd(serie, tail_frac=0.1):
     """Fit a GPD distribution on the left tail of the serie. The limit of the tail is given by tail_frac"""
@@ -32,12 +39,9 @@ def fit_gpd(serie, tail_frac=0.1):
 
     # Snity checks
     m = int(y.size)
-    if m == 0:
-        raise ValueError(
-            "No points below threshold; choose a higher (less extreme) threshold."
-        )
     if m < 30:
-        raise ValueError(f"Too few exceedances ({m})")
+        LOGGER.info(f"Too few exceedances for frac = {tail_frac}: {m}")
+        raise TooFewExceedancesError(f"Too few exceedances ({m})")
 
     # Fit GPD with loc fixed at 0 (recommended for threshold excess modeling)
     shape, loc, scale = genpareto.fit(y, floc=0.0)
@@ -64,16 +68,24 @@ def plot_distrib_and_hist_gpd(serie, model):
     plt.show()
 
 
-def meta_fit_gpd(serie, fracs=[1 / i for i in range(5, 100)], plotting=False):
+def meta_fit_gpd(serie, fracs=[i / 100 for i in range(20, 0, -1)], plotting=False, path_plotting=None):
     """Fit GPD on the left tail for several tail sizes. Find a plateau in the parameters computed to determine the best tail size, and return the corresponding model"""
     # Fit the GPD for each tail frac
     models = []
     for frac in fracs:
-        model = fit_gpd(serie, frac)
-        models.append(model)
+        try:
+            model = fit_gpd(serie, frac)
+            models.append(model)
+        except TooFewExceedancesError:
+            models.append(None)
+
+    # Filter the models that couldn't have been fitted
+    valid = [(f, m) for f, m in zip(fracs, models) if m is not None]
+    fracs, models = [x[0] for x in valid], [x[1] for x in valid]
 
     # Sanity check, in case the regression fail too often
     if len(models) < 5:
+        LOGGER.critical(f"Not enough GPD model could have been fitted: {len(models)}")
         raise ValueError
 
     # collect the model parameters, and compute a plateeau
@@ -127,16 +139,15 @@ def meta_fit_gpd(serie, fracs=[1 / i for i in range(5, 100)], plotting=False):
         axs[2].set_xscale("log")
 
         plt.tight_layout()
-        plt.show()
 
         # IMPORTANT: twiny needs final x-lims; add after layout/show setup
         for ax in axs:
             add_top_threshold_axis(ax)
-        plt.show()
+        plt.savefig(path_plotting / "parameters_stability.png")
 
         # also plots the distribution along with the histogram for illustrative purpose
         plot_distrib_and_hist_gpd(serie, model)
-        plt.show()
+        plt.savefig(path_plotting / "distribution.png")
     # return the best model
     return {
         "shape": best_shape,
@@ -161,6 +172,7 @@ def predict_minimum_gpd(serie, model, nth, alpha=0.5):
     )
 
 
-def gpd_wrapper(serie, nth, alpha=0.5):
-    model = meta_fit_gpd(serie)
+def gpd_wrapper(config, serie, nth, alpha=0.5):
+    LOGGER.debug(f"Attempting to fit GPD from a sample of {len(serie)} polynomials.")
+    model = meta_fit_gpd(serie, plotting=True, path_plotting=config.path_folder_figures_estimation_lognorm)
     return predict_minimum_gpd(serie, model, nth, alpha=alpha)

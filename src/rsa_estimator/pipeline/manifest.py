@@ -32,14 +32,13 @@ class Manifest:
             self.dict["created_files"] = set(files)
         else:
             for file in files:
-                self.dict["created_files"].add(file)
+                set(self.dict["created_files"]).add(file)
 
 
 
 def update_manifest(config, label, files=[], dict={}):
     attr = f"path_manifest_{label}"
     assert hasattr(config, attr)
-    LOGGER.debug(f"Path of the manifest: {getattr(config, attr)}")
     if getattr(config, attr).exists():
         LOGGER.debug(f"Updating the manifest for {label} step")
         manifest = Manifest.load(label, getattr(config, attr))

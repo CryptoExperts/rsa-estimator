@@ -2,7 +2,6 @@ import argparse
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, TextIO, Tuple
-import json
 
 import pandas as pd
 
@@ -325,7 +324,18 @@ def write_csv_polyselect(
     return df
 
 def load_csv_polyselect(path):
-    return pd.read_csv(path)
+    df = pd.read_csv(path, low_memory=False)
+    for i in range(4 + 1):
+        col = f"opt_c{i}"
+
+        numeric = pd.to_numeric(df[col], errors="coerce")
+        invalid = df[col].notna() & numeric.isna()
+
+        print(col, df[col].dtype)
+
+        if invalid.any():
+            print(df.loc[invalid, [col]])
+    return df
 
 
 def parse_polyselect_time(path):
