@@ -97,18 +97,90 @@ def compute_primes_projective(ad, ad_minus_one, check_coprimality=True):
     return result
 
 
-def level_coeffs_low_degree(new_coeffs, old_coeffs, bar_p):
-    assert len(list(new_coeffs)) == len(list(old_coeffs))
-    l = len(list(old_coeffs))
-    for signs in itertools.product([-1, 1], repeat=l):
-        for roundup in [True, False]:
-            leveled = []
-            for sign, new, old in zip(signs, new_coeffs, old_coeffs):
-                tmp = int(new)
-                k = floor((old - tmp) / bar_p) + int(roundup)
-                tmp += sign * k * bar_p
-                leveled.append(tmp)
-            yield signs, roundup, leveled
+
+
+def level_coeffs_low_degree(
+    low_degree_coeffs,
+    high_degree_coeffs,
+    target_lognorm,
+    skew,
+    bar_p,
+):
+    """Add multiples of bar_p until reaching the target lognorm."""
+
+    def quick_lognorm(coeffs):
+        return PolynomialPair(
+            1,
+            coeffs + high_degree_coeffs,
+            [1, 1],
+            skew,
+        ).compute_lognorm()
+
+    original_coeffs = low_degree_coeffs.copy()
+    lognorm = quick_lognorm(original_coeffs)
+
+    LOGGER.debug(
+        "Original lognorm was %s. Target is %s. Skewness is %s",
+        lognorm,
+        target_lognorm,
+        skew,
+    )
+    assert lognorm < target_lognorm
+
+    n_coeffs = len(original_coeffs)
+
+    def coeffs_after(n_steps):
+        full_rounds, remainder = divmod(n_steps, n_coeffs)
+
+        return [
+            coeff + (full_rounds + (i < remainder)) * bar_p
+            for i, coeff in enumerate(original_coeffs)
+        ]
+
+    def lognorm_after(n_steps):
+        return quick_lognorm(coeffs_after(n_steps))
+
+    # Exponentially search for an upper bound.
+    lower = 0
+    upper = 1
+
+    while lognorm_after(upper) < target_lognorm:
+        lower = upper
+        upper *= 2
+
+    # Find the first number of additions reaching the target.
+    while lower + 1 < upper:
+        middle = (lower + upper) // 2
+
+        if lognorm_after(middle) < target_lognorm:
+            lower = middle
+        else:
+            upper = middle
+
+    low_degree_coeffs[:] = coeffs_after(upper)
+    lognorm = quick_lognorm(low_degree_coeffs)
+
+    LOGGER.debug(
+        "Reached lognorm %s after %s additions. Target was %s",
+        lognorm,
+        upper,
+        target_lognorm,
+    )
+
+    for signs in itertools.product([-1, 1], repeat=len(low_degree_coeffs)):
+        leveled = [
+            sign * coeff
+            for sign, coeff in zip(signs, low_degree_coeffs)
+        ]
+        lognorm = quick_lognorm(leveled)
+
+        LOGGER.debug(
+            "With signs %s, the lognorm is %s. Target is %s",
+            signs,
+            lognorm,
+            target_lognorm,
+        )
+        yield signs, leveled
 
 
 def roots_mod_p(coeffs, p):
@@ -121,7 +193,6 @@ def format_output(
     target_alpha,
     alpha_beyond,
     signs,
-    roundup,
     resultant,
     bound_factorization=100000,
 ):
@@ -144,7 +215,6 @@ def format_output(
 # target_alpha: {target_alpha}
 # alpha_beyond: {alpha_beyond}
 # signs: {signs},
-# roundup: {roundup}\n
 # resultant: {resultant_factorization}"""
 
 
@@ -187,10 +257,9 @@ def generate_linear_polynomial(f_coeffs, original_g_coeffs, bound_p, smallest_di
     coeffs_poly_lifted = crt_lift_polynomial_dict(g_mod_ps)
     LOGGER.info(f"Coefficients of the linear polynomial lifted: {coeffs_poly_lifted}")
     # level the degree-zero coefficient byy multiple of \bar P
-    ROUNDUP = True
     old_degree_0_coeff = original_g_coeffs[0]
     current_degree_0_coeff = int(coeffs_poly_lifted[0])
-    k = floor((old_degree_0_coeff - current_degree_0_coeff) / bar_p) + int(ROUNDUP)
+    k = floor((old_degree_0_coeff - current_degree_0_coeff) / bar_p)
     current_degree_0_coeff += k * bar_p
     # the degree-one coefficient has already the right size
     return [current_degree_0_coeff, coeffs_poly_lifted[1]]
@@ -199,6 +268,7 @@ def generate_linear_polynomial(f_coeffs, original_g_coeffs, bound_p, smallest_di
 def gen_candidate_polynomials_main(
     degree,
     target_alpha,
+    target_lognorm,
     g_coeffs,
     precomputed_coeffs,
     skew,
@@ -246,9 +316,11 @@ def gen_candidate_polynomials_main(
 
         for candidate in candidates:
             LOGGER.debug(f"Trying the candidate : {candidate}")
-            for signs, roundup, coeffs_low_degrees in level_coeffs_low_degree(
-                candidate[: degree + 1 - len(precomputed_coeffs)],
-                original_low_degree_coeffs,
+            for signs, coeffs_low_degrees in level_coeffs_low_degree(
+                candidate[:degree + 1 - len(precomputed_coeffs)],
+                candidate[degree + 1 - len(precomputed_coeffs):],
+                target_lognorm,
+                skew,
                 bar_p,
             ):
                 f_coeffs = [int(c) for c in coeffs_low_degrees] + [
@@ -292,7 +364,6 @@ def gen_candidate_polynomials_main(
                         "target_alpha": target_alpha,
                         "alpha_beyond": alpha_beyond,
                         "signs": signs,
-                        "roundup": roundup,
                         "resultant": resultant,
                     }
                 else:
@@ -306,6 +377,7 @@ def gen_candidate_polynomials_main(
 def forge_polynomial(
     degree,
     target_alpha,
+    target_lognorm,
     g_coeffs,
     precomputed_coeffs,
     skew,
@@ -323,6 +395,7 @@ def forge_polynomial(
         gen_candidate_polynomials_main(
             degree,
             target_alpha,
+            target_lognorm,
             g_coeffs,
             precomputed_coeffs,
             skew,

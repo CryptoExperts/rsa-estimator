@@ -6,6 +6,7 @@ from rsa_estimator.pipeline.forging import smallest_factor_resultant
 from rsa_estimator.pipeline.manifest import Manifest
 from rsa_estimator.polynomial import import_from_cado_file
 from rsa_estimator.pipeline.config_pipeline import ConfigPipeline
+from baseline.config_baseline import ConfigBaseline
 
 
 def load_sizes(path):
@@ -24,7 +25,7 @@ def load_data_polyselect(config):
 def load_all_data_polyselect(sizes, path):
     csvs, manifests = [], []
     for size in sizes:
-        path_digit = path / f"{size}" /
+        path_digit = path / f"{size}"
         config = ConfigPipeline.unserialize(path_digit)
         csv, manifest = load_data_polyselect(config)
         csvs.append(csv)
@@ -47,21 +48,21 @@ def load_estimations(config):
     with open(config.path_estimation_lognorm, "r") as f:
         estimations = json.load(f)
     with open(config.path_estimation_alpha, "r") as f:
-        estimations = estimations.update(json.load(f))
+        estimations.update(json.load(f))
     return estimations
 
 
 def load_all_estimations(sizes, path):
     data = {
-        "lognorms": [],
-        "alpha": []
+        "estimation_lognorm": [],
+        "estimation_alpha": []
     }
     for size in sizes:
-        path_digit = path / f"{size}" /
+        path_digit = path / f"{size}"
         config = ConfigPipeline.unserialize(path_digit)
         estimations_digits = load_estimations(config)
-        data["lognorm"].append(estimations_digits["estimation_lognorm"])
-        data["alpha"].append(estimations_digits["estimation_alpha"])
+        data["estimation_lognorm"].append(estimations_digits["estimation_lognorm"])
+        data["estimation_alpha"].append(estimations_digits["estimation_alpha"])
     return pd.DataFrame(data, index=pd.Index(sizes, name='num_digits'))
 
 
@@ -81,7 +82,7 @@ def load_data_candidates(config):
     for i in range(n_candidates):
         data_polynomials.append([polynomials[i].stats.lognorm, polynomials[i].stats.alpha, polynomials[i].stats.MurphyE, polynomials[i].compute_resultant()])
 
-    df = pd.DataFrame.from_records(data_polynomials, columns=["lognorm", "alpha", "MurphyE", 'resultant'])
+    df = pd.DataFrame.from_records(data_polynomials, columns=["candidate_lognorm", "candidate_alpha", "candidate_MurphyE", 'resultant'])
 
     df["divisor_resultant"] = [smallest_factor_resultant(file) for file in polynomial_files]
 
@@ -89,9 +90,9 @@ def load_data_candidates(config):
     forged_poly.compute_score()
 
     forged = {
-        "lognorm":[forged_poly.stats.lognorm],
-        "alpha" : [forged_poly.stats.alpha],
-        "MurphyE": [forged_poly.stats.MurphyE],   # packing values in lists is useful for later conversion to DataFrames
+        "forged_lognorm":forged_poly.stats.lognorm,
+        "forged_alpha" : forged_poly.stats.alpha,
+        "forged_MurphyE": forged_poly.stats.MurphyE,
     }
     return df, forged
 
@@ -100,7 +101,7 @@ def load_all_data_candidates(sizes, path):
     dfs_sizes = []
     forged_sizes = []
     for size in sizes:
-        path_digit = path / f"{size}" /
+        path_digit = path / f"{size}"
         config = ConfigPipeline.unserialize(path_digit)
         data_size, forged_size = load_data_candidates(config)
         dfs_sizes.append(data_size)
@@ -117,12 +118,12 @@ def load_all_data_candidates(sizes, path):
 
 #######04_las
 def load_data_las(config):
-    return Manifest.load("las", config.path_manifest_load).dict["avg_relations"]
+    return Manifest.load("las", config.path_manifest_las).dict["avg_relations"]
 
-def load_all_data_las(sizes, path):
+def load_all_data_las_forged(sizes, path):
     avgs = []
     for size in sizes:
-        path_digit = path / f"{size}" /
+        path_digit = path / f"{size}"
         config = ConfigPipeline.unserialize(path_digit)
         avgs.append(load_data_las(config))
     return pd.Series(avgs, index=pd.Index(sizes, name='num_digits'))
@@ -130,14 +131,14 @@ def load_all_data_las(sizes, path):
 
 
 ###########BASELINE#########
-def load_data_cado_poly(config):
-    cado_poly = import_from_cado_file(config.path_forged_poly)
+def load_data_cado_poly(config, size):
+    cado_poly = import_from_cado_file(config.path_cado.parent / "parameters" / "polynomials" / f"c{size}.poly" )
     cado_poly.compute_score()
 
     cado = {
-        "lognorm":[cado_poly.stats.lognorm],
-        "alpha" : [cado_poly.stats.alpha],
-        "MurphyE": [cado_poly.stats.MurphyE],   # packing values in lists is useful for later conversion to DataFrames
+        "cado_lognorm":cado_poly.stats.lognorm,
+        "cado_alpha" : cado_poly.stats.alpha,
+        "cado_MurphyE": cado_poly.stats.MurphyE,
     }
 
     return cado
@@ -146,11 +147,21 @@ def load_data_cado_poly(config):
 def load_all_data_cado_polys(sizes, path):
     all_data = []
     for size in sizes:
-        path_digit = path / f"{size}"
-        config = ConfigPipeline.unserialize(path_digit)
-        all_data.append(load_data_cado_poly(config))
+        path_digit = path / f"{size}_baseline"
+        config = ConfigBaseline.unserialize(path_digit)
+        all_data.append(load_data_cado_poly(config,size))
     keys = all_data[0].keys()
     flattened = {
         key : [d[key] for d in all_data] for key in keys
     }
     return pd.DataFrame(flattened, index=pd.Index(sizes, name="num_digits"))
+
+########Load las results for baseline######
+
+def load_all_data_las_baseline(sizes, path):
+    avgs = []
+    for size in sizes:
+        path_digit = path / f"{size}_baseline"
+        config = ConfigBaseline.unserialize(path_digit)
+        avgs.append(load_data_las(config))
+    return pd.Series(avgs, index=pd.Index(sizes, name='num_digits'))

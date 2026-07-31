@@ -331,7 +331,7 @@ def load_csv_polyselect(path):
         numeric = pd.to_numeric(df[col], errors="coerce")
         invalid = df[col].notna() & numeric.isna()
 
-        print(col, df[col].dtype)
+        # print(col, df[col].dtype)
 
         if invalid.any():
             print(df.loc[invalid, [col]])

@@ -59,6 +59,10 @@ Y1: {self.g[1]}\n"""
         self.stats = PolyStats(**parse_score(raw_output))
         self.stats.real_roots_value = self.compute_real_roots()
 
+    def compute_lognorm(self):
+        self.compute_score()
+        return self.stats.lognorm
+
     def compute_resultant(self):
         return linear_resultant_in_Z(
             self.f,

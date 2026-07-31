@@ -18,6 +18,7 @@ LOGGER = logging.getLogger(__name__)
 def forge_one_polynomial(
     degree,
     alpha,
+    lognorm,
     skew,
     f_coeffs,
     g_coeffs,
@@ -57,6 +58,7 @@ def forge_one_polynomial(
         num_candidates = forge_polynomial(
             degree,
             alpha,
+            lognorm,
             g_coeffs,
             f_coeffs[degree - 2 :],
             skew,
@@ -94,7 +96,7 @@ def find_and_store_best_candidate(
         candidate.compute_score()
         alpha =  candidate.stats.alpha
         candidates[i] = (candidate, alpha)
-    best_candidate_key = min(candidates, key=lambda x:candidates[x][1])
+    best_candidate_key = min(candidates, key=lambda x:abs(candidates[x][1] - target_alpha))
     best_candidate = candidates[best_candidate_key][0]
     LOGGER.info(
         f"Logged the best candidate in {path_forged_poly}. Its alpha is {best_candidate.stats.alpha} while the target one is {target_alpha}."
@@ -144,16 +146,27 @@ def runner_forge(num_digits=None, path_workdir_root=None):
         LOGGER.critical("Please run alpha_estimation before running forging")
         sys.exit(1)
 
+    with open(config.path_estimation_lognorm, "r") as f:
+        estimations = json.load(f)
+
+    try:
+        lognorm = estimations["estimation_lognorm"]
+    except KeyError:
+        LOGGER.critical("Please run lognorm_estimation before running forging")
+        sys.exit(1)
+
     degree = config.cado_configs.config_polyselect.degree
     LOGGER.info(f"Starting forging with degree {degree}")
 
     df = load_csv_polyselect(config.path_polyselect_csv)
-    skew = estimate_skewness(df, degree)
+    skew = estimate_skewness(df, degree, lognorm)
+
     f_coeffs, g_coeffs = get_average_coeffs(df, degree)
 
     n_candidates = forge_one_polynomial(
         degree,
         alpha,
+        lognorm,
         skew,
         f_coeffs,
         g_coeffs,
