@@ -8,7 +8,7 @@ from rsa_estimator.pipeline.lognorm_estimation import compute_realistic_incr
 from rsa_estimator.cado.commands import polyselect
 from rsa_estimator.parsing.parse_polyselect import parse_log_polyselect, write_csv_polyselect
 from rsa_estimator.polynomial_generation.crt import compute_primes_projective
-from rsa_estimator.polynomial_generation.tree import projective_alpha
+from rsa_estimator.polynomial_generation.tree import partial_projective_alpha
 from rsa_estimator.pipeline.rotation_gain import compute_l_inf, compute_projective_alpha
 from rsa_estimator.pipeline.rotation_gain import expected_rotation_gain_from_loginf
 from .plots import plot_lognorm_loginf, plot_prediction
@@ -89,7 +89,7 @@ def compute_projective_alpha(row, degree):
     Compute the projective alpha of the sopt polynomial of this row. The check gcd(ad, ad-1) is disabled so this can be run on raw outputs of polyselect. Note that this computation is sligthly off the one of Cado, because we treat multiple projective roots as simple ones.
     """
     primes_projective = compute_primes_projective(row[f"opt_c{degree}"], row[f"opt_c{degree-1}"], check_coprimality=False)
-    return sum([projective_alpha(p) for p in primes_projective])
+    return sum([partial_projective_alpha(p) for p in primes_projective])
 
 
 

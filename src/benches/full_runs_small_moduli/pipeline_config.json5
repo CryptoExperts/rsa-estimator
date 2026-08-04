@@ -12,7 +12,7 @@
     "polyselect_nq": 25000,
 
     // Set the minimal number of polynomials required to fit GPD
-    "min_polynomials_for_fitting": 1000,
+    "min_polynomials_for_fitting": 500,
 
     // Set the projective primes to force in the forged polynomial
     "projective_primes": [2, 3, 5, 7],

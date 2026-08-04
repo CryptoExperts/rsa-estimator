@@ -139,6 +139,7 @@ class ConfigPipeline:
         elif step == "forging":
             _remove_content_folder(self.path_folder_candidates)
             self.path_forged_poly.unlink(missing_ok=True)
+            self.path_manifest_forging.unlink(missing_ok=True)
         elif step == "polyselect":
             _remove_content_folder(self.path_folder_polyselect)
 

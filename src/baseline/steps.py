@@ -19,8 +19,10 @@ def runner_score(num_digits=None, path_workdir=None):
     with open(config.path_manifest_score, 'w') as f:
         json.dump({
             "lognorm": polynomial.stats.lognorm,
-            "alpha": polynomial.stats.alpha
+            "alpha": polynomial.stat.alpha
         }, f)
+
+
 
 
 def runner_las(num_digits=None, path_workdir=None):

@@ -12,7 +12,5 @@ def knapsack_primes(target_bar_p, bound_p):
         p = next_prime(p)
     if p >= bound_p:
         raise ValueError("\\bar p is too high for the p-bound hardcoded in Cado (2000)")
-    # better to remove the last one to level q_{d-3} afterwards
-    last_p = knapsack.pop(-1)
-    bar_p //= last_p
+    # better to remove the three last one to level q_{d-3} afterwards
     return knapsack, bar_p

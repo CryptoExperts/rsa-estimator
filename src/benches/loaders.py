@@ -118,7 +118,10 @@ def load_all_data_candidates(sizes, path):
 
 #######04_las
 def load_data_las(config):
-    return Manifest.load("las", config.path_manifest_las).dict["avg_relations"]
+    try:
+        return Manifest.load("las", config.path_manifest_las).dict["avg_relations"]
+    except FileNotFoundError:
+        return None
 
 def load_all_data_las_forged(sizes, path):
     avgs = []

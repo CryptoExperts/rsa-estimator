@@ -2,9 +2,10 @@ import logging
 from math import log
 from random import sample
 
-from galois import next_prime
+from galois import next_prime, factors
 
 LOGGER = logging.getLogger(__name__)
+# Reducing the log level here because the functions in this file are extremely verbose
 LOGGER.setLevel(logging.INFO)
 
 
@@ -18,13 +19,20 @@ def partial_alpha_affine(p, num_root):
     return partial_alpha
 
 
-def projective_alpha(p):
+def partial_projective_alpha(p):
     # assumes that this is a simple projective root that propagates nicelyu
     return -log(p) * p / (p * p - 1)
 
 
+def projective_alpha(x):
+    """Function sum the contributions of all the divisors of x. Assumes that a_d-1 prime with ad"""
+    return sum([partial_projective_alpha(p) for p in factors(abs(x))[0]])
+
+
+
+
 def partial_alpha(p, num_root, projective_primes):
-    partial_alpha = partial_alpha_affine(p, num_root) + projective_alpha(p) * int(
+    partial_alpha = partial_alpha_affine(p, num_root) + partial_projective_alpha(p) * int(
         p in projective_primes
     )
     return partial_alpha
@@ -80,8 +88,10 @@ def recurse_gen(
 ):
     p = primes_set[index_p]
     if current_alpha + current_bound_min > target_alpha:
+        LOGGER.debug(f"Pruned this path because current_alpha + current_bound_min > target_alpha ({current_alpha} + {current_bound_min} > {target_alpha})")
         raise SignalPruning
     if target_alpha - current_alpha > current_bound_max:
+        LOGGER.debug(f"Pruned this path because target_alpha - current_alpha > current_bound_max ({target_alpha} - {current_alpha} > {current_bound_max})")
         raise SignalPruning
 
     current_alpha += partial_alpha(p, q_p, projective_primes)
@@ -161,11 +171,15 @@ class NoValidPaths(Exception):
 
 def all_paths(target_alpha, primes_set, degree, projective_primes, alpha_tolerance):
     LOGGER.info("Starting the generator of roots paths")
-    best_alpha_possible = compute_full_bounds_alpha(
+    bounds = compute_full_bounds_alpha(
         primes_set, degree, projective_primes
-    )[0]
-    LOGGER.debug(
+    )
+    best_alpha_possible, worst_alpha_possible = bounds
+    LOGGER.warning(
         f"The best alpha possible is {best_alpha_possible} and the target alpha is {target_alpha}"
+    )
+    LOGGER.warning(
+        f"The worse alpha possible is {worst_alpha_possible} and the target alpha is {target_alpha}"
     )
     if best_alpha_possible >= target_alpha:
         msg = f"The best alpha possible is {best_alpha_possible} but the target alpha is {target_alpha}. Halting"

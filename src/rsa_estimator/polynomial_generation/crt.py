@@ -14,9 +14,10 @@ from .tree import (
     all_paths,
     all_primes,
     partial_alpha_affine,
-    projective_alpha,
+    projective_alpha
 )
 from .resultant import linear_resultant_in_Z, linear_resultant_mod_p
+import sys
 
 LOGGER = logging.getLogger(__name__)
 
@@ -108,7 +109,7 @@ def level_coeffs_low_degree(
 ):
     """Add multiples of bar_p until reaching the target lognorm."""
 
-    def quick_lognorm(coeffs):
+    def quick_lognorm(coeffs, skew):
         return PolynomialPair(
             1,
             coeffs + high_degree_coeffs,
@@ -117,15 +118,30 @@ def level_coeffs_low_degree(
         ).compute_lognorm()
 
     original_coeffs = low_degree_coeffs.copy()
-    lognorm = quick_lognorm(original_coeffs)
+    lognorm = quick_lognorm(original_coeffs, skew)
 
     LOGGER.debug(
-        "Original lognorm was %s. Target is %s. Skewness is %s",
+        "Original lognorm was %s. Target is %s. Skewness is %s. bar_p = %s",
         lognorm,
         target_lognorm,
         skew,
+        bar_p
     )
-    assert lognorm < target_lognorm
+
+    # If necessary, we reduce skewness until getting a lognorm small enough
+    original_skew = skew
+    while lognorm < target_lognorm:
+        skew /= 2
+        lognorm = quick_lognorm(original_coeffs, skew)
+        if skew < 2:
+            LOGGER.critical("Skew has been reduced to 1. Halting.")
+            sys.exit(1)
+
+    if original_skew != skew:
+        LOGGER.debug(
+            "Original skew was %s and has been reduced to %s",
+            original_skew, skew
+        )
 
     n_coeffs = len(original_coeffs)
 
@@ -137,14 +153,14 @@ def level_coeffs_low_degree(
             for i, coeff in enumerate(original_coeffs)
         ]
 
-    def lognorm_after(n_steps):
-        return quick_lognorm(coeffs_after(n_steps))
+    def lognorm_after(n_steps, skew):
+        return quick_lognorm(coeffs_after(n_steps), skew)
 
     # Exponentially search for an upper bound.
     lower = 0
     upper = 1
 
-    while lognorm_after(upper) < target_lognorm:
+    while lognorm_after(upper, skew) < target_lognorm:
         lower = upper
         upper *= 2
 
@@ -152,13 +168,13 @@ def level_coeffs_low_degree(
     while lower + 1 < upper:
         middle = (lower + upper) // 2
 
-        if lognorm_after(middle) < target_lognorm:
+        if lognorm_after(middle, skew) < target_lognorm:
             lower = middle
         else:
             upper = middle
 
     low_degree_coeffs[:] = coeffs_after(upper)
-    lognorm = quick_lognorm(low_degree_coeffs)
+    lognorm = quick_lognorm(low_degree_coeffs, skew)
 
     LOGGER.debug(
         "Reached lognorm %s after %s additions. Target was %s",
@@ -172,7 +188,7 @@ def level_coeffs_low_degree(
             sign * coeff
             for sign, coeff in zip(signs, low_degree_coeffs)
         ]
-        lognorm = quick_lognorm(leveled)
+        lognorm = quick_lognorm(leveled, skew)
 
         LOGGER.debug(
             "With signs %s, the lognorm is %s. Target is %s",
@@ -180,7 +196,7 @@ def level_coeffs_low_degree(
             lognorm,
             target_lognorm,
         )
-        yield signs, leveled
+        yield signs, leveled, skew
 
 
 def roots_mod_p(coeffs, p):
@@ -222,7 +238,6 @@ def compute_alpha_beyond_bound(f_coeffs, primes_set, bound_p):
     # compute_alpha between bound_p and 2000
     alpha_beyond = 0
     for p in all_primes(bound_p):
-        LOGGER.debug(f"computing roots for p={p}")
         if p not in primes_set:
             q_p = roots_mod_p(f_coeffs, p)
             alpha_beyond += partial_alpha_affine(p, q_p)
@@ -284,18 +299,19 @@ def gen_candidate_polynomials_main(
 
     original_a_d_minus_3 = original_low_degree_coeffs[-1]
 
-    primes_projective = compute_primes_projective(ad, precomputed_coeffs[-2])
 
-    computed_proj_alpha = sum([projective_alpha(p) for p in primes_projective])
+    computed_proj_alpha = projective_alpha(ad)
     LOGGER.debug(
-        f"Projective alpha induced by projective primes {primes_projective} is {computed_proj_alpha}"
+        f"Projective alpha induced by projective primes is {computed_proj_alpha}"
     )
+
+    projective_primes =  galois.factors(ad)[0]
 
     primes_set, bar_p = knapsack_primes(abs(original_a_d_minus_3), bound_p)
     LOGGER.debug(f"bar_p = {bar_p} (product of {primes_set})")
 
     paths = all_paths(
-        target_alpha, primes_set, degree, primes_projective, alpha_tolerance
+        target_alpha, primes_set, degree, projective_primes, alpha_tolerance
     )
 
     counter_path = 0
@@ -316,7 +332,7 @@ def gen_candidate_polynomials_main(
 
         for candidate in candidates:
             LOGGER.debug(f"Trying the candidate : {candidate}")
-            for signs, coeffs_low_degrees in level_coeffs_low_degree(
+            for signs, coeffs_low_degrees, updated_skew in level_coeffs_low_degree(
                 candidate[:degree + 1 - len(precomputed_coeffs)],
                 candidate[degree + 1 - len(precomputed_coeffs):],
                 target_lognorm,
@@ -352,12 +368,9 @@ def gen_candidate_polynomials_main(
                     )
                     LOGGER.info(f"One candidate found. For q_ps = {q_ps}")
                     candidate = PolynomialPair(
-                        abs(int(resultant)), f_coeffs, g_coeffs, skew
+                        abs(int(resultant)), f_coeffs, g_coeffs, updated_skew
                     )  # I put an abs beccause cado cannot parse negative values for n
 
-                    # recompute optimal skewness with the formula
-                    # candidate.recompute_best_skewness()
-                    #
                     path_has_produced = True
                     yield {
                         "polynomial": candidate,

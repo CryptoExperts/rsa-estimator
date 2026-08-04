@@ -8,7 +8,7 @@ from math import gcd, prod, inf
 from rsa_estimator.polynomial import import_from_cado_file
 from rsa_estimator.polynomial_generation.crt import forge_polynomial
 from .config_pipeline import load_config_for_runners
-from .rotation_gain import estimate_skewness, get_average_coeffs
+from .rotation_gain import estimate_skewness, get_min_coeffs
 from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
 from .manifest import update_manifest
 
@@ -76,6 +76,9 @@ def forge_one_polynomial(
                 f"Attempting forging again. Raised alpha_tolerance from {alpha_tolerance} to {alpha_tolerance * 2}"
             )
             alpha_tolerance *= 2
+            if alpha_tolerance > 1:
+                LOGGER.critical("The tolerance was increased too much. Forging failed")
+                sys.exit(1)
 
     find_and_store_best_candidate(
         str(path_folder_candidates), num_candidates, alpha, path_forged_poly
@@ -161,7 +164,7 @@ def runner_forge(num_digits=None, path_workdir_root=None):
     df = load_csv_polyselect(config.path_polyselect_csv)
     skew = estimate_skewness(df, degree, lognorm)
 
-    f_coeffs, g_coeffs = get_average_coeffs(df, degree)
+    f_coeffs, g_coeffs = get_min_coeffs(df, degree)
 
     n_candidates = forge_one_polynomial(
         degree,
