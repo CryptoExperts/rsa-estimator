@@ -37,7 +37,7 @@ def merge_polyselect_and_ropt(df1, df2, d):
         "input_c6": "opt_c6",
     }
 
-    assert 4 <= d and d <= 6
+    assert 4 <= d <= 6
     overhead = 6 - d
     if overhead:
         left_on = list(KEY_MAP.values())[:-overhead]

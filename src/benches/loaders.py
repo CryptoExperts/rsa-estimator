@@ -1,12 +1,15 @@
 import json
+
 import pandas as pd
 
-from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect, parse_polyselect_time
+from baseline.config_baseline import ConfigBaseline
+from rsa_estimator.parsing.parse_polyselect import (
+    load_csv_polyselect,
+)
+from rsa_estimator.pipeline.config_pipeline import ConfigPipeline
 from rsa_estimator.pipeline.forging import smallest_factor_resultant
 from rsa_estimator.pipeline.manifest import Manifest
 from rsa_estimator.polynomial import import_from_cado_file
-from rsa_estimator.pipeline.config_pipeline import ConfigPipeline
-from baseline.config_baseline import ConfigBaseline
 
 
 def load_sizes(path):

@@ -2,7 +2,7 @@ import argparse
 import csv
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 RE_HASH_ROPT = re.compile(
     r"^\s*#\s*Identifier of the ropt polynomials pair:\s*"
@@ -48,17 +48,17 @@ RE_MURPHY_E = re.compile(
 @dataclass
 class PolynomialRopt:
     kind: str  # "raw", "opt"
-    n: Optional[int] = None
-    Y0: Optional[int] = None
-    Y1: Optional[int] = None
-    coeffs: Dict[int, int] = field(default_factory=dict)  #
+    n: int | None = None
+    Y0: int | None = None
+    Y1: int | None = None
+    coeffs: dict[int, int] = field(default_factory=dict)
 
-    E: Optional[float] = None  # exp for input, real for ropt
-    lognorm: Optional[float] = None
-    alpha: Optional[float] = None
-    proj_alpha: Optional[float] = None
-    skew: Optional[float] = None
-    rroots: Optional[int] = None
+    E: float | None = None  # exp for input, real for ropt
+    lognorm: float | None = None
+    alpha: float | None = None
+    proj_alpha: float | None = None
+    skew: float | None = None
+    rroots: int | None = None
 
     def set_kv(self, key: str, val: str) -> None:
         if key == "n":
@@ -73,30 +73,30 @@ class PolynomialRopt:
         elif key == "skew":
             self.skew = float(val)
 
-    def max_degree(self) -> Optional[int]:
+    def max_degree(self) -> int | None:
         return max(self.coeffs) if self.coeffs else None
 
 
 @dataclass
 class RecordRopt:
     idx: int
-    hash: Optional[str] = None
+    hash: str | None = None
 
     # both polynomials in ropt context
-    input: Optional[PolynomialRopt] = None
-    ropt: Optional[PolynomialRopt] = None
+    input: PolynomialRopt | None = None
+    ropt: PolynomialRopt | None = None
 
     # stats
-    murphyE: Optional[float] = None
-    murphy_side: Optional[int] = None
-    murphy_Bf: Optional[float] = None
-    murphy_Bg: Optional[float] = None
-    murphy_area: Optional[float] = None
+    murphyE: float | None = None
+    murphy_side: int | None = None
+    murphy_Bf: float | None = None
+    murphy_Bg: float | None = None
+    murphy_area: float | None = None
 
 
-def parse_log_ropt(path: str) -> Tuple[int, Dict[int, RecordRopt]]:
+def parse_log_ropt(path: str) -> tuple[int, dict[int, RecordRopt]]:
     degree_arg: int = 0
-    records: Dict[int, RecordRopt] = {}
+    records: dict[int, RecordRopt] = {}
 
     # global dummy counter
     next_idx = 0
@@ -110,9 +110,9 @@ def parse_log_ropt(path: str) -> Tuple[int, Dict[int, RecordRopt]]:
         return rec
 
     # polyselect state (indexed by current record idx, not ad)
-    current_rec: Optional[RecordRopt] = None
-    current_polynomial: Optional[PolynomialRopt] = None
-    current_kind: Optional[str] = None  # "input" / "ropt"
+    current_rec: RecordRopt | None = None
+    current_polynomial: PolynomialRopt | None = None
+    current_kind: str | None = None  # "input" / "ropt"
 
     def close_polyselect_block() -> None:
         nonlocal current_polynomial, current_kind, current_rec
@@ -192,8 +192,8 @@ def parse_log_ropt(path: str) -> Tuple[int, Dict[int, RecordRopt]]:
 
 
 def finalize_rows_ropt(
-    records: Dict[int, RecordRopt],
-) -> Tuple[List[str], List[Dict[str, Any]]]:
+    records: dict[int, RecordRopt],
+) -> tuple[list[str], list[dict[str, Any]]]:
     max_deg = None
     for rec in records.values():
         for blk in (rec.input, rec.ropt):
@@ -206,7 +206,7 @@ def finalize_rows_ropt(
 
     base_cols = ["idx", "hash", "degree_arg", "n"]
 
-    def poly_cols(prefix: str) -> List[str]:
+    def poly_cols(prefix: str) -> list[str]:
         cols = [f"{prefix}_Y0", f"{prefix}_Y1"]
         cols += [f"{prefix}_c{i}" for i in range(max_deg + 1)]
         if prefix == "input":
@@ -233,10 +233,10 @@ def finalize_rows_ropt(
         + ["murphyE", "Bf", "Bg", "area"]
     )
 
-    rows: List[Dict[str, Any]] = []
+    rows: list[dict[str, Any]] = []
 
     def fill_poly(
-        row: Dict[str, Any], prefix: str, blk: Optional[PolynomialRopt]
+        row: dict[str, Any], prefix: str, blk: PolynomialRopt | None
     ) -> None:
         row[f"{prefix}_Y0"] = blk.Y0 if blk else None
         row[f"{prefix}_Y1"] = blk.Y1 if blk else None
@@ -260,7 +260,7 @@ def finalize_rows_ropt(
         if rec.input is None or rec.ropt is None:
             continue
         assert rec.input.n == rec.ropt.n
-        row: Dict[str, Any] = {
+        row: dict[str, Any] = {
             "idx": rec.idx,
             "hash": rec.hash,
             "n": rec.input.n if rec.input else None,
@@ -282,7 +282,7 @@ def finalize_rows_ropt(
 
 def write_csv_ropt(
     out_path: str,
-    degree_arg: Optional[int],
+    degree_arg: int | None,
     records,
 ) -> None:
     header, rows = finalize_rows_ropt(records)

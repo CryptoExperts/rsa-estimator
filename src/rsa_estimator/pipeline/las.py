@@ -1,9 +1,12 @@
-from rsa_estimator.cado.commands import las
-from rsa_estimator.pipeline.linalg import update_manifest
-from .config_pipeline import load_config_for_runners
-from rsa_estimator.parsing.parse_las import parse_log_las, plot_relations
 import logging
+
 from numpy import mean
+
+from rsa_estimator.cado.commands import las
+from rsa_estimator.parsing.parse_las import parse_log_las, plot_relations
+from rsa_estimator.pipeline.linalg import update_manifest
+
+from .config_pipeline import load_config_for_runners
 
 LOGGER = logging.getLogger(__name__)
 

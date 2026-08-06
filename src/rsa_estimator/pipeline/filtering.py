@@ -2,12 +2,18 @@ import logging
 import pathlib
 import sys
 
+from rsa_estimator.cado.commands import (
+    PurgeError,
+    fake_rels,
+    freerel,
+    merge,
+    purge,
+    replay,
+)
 from rsa_estimator.parsing.parse_purge import parse_excess_purge
 
-from .manifest import update_manifest
 from .config_pipeline import load_config_for_runners
-
-from rsa_estimator.cado.commands import fake_rels, freerel, merge, purge, PurgeError, replay
+from .manifest import update_manifest
 
 LOGGER = logging.getLogger(__name__)
 
@@ -66,7 +72,7 @@ def run_purge(
 
     try:
         purge(config.path_log_purge, args_purge)
-    except PurgeError as e:
+    except PurgeError:
         LOGGER.warning("Purge returned the 2 error code: there is probably something wrong with the excess")
 
     sizes = parse_excess_purge(config.path_log_purge)

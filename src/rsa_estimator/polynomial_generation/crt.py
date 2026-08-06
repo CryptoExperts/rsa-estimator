@@ -1,6 +1,7 @@
 import itertools
 import logging
 import os
+import sys
 from math import floor, gcd, prod, sqrt
 from random import sample
 
@@ -10,14 +11,8 @@ from rsa_estimator.polynomial import PolynomialPair
 
 from .generators_mod_p import gen_candidate_mod_p
 from .prime_knapsack import knapsack_primes
-from .tree import (
-    all_paths,
-    all_primes,
-    partial_alpha_affine,
-    projective_alpha
-)
 from .resultant import linear_resultant_in_Z, linear_resultant_mod_p
-import sys
+from .tree import all_paths, all_primes, partial_alpha_affine, projective_alpha
 
 LOGGER = logging.getLogger(__name__)
 

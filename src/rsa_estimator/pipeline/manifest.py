@@ -1,6 +1,6 @@
 import json
-import pathlib
 import logging
+import pathlib
 
 LOGGER = logging.getLogger(__name__)
 

@@ -1,12 +1,14 @@
 import json
 import logging
-from math import exp, inf, log, prod, sqrt, pi
+from math import exp, inf, log, prod, sqrt
+
+from scipy.stats import linregress
+
 from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
 from rsa_estimator.pipeline.manifest import update_manifest
 from rsa_estimator.polynomial_generation.tree import projective_alpha
-from scipy.stats import linregress
-from .config_pipeline import load_config_for_runners
 
+from .config_pipeline import load_config_for_runners
 
 LOGGER = logging.getLogger(__name__)
 
@@ -21,7 +23,7 @@ def get_min_coeffs(df, degree):
     g_coeffs_avg = [int(df[f"opt_Y{i}"].apply(abs).min()) for i in range(2)]
     return f_coeffs_avg, g_coeffs_avg
 
-def estimate_skewness(df, degree, lognorm):
+def estimate_skewness(df, degree):
     ad_mean = df[f"opt_c{degree}"].apply(abs).mean()
     ad_minus_one_mean = df[f"opt_c{degree-1}"].apply(abs).mean()
     ad_minus_two_mean = df[f"opt_c{degree-2}"].apply(abs).mean()
@@ -98,10 +100,8 @@ def expected_rotation_gain_from_loginf(
                     (exp(l_tol) / skew ** (i - d / 2) - f_coeffs[i + j]) / g_coeffs[j],
                 ]
             )
-            if bounds_i_j[0] > bounds_i[0]:
-                bounds_i[0] = bounds_i_j[0]
-            if bounds_i_j[1] < bounds_i[1]:
-                bounds_i[1] = bounds_i_j[1]
+            bounds_i[0] = max(bounds_i[0], bounds_i_j[0])
+            bounds_i[1] = min(bounds_i[1], bounds_i_j[1])
         bounds.append(bounds_i)
         if bounds_i[1] - bounds_i[0] > 2.0:
             incr += norm_margin / 2.0
@@ -147,7 +147,7 @@ def runner_alpha_estimation(num_digits=None, path_workdir_root=None):
 
     # compute the necessary metrics for the prediction
     degree = config.cado_configs.config_polyselect.degree
-    skew = estimate_skewness(df, degree, expected_lognorm)
+    skew = estimate_skewness(df, degree)
     f_coeffs, g_coeffs = get_average_coeffs(df, degree)
 
     rotation_gain = expected_rotation_gain(

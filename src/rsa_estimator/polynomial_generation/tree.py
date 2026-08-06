@@ -2,7 +2,7 @@ import logging
 from math import log
 from random import sample
 
-from galois import next_prime, factors
+from galois import factors, next_prime
 
 LOGGER = logging.getLogger(__name__)
 # Reducing the log level here because the functions in this file are extremely verbose

@@ -1,5 +1,6 @@
-import seaborn as sns
 import matplotlib.pyplot as plt
+import seaborn as sns
+
 
 def plot_lognorm_loginf(config, df, savefig=False):
     fig, ax = plt.subplots()

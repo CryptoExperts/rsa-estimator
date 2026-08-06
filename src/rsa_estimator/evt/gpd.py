@@ -1,8 +1,9 @@
+import logging
+
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
 from scipy.stats import genpareto
-import logging
 
 LOGGER = logging.getLogger(__name__)
 

@@ -1,11 +1,12 @@
 import logging
-import pathlib
-import pyjson5 as json
-import sys
 import os
+import pathlib
 import pickle
-from rsa_estimator.logging import configure_logging
+import sys
 
+import pyjson5 as json
+
+from rsa_estimator.logging import configure_logging
 
 LOGGER = logging.getLogger(__name__)
 
@@ -117,7 +118,7 @@ def load_config_for_runners(num_digits=None, path_workdir_root=None):
         try:
             path_workdir_root = os.environ["PATH_WORKDIR"]
         except KeyError:
-            raise EnvironmentError("Environment Variable PATH_WORKDIR is not set")
+            raise OSError("Environment Variable PATH_WORKDIR is not set")
 
     path_workdir_root = pathlib.Path(path_workdir_root)
     path_workdir = path_workdir_root / f"{num_digits}_baseline"

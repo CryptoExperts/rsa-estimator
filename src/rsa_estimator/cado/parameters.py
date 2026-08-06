@@ -62,7 +62,7 @@ def parse_polyselect_params_from_path(path: str):
             if not m:
                 continue
 
-            key, val = m.group(1), _coerce_value((m.group(2)))
+            key, val = m.group(1), _coerce_value(m.group(2))
             if key.startswith("tasks.polyselect."):
                 params["polyselect"][key] = val
             elif key.startswith("tasks.sieve"):

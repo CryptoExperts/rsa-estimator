@@ -23,7 +23,7 @@ class Config:
         return compile_command_from_dict(self.__dict__)
 
     def update_n_threads(self, t):
-        setattr(self, "t", t)
+        self.t = t
 
 
 class ConfigPolySelect(Config):

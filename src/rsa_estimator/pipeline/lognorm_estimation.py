@@ -1,19 +1,19 @@
-import logging
 import json
+import logging
 from math import log
 
+from rsa_estimator.cado.commands import polyselect
 from rsa_estimator.evt.gpd import gpd_wrapper
 from rsa_estimator.parsing.parse_polyselect import (
+    load_csv_polyselect,
     parse_log_polyselect,
     parse_polyselect_time,
     write_csv_polyselect,
-    load_csv_polyselect
 )
-from rsa_estimator.cado.commands import polyselect
 from rsa_estimator.pipeline.manifest import update_manifest
 from rsa_estimator.utils import create_random_rsa_modulus
-from .config_pipeline import load_config_for_runners
 
+from .config_pipeline import load_config_for_runners
 
 LOGGER = logging.getLogger(__name__)
 
@@ -57,7 +57,7 @@ def reduced_polyselect(config):
             LOGGER.info(f"Reduced the nq of Polyselect from {config.cado_configs.config_polyselect.nq} to {config.polyselect_nq}")
         else:
             LOGGER.info(f"Increased the nq of Polyselect from {config.cado_configs.config_polyselect.nq} to {config.polyselect_nq}")
-        setattr(config.cado_configs.config_polyselect, "nq", config.polyselect_nq)
+        config.cado_configs.config_polyselect.nq = config.polyselect_nq
 
     n_polynomials = 0
     counter_tries = 1

@@ -1,9 +1,8 @@
-import re
 import os
 import pathlib
+import re
 
 from rsa_estimator.pipeline.pipeline import setup_pipeline
-
 
 
 def load_config_from_env_and_num_digits(num_digits, path_workdir_root):
@@ -19,7 +18,7 @@ def iter_on_cado_polynomials(bounds):
     try:
         path_cado = os.environ["CADO_BUILD_DIR"]
     except KeyError:
-        raise EnvironmentError("Environment Variable PATH_CONFIG_PIPELINE is not set")
+        raise OSError("Environment Variable PATH_CONFIG_PIPELINE is not set")
     path_cado_build = pathlib.Path(path_cado)
     path_cado = path_cado_build.parent
     if not path_cado.exists():

@@ -1,9 +1,10 @@
 import json
 import pathlib
+
 import pandas as pd
 
-from rsa_estimator.pipeline.config_pipeline import ConfigPipeline
 from baseline.config_baseline import ConfigBaseline
+from rsa_estimator.pipeline.config_pipeline import ConfigPipeline
 
 
 def parse_results_digits(num_digits):

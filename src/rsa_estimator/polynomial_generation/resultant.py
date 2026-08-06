@@ -1,5 +1,6 @@
 import galois
 
+
 def linear_resultant_in_Z(f_coeffs, b, a):
     d = len(f_coeffs) - 1
     res = 0

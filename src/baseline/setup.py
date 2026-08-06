@@ -13,7 +13,7 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
     try:
         path_config_baseline = os.environ["PATH_CONFIG_BASELINE"]
     except KeyError:
-        raise EnvironmentError("Environment Variable PATH_CONFIG_BASELINE is not set")
+        raise OSError("Environment Variable PATH_CONFIG_BASELINE is not set")
 
     path_config_baseline = pathlib.Path(path_config_baseline)
     if not path_config_baseline.exists():
@@ -26,7 +26,7 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
     try:
         path_cado = os.environ["CADO_BUILD_DIR"]
     except KeyError:
-        raise EnvironmentError("Environment Variable PATH_CONFIG_PIPELINE is not set")
+        raise OSError("Environment Variable PATH_CONFIG_PIPELINE is not set")
     path_cado_build = pathlib.Path(path_cado)
     if not path_cado_build.exists():
         raise FileNotFoundError(f"Folder {path_cado_build} (set in CADO_BUILD_DIR) does not exists")
@@ -42,9 +42,7 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
     )
     if not path_cado_config_file.exists():
         raise FileNotFoundError(f"File {path_cado_config_file} (set with CADO_BUILD_DIR) does not exists")
-    setattr(config, "cado_configs",load_config_from_cado_parameter_file(
-        path_cado_config_file
-    ))
+    config.cado_configs = load_config_from_cado_parameter_file(path_cado_config_file)
 
 
     if path_workdir_root_override is None:
@@ -52,7 +50,7 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
         try:
             path_workdir_root = os.environ["PATH_WORKDIR"]
         except KeyError:
-            raise EnvironmentError("Environment Variable PATH_WORKDIR is not set")
+            raise OSError("Environment Variable PATH_WORKDIR is not set")
     else:
         path_workdir_root = path_workdir_root_override
     path_workdir_root = pathlib.Path(path_workdir_root)
@@ -66,7 +64,7 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
     if not path_cado_polynomial.exists():
         raise FileNotFoundError(f"The polynomial at {path_cado_polynomial} does not exists")
 
-    setattr(config, "path_cado_polynomial", path_cado_polynomial)
+    config.path_cado_polynomial = path_cado_polynomial
 
     # serialize the config object in the workdir
     config.serialize(path_workdir)

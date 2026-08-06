@@ -1,16 +1,24 @@
 import pathlib
 from math import log2
+
 from scipy.stats import linregress
 
 from benches.utils import load_config_from_env_and_num_digits
-from rsa_estimator.utils import create_random_rsa_modulus
-from rsa_estimator.pipeline.lognorm_estimation import compute_realistic_incr
 from rsa_estimator.cado.commands import polyselect
-from rsa_estimator.parsing.parse_polyselect import parse_log_polyselect, write_csv_polyselect
+from rsa_estimator.parsing.parse_polyselect import (
+    parse_log_polyselect,
+    write_csv_polyselect,
+)
+from rsa_estimator.pipeline.lognorm_estimation import compute_realistic_incr
+from rsa_estimator.pipeline.rotation_gain import (
+    compute_l_inf,
+    compute_projective_alpha,
+    expected_rotation_gain_from_loginf,
+)
 from rsa_estimator.polynomial_generation.crt import compute_primes_projective
 from rsa_estimator.polynomial_generation.tree import partial_projective_alpha
-from rsa_estimator.pipeline.rotation_gain import compute_l_inf, compute_projective_alpha
-from rsa_estimator.pipeline.rotation_gain import expected_rotation_gain_from_loginf
+from rsa_estimator.utils import create_random_rsa_modulus
+
 from .plots import plot_lognorm_loginf, plot_prediction
 
 

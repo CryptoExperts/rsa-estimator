@@ -1,5 +1,6 @@
 import re
 
+
 def parse_excess_purge(path):
     RE_RESULTS = re.compile(r"nrows=([1-9]\d*) ncols=([1-9]\d*) excess=([+-]?\d+)")
 

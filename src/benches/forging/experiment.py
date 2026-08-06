@@ -1,14 +1,16 @@
-import pandas as pd
-import pickle
+import logging
 import pathlib
+import pickle
+
+import galois
+import pandas as pd
+
 from benches.utils import iter_on_cado_polynomials, load_config_from_env_and_num_digits
 from rsa_estimator.logging import configure_logging
 from rsa_estimator.parsing.parse_las import parse_log_las
 from rsa_estimator.pipeline.forging import forge_one_polynomial
 from rsa_estimator.pipeline.las import run_las
 from rsa_estimator.polynomial import import_from_cado_file
-import logging
-import galois
 
 configure_logging(console=False, socket=True)
 LOGGER = logging.getLogger(__name__)

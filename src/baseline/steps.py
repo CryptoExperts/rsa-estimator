@@ -1,13 +1,15 @@
-from rsa_estimator.pipeline.manifest import Manifest
-from rsa_estimator.polynomial import import_from_cado_file
-from .config_baseline import load_config_for_runners
-from rsa_estimator.pipeline.las import run_las, parse_and_export_results_las
-from rsa_estimator.pipeline.filtering import run_purge, run_merge, run_replay
-from rsa_estimator.pipeline.linalg import update_manifest
 import json
 import logging
 
-LOGGER = logging.getLogger(__file__)
+from rsa_estimator.pipeline.filtering import run_merge, run_purge, run_replay
+from rsa_estimator.pipeline.las import parse_and_export_results_las, run_las
+from rsa_estimator.pipeline.linalg import update_manifest
+from rsa_estimator.pipeline.manifest import Manifest
+from rsa_estimator.polynomial import import_from_cado_file
+
+from .config_baseline import load_config_for_runners
+
+LOGGER = logging.getLogger(__name__)
 
 
 def runner_score(num_digits=None, path_workdir=None):
@@ -64,8 +66,5 @@ def runner_filtering(num_digits=None, path_workdir=None):
 
 def runner_linalg(num_digits=None, path_workdir=None):
     config = load_config_for_runners(num_digits, path_workdir)
-
-
-
-
+    #TODO
     pass

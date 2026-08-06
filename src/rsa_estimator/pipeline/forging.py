@@ -1,16 +1,17 @@
-import sys
 import json
 import logging
 import os
 import re
-from math import gcd, prod, inf
+import sys
+from math import gcd, inf, prod
 
+from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
 from rsa_estimator.polynomial import import_from_cado_file
 from rsa_estimator.polynomial_generation.crt import forge_polynomial
+
 from .config_pipeline import load_config_for_runners
-from .rotation_gain import estimate_skewness, get_min_coeffs
-from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
 from .manifest import update_manifest
+from .rotation_gain import estimate_skewness, get_min_coeffs
 
 LOGGER = logging.getLogger(__name__)
 
@@ -162,7 +163,7 @@ def runner_forge(num_digits=None, path_workdir_root=None):
     LOGGER.info(f"Starting forging with degree {degree}")
 
     df = load_csv_polyselect(config.path_polyselect_csv)
-    skew = estimate_skewness(df, degree, lognorm)
+    skew = estimate_skewness(df, degree)
 
     f_coeffs, g_coeffs = get_min_coeffs(df, degree)
 

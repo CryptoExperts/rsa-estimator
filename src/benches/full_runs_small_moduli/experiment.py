@@ -1,17 +1,13 @@
-import pathlib
 import json
 import logging
+import pathlib
 
-from baseline.steps import runner_score, runner_las
-from baseline.setup import runner_setup_baseline
+from baseline.steps import runner_las
 from rsa_estimator.logging import configure_logging
 from rsa_estimator.pipeline.forging import runner_forge
 from rsa_estimator.pipeline.las import runner_las_forged_poly
-from rsa_estimator.pipeline.pipeline import setup_pipeline
-from rsa_estimator.pipeline.lognorm_estimation import runner_estimation, runner_reduced_polyselect
-from rsa_estimator.pipeline.rotation_gain import runner_alpha_estimation
 
-LOGGER = logging.getLogger(__file__)
+LOGGER = logging.getLogger(__name__)
 
 def wrapper_runners_steps(num_digits):
     path_workdir_root = pathlib.Path(__file__).parent / "data"

@@ -1,7 +1,7 @@
 import argparse
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, TextIO, Tuple
+from typing import Any, TextIO
 
 import pandas as pd
 
@@ -44,15 +44,15 @@ RE_KV_POLYSELECT = re.compile(
 @dataclass
 class PolynomialPolyselect:
     kind: str  # "raw", "opt"
-    n: Optional[int] = None
-    Y0: Optional[int] = None
-    Y1: Optional[int] = None
-    coeffs: Dict[int, int] = field(default_factory=dict)  #
+    n: int | None = None
+    Y0: int | None = None
+    Y1: int | None = None
+    coeffs: dict[int, int] = field(default_factory=dict)
 
-    exp_E: Optional[float] = None
-    lognorm: Optional[float] = None
-    skew: Optional[float] = None
-    rroots: Optional[int] = None
+    exp_E: float | None = None
+    lognorm: float | None = None
+    skew: float | None = None
+    rroots: int | None = None
 
     def set_kv(self, key: str, val: int) -> None:
         if key == "n":
@@ -65,7 +65,7 @@ class PolynomialPolyselect:
             deg = int(key[1:])
             self.coeffs[deg] = val
 
-    def max_degree(self) -> Optional[int]:
+    def max_degree(self) -> int | None:
         return max(self.coeffs) if self.coeffs else None
 
     def write(self, f: TextIO):
@@ -89,8 +89,7 @@ class PolynomialPolyselect:
         f.write(comment_prefix + f"Y0: {self.Y0}\n")
         f.write(comment_prefix + f"Y1: {self.Y1}\n")
         degree = len(self.coeffs)
-        for i in range(degree):
-            f.write(comment_prefix + f"c{i}: {self.coeffs[i]}\n")
+        f.writelines(comment_prefix + f"c{i}: {self.coeffs[i]}\n" for i in range(degree))
         prefix_stats = "# " if self.kind == "opt" else "# raw "
         f.write(
             prefix_stats
@@ -103,18 +102,18 @@ class PolynomialPolyselect:
 @dataclass
 class RecordPolyselect:
     idx: int
-    hash: Optional[str] = None
+    hash: str | None = None
 
     # both polynomials in sopt context
-    raw: Optional[PolynomialPolyselect] = None
-    opt: Optional[PolynomialPolyselect] = None
+    raw: PolynomialPolyselect | None = None
+    opt: PolynomialPolyselect | None = None
 
     # extra data
-    ad: Optional[int] = None
-    q: Optional[int] = None
-    rq: Optional[int] = None
-    m0: Optional[int] = None
-    collision_pair: Optional[Tuple] = None
+    ad: int | None = None
+    q: int | None = None
+    rq: int | None = None
+    m0: int | None = None
+    collision_pair: tuple | None = None
 
     def write(self, f: TextIO):
         """Only write the size-optimized polynomial"""
@@ -132,9 +131,9 @@ class RecordPolyselect:
             f.write("\n")
 
 
-def parse_log_polyselect(path: str) -> Tuple[int, Dict[int, RecordPolyselect]]:
+def parse_log_polyselect(path: str) -> tuple[int, dict[int, RecordPolyselect]]:
     degree_arg: int = 0
-    records: Dict[int, RecordPolyselect] = {}
+    records: dict[int, RecordPolyselect] = {}
 
     # global dummy counter
     next_idx = 0
@@ -148,9 +147,9 @@ def parse_log_polyselect(path: str) -> Tuple[int, Dict[int, RecordPolyselect]]:
         return rec
 
     # polyselect state (indexed by current record idx, not ad)
-    current_rec: Optional[RecordPolyselect] = None
-    current_polynomial: Optional[PolynomialPolyselect] = None
-    current_kind: Optional[str] = None  # "raw" / "opt"
+    current_rec: RecordPolyselect | None = None
+    current_polynomial: PolynomialPolyselect | None = None
+    current_kind: str | None = None  # "raw" / "opt"
 
     def close_polyselect_block() -> None:
         nonlocal current_polynomial, current_kind, current_rec
@@ -228,7 +227,7 @@ def parse_log_polyselect(path: str) -> Tuple[int, Dict[int, RecordPolyselect]]:
     return degree_arg, records
 
 
-def reexport_logs(records: Dict[int, RecordPolyselect], path: str):
+def reexport_logs(records: dict[int, RecordPolyselect], path: str):
     with open(path, "w") as f:
         for record in records.values():
             try:
@@ -239,8 +238,8 @@ def reexport_logs(records: Dict[int, RecordPolyselect], path: str):
 
 
 def finalize_rows_polyselect(
-    records: Dict[int, RecordPolyselect],
-) -> Tuple[List[str], List[Dict[str, Any]]]:
+    records: dict[int, RecordPolyselect],
+) -> tuple[list[str], list[dict[str, Any]]]:
     max_deg = None
     for rec in records.values():
         for blk in (rec.raw, rec.opt):
@@ -253,7 +252,7 @@ def finalize_rows_polyselect(
 
     base_cols = ["idx", "hash", "degree_arg", "n"]
 
-    def poly_cols(prefix: str) -> List[str]:
+    def poly_cols(prefix: str) -> list[str]:
         cols = [f"{prefix}_Y0", f"{prefix}_Y1"]
         cols += [f"{prefix}_c{i}" for i in range(max_deg + 1)]
         cols += [
@@ -267,10 +266,10 @@ def finalize_rows_polyselect(
     extra_cols = ["ad", "q", "rq", "m0", "p1", "p2", "collision"]
 
     header = base_cols + poly_cols("raw") + poly_cols("opt") + extra_cols
-    rows: List[Dict[str, Any]] = []
+    rows: list[dict[str, Any]] = []
 
     def fill_poly(
-        row: Dict[str, Any], prefix: str, blk: Optional[PolynomialPolyselect]
+        row: dict[str, Any], prefix: str, blk: PolynomialPolyselect | None
     ) -> None:
         row[f"{prefix}_Y0"] = blk.Y0 if blk else None
         row[f"{prefix}_Y1"] = blk.Y1 if blk else None
@@ -287,7 +286,7 @@ def finalize_rows_polyselect(
         rec = records[idx]
         if rec is None or rec.collision_pair is None:
             continue
-        row: Dict[str, Any] = {
+        row: dict[str, Any] = {
             "idx": rec.idx,
             "hash": rec.hash,
             "n": rec.raw.n if rec.raw else None,
@@ -310,7 +309,7 @@ def finalize_rows_polyselect(
 
 def write_csv_polyselect(
     out_path: str,
-    degree_arg: Optional[int],
+    degree_arg: int | None,
     records,
 ):
     header, rows = finalize_rows_polyselect(records)

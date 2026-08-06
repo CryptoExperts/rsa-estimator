@@ -1,7 +1,6 @@
 from galois import next_prime
 
 
-
 def knapsack_primes(target_bar_p, bound_p):
     bar_p = 1
     knapsack = []
