@@ -25,8 +25,8 @@ def freerel(args):
     run_cado("sieve/freerel", *args)
 
 
-def fake_rels(outfile, args_fake_rels):
-    run_cado("sieve/fake_rels", *args_fake_rels, stdout=outfile)
+def fake_rels(outfile, append_stdout, args_fake_rels):
+    run_cado("sieve/fake_rels", *args_fake_rels, stdout=outfile, append_stdout=append_stdout)
 
 
 class PurgeError(Exception):
@@ -70,8 +70,8 @@ def krylov(path_log_file, args):
         f.write(stderr)
 
 
-def random_matrix(shape, args):
-    run_cado("linalg/bwc/random_matrix", shape[0], shape[1], *args)
+def random_matrix(args):
+    run_cado("linalg/bwc/random_matrix", *args)
 
 
 def mf_scan2(args):

@@ -2,7 +2,7 @@ import json
 import logging
 
 from rsa_estimator.pipeline.filtering import run_merge, run_purge, run_replay
-from rsa_estimator.pipeline.las import parse_and_export_results_las, run_las
+from rsa_estimator.pipeline.las import parse_and_export_results_las, run_las_on_block
 from rsa_estimator.pipeline.linalg import update_manifest
 from rsa_estimator.pipeline.manifest import Manifest
 from rsa_estimator.polynomial import import_from_cado_file
@@ -21,7 +21,7 @@ def runner_score(num_digits=None, path_workdir=None):
     with open(config.path_manifest_score, 'w') as f:
         json.dump({
             "lognorm": polynomial.stats.lognorm,
-            "alpha": polynomial.stat.alpha
+            "alpha": polynomial.stats.alpha
         }, f)
 
 
@@ -29,15 +29,20 @@ def runner_score(num_digits=None, path_workdir=None):
 
 def runner_las(num_digits=None, path_workdir=None):
     config = load_config_for_runners(num_digits, path_workdir)
-    run_las(
+    run_las_on_block(
         config.cado_configs,
         config.path_cado_polynomial,
         config.path_factor_base,
         config.path_relations,
+        q0=config.cado_configs.config_las.qmin,
+        q1=2*config.cado_configs.config_las.qmin,
         t=config.n_threads,
-        mode="baseline"
+        n_samples=50
     )
-    data = parse_and_export_results_las(config.path_relations)
+
+    qmin = config.cado_configs.config_las.qmin
+    data = parse_and_export_results_las(str(config.path_relations) + f"_{qmin}_{2*qmin}")
+
 
     update_manifest(config, "las", files=[
         config.path_factor_base,
@@ -54,8 +59,7 @@ def compute_nrels(path_manifest):
 def runner_filtering(num_digits=None, path_workdir=None):
     config = load_config_for_runners(num_digits, path_workdir)
 
-    nrels = compute_nrels(config.path_manifest_las)
-    run_purge(config, nrels, mode="baseline")
+    run_purge(config, mode="baseline")
 
     run_merge(config)
 

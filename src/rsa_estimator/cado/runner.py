@@ -16,6 +16,7 @@ def run_cado(
     stdout: Path | None = None,
     stderr: Path | None = None,
     capture_output: bool = False,
+    append_stdout=False
 ):
     if capture_output:
         assert stdout is None and stderr is None
@@ -35,7 +36,7 @@ def run_cado(
             close_fds=True,
         )
 
-    fp_stdout = open(stdout, "w") if stdout is not None else subprocess.DEVNULL
+    fp_stdout = open(stdout, "a" if append_stdout else "w") if stdout is not None else subprocess.DEVNULL
     fp_stderr = open(stderr or DEFAULT_STDERR_LOG_FILE, "w")
 
     return subprocess.run(

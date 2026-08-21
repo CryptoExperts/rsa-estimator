@@ -29,8 +29,8 @@ estimation_alpha = "rsa_estimator.pipeline.rotation_gain:runner"
 forging = "rsa_estimator.pipeline.forging:runner_forge"
 las_forged_poly = "rsa_estimator.pipeline.las:runner_las_forged_poly"
 las_cado_poly = "rsa_estimator.pipeline.las:runner_las_cado_poly"
-filtering = "rsa_estimator.pipeline.filtering:runner"
-linalg = "rsa_estimator.pipeline.linalg:runner"
+filtering = "rsa_estimator.pipeline.filtering:runner_filtering"
+linalg = "rsa_estimator.pipeline.linalg:runner_linalg"
 
 # Baseline scripts (to run the full cado steps)
 setup_baseline = "baseline.setup:runner_setup_baseline"

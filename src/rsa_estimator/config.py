@@ -78,66 +78,40 @@ class ConfigLas(Config):
         poly_file,
         fb_file,
         out_file,
-        mode="estimator",
+        q0,
+        q1,
         n_sample=None,
         t=None,
         memory_margin=75,
     ):
         if t is None:
             t = "auto"
-        if mode == "estimator":
-            args_dict = {
-                "poly": str(poly_file),
-                "fb1": fb_file,
-                "lim0": self.lim0,
-                "lim1": self.lim1,
-                "lpb0": self.lpb0,
-                "lpb1": self.lpb1,
-                "mfb0": self.mfb0,
-                "mfb1": self.mfb1,
-                "dup": True,
-                "-dup-qmin": f"0,{self.qmin}",  # same than "q0",
-                "I": self.I,
-                "random-sample": n_sample,
-                "seed": "123",
-                "t": t,
-                "q0": self.qmin,
-                "q1": int(self.qmin) * 2,  # We take twice q0
-                "out": out_file,
-                "memory_margin": memory_margin,
-                "adjust-strategy": 2,  # choice made in the records doc
-                "sqside": 1,  # "algebraic side"
-                "v": True,
-            }
-            for optional in ["lambda0", "lambda1"]:
-                if hasattr(self, optional):
-                    args_dict[optional] = getattr(self, optional)
-        elif mode == "baseline":
-            args_dict = {
-                "poly": str(poly_file),
-                "fb1": fb_file,
-                "lim0": self.lim0,
-                "lim1": self.lim1,
-                "lpb0": self.lpb0,
-                "lpb1": self.lpb1,
-                "mfb0": self.mfb0,
-                "mfb1": self.mfb1,
-                "I": self.I,
-                "t": t,
-                "q0": self.qmin,
-                "q1": int(self.qmin) * 2,  # We take twice q0
-                "out": out_file,
-                "memory_margin": memory_margin,
-                "adjust-strategy": 2,  # choice made in the records doc
-                "sqside": 1,  # "algebraic side"
-                "v": True,
-            }
-            for optional in ["lambda0", "lambda1"]:
-                if hasattr(self, optional):
-                    args_dict[optional] = getattr(self, optional)
-        else:
-            raise ValueError(f"Mode {mode} is invalid. Should be either `estimator` or `baseline`")
-
+        args_dict = {
+            "poly": str(poly_file),
+            "fb1": fb_file,
+            "lim0": self.lim0,
+            "lim1": self.lim1,
+            "lpb0": self.lpb0,
+            "lpb1": self.lpb1,
+            "mfb0": self.mfb0,
+            "mfb1": self.mfb1,
+            "dup": True,
+            "-dup-qmin": f"0,{self.qmin}",  # same than "q0",
+            "I": self.I,
+            "random-sample": n_sample,
+            "seed": "123",
+            "t": t,
+            "q0": q0,
+            "q1": q1,
+            "out": f"{out_file}_{q0}_{q1}",
+            "memory_margin": memory_margin,
+            "adjust-strategy": 2,  # choice made in the records doc
+            "sqside": 1,  # "algebraic side"
+            "v": True,
+        }
+        for optional in ["lambda0", "lambda1"]:
+            if hasattr(self, optional):
+                args_dict[optional] = getattr(self, optional)
         return compile_command_from_dict(args_dict)
 
     def compile_command_freerel(self, poly_file, renumber_file, t):
@@ -150,6 +124,12 @@ class ConfigLas(Config):
             "t": t,
         }
         return compile_command_from_dict(freerel)
+
+    @classmethod
+    def generate_output_files_las(cls, config, counter):
+        q0 = config.cado_configs.config_las.qmin
+        return [f"{config.path_forged_relations}_{i * q0}_{(i+1)*q0}" for i in range(1, counter)]
+
 
 
 # A table of correspondence between the parameter anmes in the the config files of Cado and the actual arguments required by the cado binaries
@@ -235,18 +215,17 @@ class ConfigsHolder:
         self.config_linalg = config_linalg
 
     def compile_command_fake_rels(
-        self, poly_file, renumber_file, sample_file, t, shrink_factor
+        self, poly_file, renumber_file, sample_file, t, shrink_factor, qmin, qmax
     ):
         fake_rels = {
             "poly": poly_file,
             "lpb0": self.config_las.lpb0,
             "lpb1": self.config_las.lpb1,
-            "q0": self.config_las.qmin,
-            "q1": int(self.config_las.qmin) * 5,  # We take twice q0
+            "q0": qmin,
+            "q1": qmax,
             "sqside": 1,
             "allow-compsq": False,
-            # for the three previous args, cf `estimate_matsize.sh` (these are the default argsd used in the script)
-            "sample": f"{sample_file}",  # voir si on peut formater mieyx
+            "sample": f"{sample_file}_{qmin}_{qmax}",  # voir si on peut formater mieyx
             "shrink_factor": shrink_factor,
             "t": t,
             "renumber": renumber_file,
@@ -256,19 +235,14 @@ class ConfigsHolder:
 
 class ConfigFilter(Config):
     def compile_purge_command(
-        self, path_purged_file, path_output, nrels, cmi, nprimes, t
+        self, path_purged_file, path_outputs, t
     ):
         purge = {
             "out": path_purged_file,
-            # "nrels": nrels,
             "keep": self.keep,
-            # "col-min-index": cmi,
-            # "col-max-index": nprimes,  # mimic what is happening in `estimate-matsize.sh l 405
             "t": t,
         }
-        return compile_command_from_dict(purge) + [
-            path_output
-        ]
+        return compile_command_from_dict(purge) + path_outputs
 
     def compile_merge_command(self, path_merged_file, path_purged_file, skip, t):
         purge = {
@@ -325,8 +299,8 @@ class ConfigLinalg(Config):
         }
         return compile_command_from_dict(krylov)
 
-    def compile_random_matrix_command(self, density, path_random_matrix):
-        args = {"d": density, "o": path_random_matrix, "-binary": True}
+    def compile_random_matrix_command(self, nrows, ncols, density, path_random_matrix):
+        args = {"nrows": nrows, "ncols":ncols, "d": round(density), "o": path_random_matrix, "-binary": True}
         return compile_command_from_dict(args)
 
     def compile_mfscan2_command(self, path_random_matrix):

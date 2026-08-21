@@ -1,4 +1,7 @@
 import json
+import galois
+import re
+from numpy import inf
 
 import pandas as pd
 
@@ -72,30 +75,52 @@ def load_all_estimations(sizes, path):
 
 ### 03_forging
 """Returns a df containing all the data on candidates, and the characteristics of the forged polynimoal"""
+
+def parse_signs_candidate(file):
+    SIGNS_RE = re.compile(r"^# signs: \((?P<signs>-?1(?:,\s*-?1)+)\),$")
+
+    with open(file) as f:
+        for line in f:
+            if m := SIGNS_RE.match(line.strip()):
+                signs = tuple(map(int, m.group("signs").split(",")))
+                return signs
+    raise ValueError("Failed to parse the signs in this candidate file")
+
+
+
+
 def load_data_candidates(config):
     # retrieves the number of candidates
     n_candidates = Manifest.load("forging", config.path_manifest_forging).dict["n_candidates"]
 
     polynomial_files = [config.path_folder_candidates / f"{i}" / "forged.poly" for i in range(n_candidates)]
     polynomials = [import_from_cado_file(file) for file in polynomial_files]
+    signs = [parse_signs_candidate(file) for file in polynomial_files]
     for p in polynomials:
         p.compute_score()
 
     data_polynomials = []
     for i in range(n_candidates):
-        data_polynomials.append([polynomials[i].stats.lognorm, polynomials[i].stats.alpha, polynomials[i].stats.MurphyE, polynomials[i].compute_resultant()])
+        data_polynomials.append([polynomials[i].stats.lognorm, polynomials[i].stats.alpha, polynomials[i].stats.MurphyE, polynomials[i].compute_resultant(), signs[i], polynomials[i].g[0], polynomials[i].g[1]])
 
-    df = pd.DataFrame.from_records(data_polynomials, columns=["candidate_lognorm", "candidate_alpha", "candidate_MurphyE", 'resultant'])
+    df = pd.DataFrame.from_records(data_polynomials, columns=["candidate_lognorm", "candidate_alpha", "candidate_MurphyE", 'resultant', 'signs', 'Y0', 'Y1'])
 
     df["divisor_resultant"] = [smallest_factor_resultant(file) for file in polynomial_files]
 
     forged_poly = import_from_cado_file(config.path_forged_poly)
     forged_poly.compute_score()
 
+    divisor_resultant_forged_poly = galois.trial_division(abs(forged_poly.compute_resultant()), B=1000)[0]
+    if not divisor_resultant_forged_poly:
+        divisor_resultant_forged_poly = inf
+    else:
+        divisor_resultant_forged_poly = divisor_resultant_forged_poly[0]
+
     forged = {
         "forged_lognorm":forged_poly.stats.lognorm,
         "forged_alpha" : forged_poly.stats.alpha,
         "forged_MurphyE": forged_poly.stats.MurphyE,
+        "forged_divisor_resultant": divisor_resultant_forged_poly
     }
     return df, forged
 
@@ -145,6 +170,8 @@ def load_data_cado_poly(config, size):
         "cado_lognorm":cado_poly.stats.lognorm,
         "cado_alpha" : cado_poly.stats.alpha,
         "cado_MurphyE": cado_poly.stats.MurphyE,
+        "cado_Y0": cado_poly.g[0],
+        "cado_Y1": cado_poly.g[1]
     }
 
     return cado
@@ -153,7 +180,7 @@ def load_data_cado_poly(config, size):
 def load_all_data_cado_polys(sizes, path):
     all_data = []
     for size in sizes:
-        path_digit = path / f"{size}_baseline"
+        path_digit = path / f"{size}_baseline_archive"
         config = ConfigBaseline.unserialize(path_digit)
         all_data.append(load_data_cado_poly(config,size))
     keys = all_data[0].keys()
@@ -170,4 +197,12 @@ def load_all_data_las_baseline(sizes, path):
         path_digit = path / f"{size}_baseline"
         config = ConfigBaseline.unserialize(path_digit)
         avgs.append(load_data_las(config))
+    return pd.Series(avgs, index=pd.Index(sizes, name='num_digits'))
+
+
+def load_all_data_las_baseline_archive(sizes, path):
+    avgs = []
+    for size in sizes:
+        path_manifest = path / f"{size}_baseline_archive/las/las.manifest"
+        avgs.append(Manifest.load("las", path_manifest).dict["avg_relations"])
     return pd.Series(avgs, index=pd.Index(sizes, name='num_digits'))

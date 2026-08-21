@@ -93,8 +93,6 @@ def compute_primes_projective(ad, ad_minus_one, check_coprimality=True):
     return result
 
 
-
-
 def level_coeffs_low_degree(
     low_degree_coeffs,
     high_degree_coeffs,
@@ -102,7 +100,7 @@ def level_coeffs_low_degree(
     skew,
     bar_p,
 ):
-    """Add multiples of bar_p until reaching the target lognorm."""
+    """Find c_i' = c_i + sign_i * k_i * bar_p near target_lognorm."""
 
     def quick_lognorm(coeffs, skew):
         return PolynomialPair(
@@ -113,85 +111,95 @@ def level_coeffs_low_degree(
         ).compute_lognorm()
 
     original_coeffs = low_degree_coeffs.copy()
+
+    # Reduce skew until the starting polynomial is below target.
     lognorm = quick_lognorm(original_coeffs, skew)
 
-    LOGGER.debug(
-        "Original lognorm was %s. Target is %s. Skewness is %s. bar_p = %s",
-        lognorm,
-        target_lognorm,
-        skew,
-        bar_p
-    )
-
-    # If necessary, we reduce skewness until getting a lognorm small enough
-    original_skew = skew
-    while lognorm < target_lognorm:
+    while lognorm > target_lognorm:
         skew /= 2
-        lognorm = quick_lognorm(original_coeffs, skew)
+
         if skew < 2:
-            LOGGER.critical("Skew has been reduced to 1. Halting.")
+            LOGGER.critical("Skew has been reduced below 2. Halting.")
             sys.exit(1)
 
-    if original_skew != skew:
-        LOGGER.debug(
-            "Original skew was %s and has been reduced to %s",
-            original_skew, skew
-        )
+        lognorm = quick_lognorm(original_coeffs, skew)
 
     n_coeffs = len(original_coeffs)
 
-    def coeffs_after(n_steps):
-        full_rounds, remainder = divmod(n_steps, n_coeffs)
+    for signs in itertools.product([-1, 1], repeat=n_coeffs):
+        coeffs = original_coeffs.copy()
+        ks = [0] * n_coeffs
 
-        return [
-            coeff + (full_rounds + (i < remainder)) * bar_p
-            for i, coeff in enumerate(original_coeffs)
-        ]
+        def error(coeffs):
+            return abs(quick_lognorm(coeffs, skew) - target_lognorm)
 
-    def lognorm_after(n_steps, skew):
-        return quick_lognorm(coeffs_after(n_steps), skew)
+        improved = True
 
-    # Exponentially search for an upper bound.
-    lower = 0
-    upper = 1
+        while improved:
+            improved = False
 
-    while lognorm_after(upper, skew) < target_lognorm:
-        lower = upper
-        upper *= 2
+            for i, sign in enumerate(signs):
+                current_k = ks[i]
+                current_error = error(coeffs)
 
-    # Find the first number of additions reaching the target.
-    while lower + 1 < upper:
-        middle = (lower + upper) // 2
+                def candidate_for(k):
+                    candidate = coeffs.copy()
+                    candidate[i] = (
+                        original_coeffs[i]
+                        + sign * k * bar_p
+                    )
+                    return candidate
 
-        if lognorm_after(middle, skew) < target_lognorm:
-            lower = middle
-        else:
-            upper = middle
+                def lognorm_for(k):
+                    return quick_lognorm(candidate_for(k), skew)
 
-    low_degree_coeffs[:] = coeffs_after(upper)
-    lognorm = quick_lognorm(low_degree_coeffs, skew)
+                # Search forward from the current k_i.
+                lower = current_k
+                upper = max(current_k + 1, 1)
 
-    LOGGER.debug(
-        "Reached lognorm %s after %s additions. Target was %s",
-        lognorm,
-        upper,
-        target_lognorm,
-    )
+                # Exponentially find where we cross the target.
+                while lognorm_for(upper) < target_lognorm:
+                    lower = upper
+                    upper = max(upper + 1, 2 * upper)
 
-    for signs in itertools.product([-1, 1], repeat=len(low_degree_coeffs)):
-        leveled = [
-            sign * coeff
-            for sign, coeff in zip(signs, low_degree_coeffs)
-        ]
-        lognorm = quick_lognorm(leveled, skew)
+                # Binary search the crossing.
+                while lower + 1 < upper:
+                    middle = (lower + upper) // 2
+
+                    if lognorm_for(middle) < target_lognorm:
+                        lower = middle
+                    else:
+                        upper = middle
+
+                # Check both sides of the crossing, plus the current k.
+                best_k = min(
+                    {current_k, lower, upper},
+                    key=lambda k: abs(
+                        lognorm_for(k) - target_lognorm
+                    ),
+                )
+
+                best_coeffs = candidate_for(best_k)
+                best_error = error(best_coeffs)
+
+                if best_error < current_error:
+                    ks[i] = best_k
+                    coeffs = best_coeffs
+                    improved = True
+
+        lognorm = quick_lognorm(coeffs, skew)
 
         LOGGER.debug(
-            "With signs %s, the lognorm is %s. Target is %s",
+            "Signs %s, ks %s: lognorm=%s, target=%s",
             signs,
+            ks,
             lognorm,
             target_lognorm,
         )
-        yield signs, leveled, skew
+
+        yield signs, coeffs, skew
+
+
 
 
 def roots_mod_p(coeffs, p):
@@ -221,6 +229,8 @@ def format_output(
     if resultant < 0:
         resultant_factorization = "-1 x " + resultant_factorization
 
+    polynomial.compute_score()
+
     return f"""# Crafted polynomial:
 {polynomial.to_string()}
 # target_alpha: {target_alpha}
@@ -240,11 +250,11 @@ def compute_alpha_beyond_bound(f_coeffs, primes_set, bound_p):
 
 
 
-# TODO: clean that
-def generate_linear_polynomial(f_coeffs, original_g_coeffs, bound_p, smallest_divisor_resultant=None):
+def generate_linear_polynomial(f_coeffs, original_g_coeffs, bound_p):
     """sample the two coefficients of a linear polynomial of the right sizes, and such that Res(f, g) has no small prime factor"""
+    # In practice the smallest in abs is always the degree one coeff. And we level the degree zero
     primes, bar_p = knapsack_primes(
-        min(abs(original_g_coeffs[0]), abs(original_g_coeffs[1])),
+        abs(original_g_coeffs[1]),
         bound_p
     )
     LOGGER.info(f"Resultant won't be divisible by: {primes}")
@@ -265,14 +275,15 @@ def generate_linear_polynomial(f_coeffs, original_g_coeffs, bound_p, smallest_di
             LOGGER.info(f"Impossible to find a linear polynomial with nonzero resultant mod {p}")
             raise ValueError
     coeffs_poly_lifted = crt_lift_polynomial_dict(g_mod_ps)
-    LOGGER.info(f"Coefficients of the linear polynomial lifted: {coeffs_poly_lifted}")
-    # level the degree-zero coefficient byy multiple of \bar P
-    old_degree_0_coeff = original_g_coeffs[0]
-    current_degree_0_coeff = int(coeffs_poly_lifted[0])
-    k = floor((old_degree_0_coeff - current_degree_0_coeff) / bar_p)
-    current_degree_0_coeff += k * bar_p
-    # the degree-one coefficient has already the right size
-    return [current_degree_0_coeff, coeffs_poly_lifted[1]]
+    LOGGER.info(f"Coefficients of the linear polynomial lifted: {coeffs_poly_lifted} in Z_{bar_p}")
+    # For each sign combination, level the coefficients by multiple of \bar P
+    for signs in itertools.product([-1, 1], repeat=2):
+        lifted = []
+        for sign, old, curr in zip(signs, original_g_coeffs, coeffs_poly_lifted):
+            old_flipped = sign * old
+            k = round((old_flipped - curr) / bar_p)
+            lifted.append(int(curr) + k * bar_p)
+        yield lifted
 
 
 def gen_candidate_polynomials_main(
@@ -348,32 +359,32 @@ def gen_candidate_polynomials_main(
                 if gcd(*f_coeffs) == 1:
                     LOGGER.info("The GCD of the coefficients of f is 1. Moving to linear polynomial generation")
                     try:
-                        g_coeffs = generate_linear_polynomial(
+                        gen_g_coeffs = generate_linear_polynomial(
                             f_coeffs,
                             original_g_coeffs,
                             bound_p,
-                            smallest_divisor_resultant
                         )
                     except ValueError:
                         LOGGER.debug("Linear polynomial generation failed. Moving to the next candidate")
                         continue
-                    LOGGER.info("Linear Polynomial generated")
-                    resultant = linear_resultant_in_Z(
-                        f_coeffs, g_coeffs[0], g_coeffs[1]
-                    )
-                    LOGGER.info(f"One candidate found. For q_ps = {q_ps}")
-                    candidate = PolynomialPair(
-                        abs(int(resultant)), f_coeffs, g_coeffs, updated_skew
-                    )  # I put an abs beccause cado cannot parse negative values for n
+                    LOGGER.info("Linear Polynomials generated")
+                    for g_coeffs in gen_g_coeffs:
+                        resultant = linear_resultant_in_Z(
+                            f_coeffs, g_coeffs[0], g_coeffs[1]
+                        )
+                        LOGGER.info(f"One candidate found. For q_ps = {q_ps}")
+                        candidate = PolynomialPair(
+                            abs(int(resultant)), f_coeffs, g_coeffs, updated_skew
+                        )  # I put an abs beccause cado cannot parse negative values for n
 
-                    path_has_produced = True
-                    yield {
-                        "polynomial": candidate,
-                        "target_alpha": target_alpha,
-                        "alpha_beyond": alpha_beyond,
-                        "signs": signs,
-                        "resultant": resultant,
-                    }
+                        path_has_produced = True
+                        yield {
+                            "polynomial": candidate,
+                            "target_alpha": target_alpha,
+                            "alpha_beyond": alpha_beyond,
+                            "signs": signs,
+                            "resultant": resultant,
+                        }
                 else:
                     LOGGER.info("The GCD of the coefficients of f is not 1. Trying the next candidate")
             if path_has_produced:

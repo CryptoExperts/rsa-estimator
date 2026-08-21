@@ -9,7 +9,7 @@ from benches.utils import iter_on_cado_polynomials, load_config_from_env_and_num
 from rsa_estimator.logging import configure_logging
 from rsa_estimator.parsing.parse_las import parse_log_las
 from rsa_estimator.pipeline.forging import forge_one_polynomial
-from rsa_estimator.pipeline.las import run_las
+from rsa_estimator.pipeline.las import run_las_on_block
 from rsa_estimator.polynomial import import_from_cado_file
 
 configure_logging(console=False, socket=True)
@@ -135,24 +135,28 @@ def load_data_forging(bounds):
 
 
 def run_las_on_cado_file(config):
-    run_las(
+    run_las_on_block(
         config.cado_configs,
         config.path_cado_polynomial,
         config.path_factor_base,
         config.path_real_relations,
-        config.n_threads,
-        config.n_special_q,
+        q0=config.cado_configs.config_las.qmin,
+        q1=2*config.cado_configs.config_las.qmin,
+        t=config.n_threads,
+        n_samples=config.n_special_q,
     )
 
 
 def run_las_on_forged_poly(config):
-    run_las(
+    run_las_on_block(
         config.cado_configs,
         config.path_forged_poly,
         config.path_factor_base,
         config.path_forged_relations,
-        config.n_threads,
-        config.n_special_q,
+        q0=config.cado_configs.config_las.qmin,
+        q1=2*config.cado_configs.config_las.qmin,
+        t=config.n_threads,
+        n_samples=config.n_special_q,
     )
 
 
@@ -162,13 +166,15 @@ def run_las_on_candidate_i(config, i_candidate):
     assert path_candidate.exists()
     path_relations = config.path_folder_candidates / f"{i_candidate}" / "forged_relations.las"
     path_factor_base = config.path_folder_candidates / f"{i_candidate}" / "factor_base.fb1.gz"
-    run_las(
+    run_las_on_block(
         config.cado_configs,
         path_candidate,
         path_factor_base,
         path_relations,
-        config.n_threads,
-        config.n_special_q,
+        q0=config.cado_configs.config_las.qmin,
+        q1=2*config.cado_configs.config_las.qmin,
+        t=config.n_threads,
+        n_samples=config.n_special_q,
     )
 
 

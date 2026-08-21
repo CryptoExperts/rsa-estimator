@@ -1,6 +1,7 @@
 import json
 import logging
 from math import exp, inf, log, prod, sqrt
+import pandas as pd
 
 from scipy.stats import linregress
 
@@ -23,9 +24,23 @@ def get_min_coeffs(df, degree):
     g_coeffs_avg = [int(df[f"opt_Y{i}"].apply(abs).min()) for i in range(2)]
     return f_coeffs_avg, g_coeffs_avg
 
+
+
+def get_quantile_coeffs(df, degree, quantile):
+    f_coeffs_avg = [int(df[f"opt_c{i}"].apply(abs).quantile(quantile)) for i in range(degree+1)]
+    g_coeffs_avg = [int(df[f"opt_Y{i}"].apply(abs).quantile(quantile)) for i in range(2)]
+    return f_coeffs_avg, g_coeffs_avg
+
+
+
 def estimate_skewness(df, degree):
     ad_mean = df[f"opt_c{degree}"].apply(abs).mean()
     ad_minus_one_mean = df[f"opt_c{degree-1}"].apply(abs).mean()
+
+    col = df[f"opt_c{degree-2}"]
+    numeric = pd.to_numeric(col, errors="coerce")
+    print(col[numeric.isna() & col.notna()])
+
     ad_minus_two_mean = df[f"opt_c{degree-2}"].apply(abs).mean()
     return max(sqrt(ad_minus_two_mean / ad_mean), (ad_minus_one_mean / ad_mean))
 

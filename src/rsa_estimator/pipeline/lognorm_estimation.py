@@ -82,12 +82,13 @@ def reduced_polyselect(config):
         LOGGER.info(
             f"{len(df)} polynomials have been collected"
         )
+        previous_nq = 0
         if n_polynomials < config.min_polynomials_for_fitting:
             LOGGER.info(
                 f"{n_polynomials} polynomials have been collected, which is less than the min required {config.min_polynomials_for_fitting}"
             )
             new_nq = compute_realistic_nq(config, n_polynomials)
-            if new_nq <= config.cado_configs.config_polyselect.nq: # if the linear trick of `compute_realistic_nq` didn't work, we just increase by 10% until it works
+            if previous_nq == new_nq: # if the linear trick of `compute_realistic_nq` didn't work, we just increase by 10% until it works
                 new_nq = 1.1 * new_nq
                 LOGGER.info(
                     f"Increased nq parameter from {config.cado_configs.config_polyselect.nq} to {new_nq} (10% increase)."
@@ -97,6 +98,7 @@ def reduced_polyselect(config):
                     f"Increased nq parameter from {config.cado_configs.config_polyselect.nq} to {new_nq} by a linear extrapolation."
                 )
             config.cado_configs.config_polyselect.nq = new_nq
+            previous_nq = new_nq
             counter_tries += 1
             LOGGER.warning(f"Retrying the reduced polyselect with new nq: {new_nq}. This will be the {counter_tries}-th")
 

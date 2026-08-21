@@ -6,12 +6,12 @@ import sys
 from math import gcd, inf, prod
 
 from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
-from rsa_estimator.polynomial import import_from_cado_file
+from rsa_estimator.polynomial import PolynomialPair, import_from_cado_file
 from rsa_estimator.polynomial_generation.crt import forge_polynomial
 
 from .config_pipeline import load_config_for_runners
 from .manifest import update_manifest
-from .rotation_gain import estimate_skewness, get_min_coeffs
+from .rotation_gain import estimate_skewness, get_min_coeffs, get_average_coeffs, get_quantile_coeffs
 
 LOGGER = logging.getLogger(__name__)
 
@@ -29,7 +29,8 @@ def forge_one_polynomial(
     n_paths,
     alpha_tolerance,
     bound_p,
-    smallest_divisor_resultant=None
+    target_murphyE,
+    smallest_divisor_resultant=None,
 ):
     # make sure that the ad has is divisible by the projective primes
     product_projective_primes = prod(projective_primes)
@@ -82,13 +83,13 @@ def forge_one_polynomial(
                 sys.exit(1)
 
     find_and_store_best_candidate(
-        str(path_folder_candidates), num_candidates, alpha, path_forged_poly
+        str(path_folder_candidates), num_candidates, target_murphyE, path_forged_poly
     )
     return num_candidates
 
 
 def find_and_store_best_candidate(
-    path_folder_candidates, num_candidates, target_alpha, path_forged_poly
+    path_folder_candidates, num_candidates, target_murphyE, path_forged_poly,
 ):
 
     LOGGER.info("Start ranking candidate polynomials")
@@ -98,13 +99,14 @@ def find_and_store_best_candidate(
         polynomial_file = os.path.join(path_folder_candidates, f"{i}", "forged.poly")
         candidate = import_from_cado_file(polynomial_file)
         candidate.compute_score()
-        alpha =  candidate.stats.alpha
-        candidates[i] = (candidate, alpha)
-    best_candidate_key = min(candidates, key=lambda x:abs(candidates[x][1] - target_alpha))
+        murphyE =  candidate.stats.MurphyE
+        candidates[i] = (candidate, murphyE)
+    best_candidate_key = min(candidates, key=lambda x:abs(candidates[x][1] - target_murphyE))
     best_candidate = candidates[best_candidate_key][0]
     LOGGER.info(
-        f"Logged the best candidate in {path_forged_poly}. Its alpha is {best_candidate.stats.alpha} while the target one is {target_alpha}."
+        f"Logged the best candidate in {path_forged_poly}. Its MurphyE is {best_candidate.stats.MurphyE} while the target one is {target_murphyE}."
     )
+    best_candidate.compute_score()
     best_candidate.export_to_file(
         path_forged_poly,
         header="Forged Polynomial",
@@ -141,6 +143,12 @@ def smallest_factor_resultant(polynomial_file):
 def runner_forge(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
 
+    # Added this for the ranking version where we use the MurphyE
+    cado_poly = import_from_cado_file(config.path_polynomials_cado / f"c{num_digits}.poly")
+    cado_poly.compute_score()
+    target_murphyE = cado_poly.stats.MurphyE
+    LOGGER.info(f"Reference murphyE is {target_murphyE}")
+
     with open(config.path_estimation_alpha, "r") as f:
         estimations = json.load(f)
 
@@ -165,7 +173,8 @@ def runner_forge(num_digits=None, path_workdir_root=None):
     df = load_csv_polyselect(config.path_polyselect_csv)
     skew = estimate_skewness(df, degree)
 
-    f_coeffs, g_coeffs = get_min_coeffs(df, degree)
+    f_coeffs, _ = get_min_coeffs(df, degree)
+    _, g_coeffs = get_quantile_coeffs(df, degree, 0.25)
 
     n_candidates = forge_one_polynomial(
         degree,
@@ -180,6 +189,7 @@ def runner_forge(num_digits=None, path_workdir_root=None):
         config.n_paths,
         config.alpha_tolerance,
         config.bound_p_alpha,
+        target_murphyE,
         config.bound_divisors_resultant
     )
 

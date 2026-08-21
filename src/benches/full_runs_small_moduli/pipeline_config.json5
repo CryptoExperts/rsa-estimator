@@ -6,7 +6,7 @@
     "n_threads": 100,
 
     // Set the number of samples the polyselect algorithm generates befjjj
-    "n_polyselect_tries": 100,
+    "n_polyselect_tries": 200,
 
     //Set the number of special-q's considered for each ad value in polyselect
     "polyselect_nq": 25000,
@@ -21,7 +21,7 @@
     "alpha_tolerance": 0.1,
 
     // Set the bound on the primes for the computation of alpha
-    "bound_p_alpha": 200,
+    "bound_p_alpha": 300,
 
     // Set the number of paths that the forging algorithm will consider
     "n_paths": 10,

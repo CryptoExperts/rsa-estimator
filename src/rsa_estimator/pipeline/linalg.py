@@ -52,9 +52,9 @@ def compute_block_properties(config, shape, density):
 
 def generate_random_block(config, shape_block, density_block):
     args = config.cado_configs.config_linalg.compile_random_matrix_command(
-        density_block, config.path_random_matrix
+        shape_block[0], shape_block[1], density_block, config.path_random_matrix
     )
-    random_matrix(shape_block, args)
+    random_matrix(args)
     # now generate the companiion fils (.cw.bin and .rw.bin)
     args_mfscan = config.cado_configs.config_linalg.compile_mfscan2_command(
         config.path_random_matrix
@@ -83,8 +83,8 @@ def run_one_iteration_of_krylov_on_one_block(config):
 
 
 
-def runner():
-    config = load_config_for_runners()
+def runner_linalg(num_digits=None, path_workdir_root=None):
+    config = load_config_for_runners(num_digits, path_workdir_root)
     assert config.path_matrix_bin.exists()
     shape, density = read_matrix_properties(config)
     shape_block, density_block = compute_block_properties(config, shape, density)

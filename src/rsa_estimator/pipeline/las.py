@@ -10,8 +10,10 @@ from .config_pipeline import load_config_for_runners
 
 LOGGER = logging.getLogger(__name__)
 
-def run_las(
-    configs_holder, path_polynomial, path_factor_base, path_output_las, mode="estimator", t=None, n_samples=None
+
+
+def run_las_on_block(
+    configs_holder, path_polynomial, path_factor_base, path_output_las, q0, q1, t=None, n_samples=None
 ):
     LOGGER.info(f"Running Las for polynomial {path_polynomial}. Storing results in {path_output_las}")
 
@@ -23,7 +25,8 @@ def run_las(
             path_polynomial,
             path_factor_base,
             path_output_las,
-            mode=mode,
+            q0=q0,
+            q1=q1,
             t=t,
             n_sample=n_samples,
         ),
@@ -49,17 +52,19 @@ def parse_and_export_results_las(path_relations):
 def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
     # Run las only on the forged poly
     config = load_config_for_runners(num_digits, path_workdir_root)
-    run_las(
+    qmin = config.cado_configs.config_las.qmin
+    run_las_on_block(
         config.cado_configs,
         config.path_forged_poly,
         config.path_factor_base,
         config.path_forged_relations,
-        mode="estimator",
+        q0=qmin,
+        q1=2*qmin,
         t=config.n_threads,
         n_samples=config.n_special_q,
     )
 
-    data = parse_and_export_results_las(config.path_forged_relations)
+    data = parse_and_export_results_las(f"{config.path_forged_relations}_{qmin}_{2*qmin}")
     update_manifest(config, "las", files=[
         config.path_factor_base,
         config.path_forged_relations,
