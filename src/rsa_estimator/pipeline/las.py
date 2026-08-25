@@ -2,7 +2,7 @@ import logging
 
 from numpy import mean
 
-from rsa_estimator.cado.commands import las
+from rsa_estimator.cado.commands import las, las_without_makefb
 from rsa_estimator.parsing.parse_las import parse_log_las, plot_relations
 from rsa_estimator.pipeline.linalg import update_manifest
 
@@ -13,24 +13,32 @@ LOGGER = logging.getLogger(__name__)
 
 
 def run_las_on_block(
-    configs_holder, path_polynomial, path_factor_base, path_output_las, q0, q1, t=None, n_samples=None
+    configs_holder, path_polynomial, path_factor_base, path_output_las, q0, q1, t=None, n_samples=None, with_makefb=True
 ):
     LOGGER.info(f"Running Las for polynomial {path_polynomial}. Storing results in {path_output_las}")
 
-    las(
-        configs_holder.config_las.compile_command_makefb(
-            path_polynomial, path_factor_base
-        ),
-        configs_holder.config_las.compile_command_las(
-            path_polynomial,
-            path_factor_base,
-            path_output_las,
-            q0=q0,
-            q1=q1,
-            t=t,
-            n_sample=n_samples,
-        ),
+    args_las =   configs_holder.config_las.compile_command_las(
+        path_polynomial,
+        path_factor_base,
+        path_output_las,
+        q0=q0,
+        q1=q1,
+        t=t,
+        n_sample=n_samples,
     )
+
+    if with_makefb:
+        args_makefb = configs_holder.config_las.compile_command_makefb(
+            path_polynomial, path_factor_base
+        )
+        las(
+            args_makefb,
+            args_las
+        )
+    else:
+        las_without_makefb(
+            args_las
+        )
 
 
 

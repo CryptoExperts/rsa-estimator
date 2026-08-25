@@ -18,7 +18,8 @@ def read_matrix_properties(config):
     size_cols = config.path_matrix_bin_cw.stat().st_size
     num_cols = size_cols // 4  # the weight of each column is stored on a 32-bit integer
 
-    shape = (num_rows, num_cols)
+    shape = (num_rows * config.shrink_factor, num_cols * config.shrink_factor)
+    LOGGER.info(f"Read a matrix of shape ({num_rows}, {num_cols}). Upscaled by a factor of {config.shrink_factor} to get a matrix of shape {shape} ")
 
     # average the number of ones each row
     with open(config.path_matrix_bin_rw, "rb") as f:
@@ -27,6 +28,9 @@ def read_matrix_properties(config):
             density += struct.unpack("<I", chunk)[0]
 
     density /= num_rows
+    LOGGER.info(f"Density read: {density} ")
+
+
     update_manifest(
         config, "linalg",  dict={"shape":shape, "density":density}
     )

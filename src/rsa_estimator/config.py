@@ -235,14 +235,14 @@ class ConfigsHolder:
 
 class ConfigFilter(Config):
     def compile_purge_command(
-        self, path_purged_file, path_outputs, t
+        self, path_purged_file, path_relations, t
     ):
         purge = {
             "out": path_purged_file,
             "keep": self.keep,
             "t": t,
         }
-        return compile_command_from_dict(purge) + path_outputs
+        return compile_command_from_dict(purge) + [path_relations]
 
     def compile_merge_command(self, path_merged_file, path_purged_file, skip, t):
         purge = {
@@ -295,6 +295,7 @@ class ConfigLinalg(Config):
             "thr": "1x1",  # we bench only one chunk
             "seed": 1,
             # "full_report": 1,
+            "balancing_options": "reorder=columns",
             "wdir": path_wdir,
         }
         return compile_command_from_dict(krylov)

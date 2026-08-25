@@ -1,5 +1,5 @@
 from subprocess import CalledProcessError
-
+from concurrent.futures import ThreadPoolExecutor
 from .runner import run_cado
 
 
@@ -20,6 +20,8 @@ def las(args_makefb, args_las):
     run_cado("sieve/makefb", *args_makefb)
     run_cado("sieve/las", *args_las)
 
+def las_without_makefb(args_las):
+    run_cado("sieve/las", *args_las)
 
 def freerel(args):
     run_cado("sieve/freerel", *args)

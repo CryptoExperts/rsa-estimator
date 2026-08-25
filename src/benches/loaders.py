@@ -161,6 +161,40 @@ def load_all_data_las_forged(sizes, path):
 
 
 
+#########05_linalg
+def load_properties_matrix(config):
+    data = Manifest.load("linalg", config.path_manifest_linalg).dict
+    return{
+        "nrows": data["shape"][0],
+        "ncols": data["shape"][1],
+        "density":data["density"],
+        "nrows_block": data["shape_block"][0],
+        "ncols_block": data["shape_block"][1],
+        "density_block": data["density_block"],
+    }
+
+def load_all_data_properties_matrix(sizes, path):
+    records = []
+    for size in sizes:
+        path_digit = path / f"{size}"
+        config = ConfigPipeline.unserialize(path_digit)
+        records.append(load_properties_matrix(config))
+    return pd.DataFrame.from_records(records, index=pd.Index(sizes, name='num_digits'))
+
+
+def load_time_linalg(config):
+    return Manifest.load("linalg", config.path_manifest_linalg).dict["total_time"]
+
+
+def load_all_times_linalg(sizes, path):
+    times = []
+    for size in sizes:
+        path_digit = path / f"{size}"
+        config = ConfigPipeline.unserialize(path_digit)
+        times.append(float(load_time_linalg(config)))
+    return pd.Series(times, index=pd.Index(sizes, name='num_digits'))
+
+
 ###########BASELINE#########
 def load_data_cado_poly(config, size):
     cado_poly = import_from_cado_file(config.path_cado.parent / "parameters" / "polynomials" / f"c{size}.poly" )
