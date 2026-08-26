@@ -1,6 +1,5 @@
 import re
 
-from pandas.core._numba.executor import generate_apply_looper
 
 def generate_regexp_for_step(step):
    return re.compile(rf"Timings for {step}: \(cpu\) ([\d.]+)")

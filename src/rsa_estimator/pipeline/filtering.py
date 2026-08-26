@@ -1,8 +1,7 @@
 import logging
 import pathlib
-from math import log, ceil
+from math import log
 
-from rsa_estimator.parsing.parse_purge import NegativeExcess
 from rsa_estimator.cado.commands import (
     PurgeError,
     fake_rels,
@@ -11,12 +10,11 @@ from rsa_estimator.cado.commands import (
     purge,
     replay,
 )
-from rsa_estimator.parsing.parse_purge import parse_excess_purge
+from rsa_estimator.parsing.parse_purge import NegativeExcess, parse_excess_purge
 from rsa_estimator.pipeline.las import run_las_on_block
 
 from .config_pipeline import load_config_for_runners
-from .manifest import update_manifest, Manifest
-from rsa_estimator.config import ConfigLas
+from .manifest import update_manifest
 
 LOGGER = logging.getLogger(__name__)
 

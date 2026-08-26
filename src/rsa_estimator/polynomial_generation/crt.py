@@ -2,7 +2,7 @@ import itertools
 import logging
 import os
 import sys
-from math import floor, gcd, prod, sqrt
+from math import gcd, prod, sqrt
 from random import sample
 
 import galois

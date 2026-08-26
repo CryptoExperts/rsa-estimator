@@ -16,7 +16,7 @@ def load_polyselect_csv(csv_path: str, index: str = "idx") -> pd.DataFrame:
         if df[col].dtype == object:
             try:
                 df[col] = pd.to_numeric(df[col])
-            except:
+            except ValueError:
                 pass
 
     return df

@@ -1,13 +1,15 @@
 import json
 import logging
 
+from rsa_estimator.cado.commands import bwc_pl, mf_scan2, random_matrix
+from rsa_estimator.pipeline.config_pipeline import (
+    load_config_for_runners as load_config_pipeline,
+)
 from rsa_estimator.pipeline.filtering import run_merge, run_purge, run_replay
 from rsa_estimator.pipeline.las import parse_and_export_results_las, run_las_on_block
 from rsa_estimator.pipeline.linalg import update_manifest
 from rsa_estimator.pipeline.manifest import Manifest
 from rsa_estimator.polynomial import import_from_cado_file
-from rsa_estimator.pipeline.config_pipeline import load_config_for_runners as load_config_pipeline
-from rsa_estimator.cado.commands import random_matrix, mf_scan2, bwc_pl
 
 from .config_baseline import load_config_for_runners
 

@@ -1,7 +1,9 @@
-from .paths import get_cado_build_dir
-from subprocess import CalledProcessError
-from .runner import run_cado
 import os
+from subprocess import CalledProcessError
+
+from .paths import get_cado_build_dir
+from .runner import run_cado
+
 
 def polyselect(args, stdout=None):
     run_cado("polyselect/polyselect", *args, stdout=stdout)

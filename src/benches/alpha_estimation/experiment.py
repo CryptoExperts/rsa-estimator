@@ -12,7 +12,6 @@ from rsa_estimator.parsing.parse_polyselect import (
 from rsa_estimator.pipeline.lognorm_estimation import compute_realistic_incr
 from rsa_estimator.pipeline.rotation_gain import (
     compute_l_inf,
-    compute_projective_alpha,
     expected_rotation_gain_from_loginf,
 )
 from rsa_estimator.polynomial_generation.crt import compute_primes_projective

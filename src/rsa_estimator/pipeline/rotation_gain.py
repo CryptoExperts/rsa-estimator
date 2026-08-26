@@ -1,8 +1,8 @@
 import json
 import logging
 from math import exp, inf, log, prod, sqrt
-import pandas as pd
 
+import pandas as pd
 from scipy.stats import linregress
 
 from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
@@ -53,9 +53,6 @@ def estimate_skewness(df, degree):
 #     assert skew > 0, f"1536 / (7 * pi) * exp(2 * {lognorm}) / {ad_minus_two_mean}**2={skew}"
 #     return skew
 
-
-def compute_projective_alpha(df, degree):
-    return df.apply(lambda row: compute_projective_alpha(row, degree), axis=1)
 
 def compute_l_inf(df, degree):
     coeff_cols = [f"opt_c{i}" for i in range(degree + 1)]

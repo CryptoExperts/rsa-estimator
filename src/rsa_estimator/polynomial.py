@@ -90,9 +90,9 @@ Y1: {self.g[1]}\n"""
                 current = self.copy()
                 current.skew = s
                 current.compute_score()
-                l = current.stats.lognorm
-                if l < best_l:
-                    best_l = l
+                current_lognorm = current.stats.lognorm
+                if current_lognorm < best_l:
+                    best_l = current_lognorm
                     best_s = s
         self.skew = best_s
 

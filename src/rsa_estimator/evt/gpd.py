@@ -61,7 +61,7 @@ def plot_distrib_and_hist_gpd(serie, model):
     threshold = model["threshold"]
     tail = serie[serie < threshold]
     y = (threshold - tail).to_numpy()  # positive excesses
-    ax = sns.histplot(y, stat="density")
+    sns.histplot(y, stat="density")
 
     x = np.linspace(y.min(), y.max(), 500)
     y_pdf = [genpareto(model["shape"], scale=model["scale"]).pdf(xi) for xi in x]
@@ -94,7 +94,6 @@ def meta_fit_gpd(serie, fracs=[i / 100 for i in range(20, 0, -1)], plotting=Fals
     scales = [m["scale"] for m in models]
     locs = [m["loc"] for m in models]
     thresholds = [m["threshold"] for m in models]
-    n_tails = [m["n_exceedances"] for m in models]
 
     idx_best_frac, best_shape, _ = best_rolling_mean_and_std(shapes)
     _, best_loc, _ = best_rolling_mean_and_std(locs)

@@ -1,9 +1,9 @@
 import json
-import galois
 import re
-from numpy import inf
 
+import galois
 import pandas as pd
+from numpy import inf
 
 from baseline.config_baseline import ConfigBaseline
 from rsa_estimator.parsing.parse_bwc import parse_log_bwc
