@@ -6,6 +6,7 @@ from numpy import inf
 import pandas as pd
 
 from baseline.config_baseline import ConfigBaseline
+from rsa_estimator.parsing.parse_bwc import parse_log_bwc
 from rsa_estimator.parsing.parse_polyselect import (
     load_csv_polyselect,
 )
@@ -61,7 +62,8 @@ def load_estimations(config):
 def load_all_estimations(sizes, path):
     data = {
         "estimation_lognorm": [],
-        "estimation_alpha": []
+        "estimation_alpha": [],
+        "estimation_E-score": []
     }
     for size in sizes:
         path_digit = path / f"{size}"
@@ -69,6 +71,7 @@ def load_all_estimations(sizes, path):
         estimations_digits = load_estimations(config)
         data["estimation_lognorm"].append(estimations_digits["estimation_lognorm"])
         data["estimation_alpha"].append(estimations_digits["estimation_alpha"])
+        data["estimation_E-score"].append(estimations_digits["estimation_lognorm"] + estimations_digits["estimation_alpha"])
     return pd.DataFrame(data, index=pd.Index(sizes, name='num_digits'))
 
 
@@ -101,9 +104,9 @@ def load_data_candidates(config):
 
     data_polynomials = []
     for i in range(n_candidates):
-        data_polynomials.append([polynomials[i].stats.lognorm, polynomials[i].stats.alpha, polynomials[i].stats.MurphyE, polynomials[i].compute_resultant(), signs[i], polynomials[i].g[0], polynomials[i].g[1]])
+        data_polynomials.append([polynomials[i].stats.lognorm, polynomials[i].stats.alpha, polynomials[i].stats.E, polynomials[i].stats.MurphyE, polynomials[i].compute_resultant(), signs[i], polynomials[i].g[0], polynomials[i].g[1]])
 
-    df = pd.DataFrame.from_records(data_polynomials, columns=["candidate_lognorm", "candidate_alpha", "candidate_MurphyE", 'resultant', 'signs', 'Y0', 'Y1'])
+    df = pd.DataFrame.from_records(data_polynomials, columns=["candidate_lognorm", "candidate_alpha", "candidate_E-score", "candidate_MurphyE", 'resultant', 'signs', 'Y0', 'Y1'])
 
     df["divisor_resultant"] = [smallest_factor_resultant(file) for file in polynomial_files]
 
@@ -119,6 +122,7 @@ def load_data_candidates(config):
     forged = {
         "forged_lognorm":forged_poly.stats.lognorm,
         "forged_alpha" : forged_poly.stats.alpha,
+        "forged_E-score" : forged_poly.stats.E,
         "forged_MurphyE": forged_poly.stats.MurphyE,
         "forged_divisor_resultant": divisor_resultant_forged_poly
     }
@@ -203,6 +207,7 @@ def load_data_cado_poly(config, size):
     cado = {
         "cado_lognorm":cado_poly.stats.lognorm,
         "cado_alpha" : cado_poly.stats.alpha,
+        "cado_E-score": cado_poly.stats.E,
         "cado_MurphyE": cado_poly.stats.MurphyE,
         "cado_Y0": cado_poly.g[0],
         "cado_Y1": cado_poly.g[1]
@@ -240,3 +245,14 @@ def load_all_data_las_baseline_archive(sizes, path):
         path_manifest = path / f"{size}_baseline_archive/las/las.manifest"
         avgs.append(Manifest.load("las", path_manifest).dict["avg_relations"])
     return pd.Series(avgs, index=pd.Index(sizes, name='num_digits'))
+
+
+###### Load linalg results for baseline
+def load_all_timings_linalg_baseline(sizes, path):
+    timings = []
+    for size in sizes:
+        path_digit = path / f"{size}_baseline"
+        config = ConfigBaseline.unserialize(path_digit)
+        path_log_bwc = config.path_log_bwc
+        timings.append(parse_log_bwc(path_log_bwc))
+    return pd.DataFrame.from_records(timings, index=pd.Index(sizes, name='num_digits'))

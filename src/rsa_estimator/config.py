@@ -14,6 +14,15 @@ def compile_command_from_dict(dict):
     return args
 
 
+def compile_command_from_dict_for_perl(dict):
+    args = []
+    for key, value in dict.items():
+        if type(value) is not bool:
+            args += [f"{key}={value}"]
+        elif value:
+            args += [f"{key}"]
+    return args
+
 class Config:
     def __init__(self, data):
         for key, value in data.items():
@@ -309,3 +318,16 @@ class ConfigLinalg(Config):
             "mfile": path_random_matrix,
         }
         return compile_command_from_dict(args)
+
+    def compile_bwc_pl_command(self, grid_thread, path_matrix, workdir):
+        args = {
+            "thr": grid_thread,
+            "m": self.m,
+            "n": self.n,
+            "prime": 2,
+            "nullspace": "left",
+            "matrix": path_matrix,
+            "wdir": workdir,
+            "balancing_options": "reorder=columns"
+        }
+        return compile_command_from_dict_for_perl(args)

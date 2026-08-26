@@ -1,7 +1,7 @@
+from .paths import get_cado_build_dir
 from subprocess import CalledProcessError
-from concurrent.futures import ThreadPoolExecutor
 from .runner import run_cado
-
+import os
 
 def polyselect(args, stdout=None):
     run_cado("polyselect/polyselect", *args, stdout=stdout)
@@ -78,3 +78,11 @@ def random_matrix(args):
 
 def mf_scan2(args):
     run_cado("linalg/bwc/mf_scan2", *args)
+
+
+
+def bwc_pl(args, stdout):
+    os.putenv("BWC_BINDIR", get_cado_build_dir() / "linalg" / "bwc")
+    # TODO: set the MPI_DIR
+    args = [str(get_cado_build_dir() / "linalg/bwc/bwc.pl"), ":complete"] + args
+    run_cado("/usr/bin/perl", *args, absolute_cmd=True, stdout=stdout)

@@ -7,7 +7,7 @@ from rsa_estimator.pipeline.linalg import update_manifest
 from rsa_estimator.pipeline.manifest import Manifest
 from rsa_estimator.polynomial import import_from_cado_file
 from rsa_estimator.pipeline.config_pipeline import load_config_for_runners as load_config_pipeline
-from rsa_estimator.cado.commands import random_matrix, mf_scan2
+from rsa_estimator.cado.commands import random_matrix, mf_scan2, bwc_pl
 
 from .config_baseline import load_config_for_runners
 
@@ -83,14 +83,18 @@ def generate_random_matrix(config_baseline, shape, density):
     mf_scan2(args_mfscan)
 
 
-def runner_linalg(num_digits=None, path_workdir_baseline=None, path_workdir_estimator=None):
-    config = load_config_for_runners(num_digits, path_workdir_baseline)
+def runner_linalg_baseline(num_digits=None, path_workdir=None):
+    config = load_config_for_runners(num_digits, path_workdir)
 
     # retrieve the expected size of the matrix
-    config_pipeline = load_config_pipeline(num_digits, path_workdir_estimator)
+    config_pipeline = load_config_pipeline(num_digits, path_workdir)
     shape, density = Manifest.load("linalg", config_pipeline.path_manifest_linalg).dict["shape"], Manifest.load("linalg", config_pipeline.path_manifest_linalg).dict["density"]
+    LOGGER.info(f"Shape read: {shape}")
 
     # generate a random matrix of the appropriate size
     generate_random_matrix(config, shape, density)
+    LOGGER.info(f"Matrix stored at {config.path_random_matrix}")
 
     # run the bwc.pl script
+    args_bwc = config.cado_configs.config_linalg.compile_bwc_pl_command(config.grid_thread, config.path_random_matrix, config.path_workdir_linalg)
+    bwc_pl(args_bwc, stdout=config.path_log_bwc)

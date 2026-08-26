@@ -74,8 +74,10 @@ class ConfigBaseline:
         self.path_folder_linalg.mkdir(parents=False, exist_ok=True)
         self.path_log_krylov = self.path_folder_linalg / "krylov.log"
         self.path_manifest_linalg = self.path_folder_linalg / "linalg.manifest"
-        self.path_random_matrix = self.path_filder_linalg / "random_matrix.bin"
-
+        self.path_random_matrix = self.path_folder_linalg / "random_matrix.bin"
+        self.path_workdir_linalg = self.path_folder_linalg/"wdir"
+        self.path_workdir_linalg.mkdir(parents=False, exist_ok=True)
+        self.path_log_bwc = self.path_folder_linalg / "bwc.log"
 
 
 

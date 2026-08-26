@@ -9,6 +9,7 @@ LOGGER = logging.getLogger(__name__)
 def run_cado(
     cmd: str,
     *args,
+    absolute_cmd=False,
     check: bool = True,
     text: bool = True,
     echo_cmd: bool = True,
@@ -21,7 +22,10 @@ def run_cado(
         assert stdout is None and stderr is None
 
     bin_dir = get_cado_build_dir()
-    full_cmd = [str(bin_dir / cmd), *map(str, args)]
+    if absolute_cmd:
+        full_cmd = [cmd, *map(str, args)]
+    else:
+        full_cmd = [str(bin_dir / cmd), *map(str, args)]
 
     if echo_cmd:
         LOGGER.info(f"Running: {' '.join(full_cmd)}")

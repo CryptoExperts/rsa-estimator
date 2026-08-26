@@ -127,9 +127,3 @@ def parse_log_krylov(path):
     if m is None:
         raise ValueError(f"Unable to parse the file {path}")
     return m.groupdict()
-
-
-if __name__ == "__main__":
-    parse_log_krylov(
-        "/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/pipeline/data/125/linalg/krylov.log"
-    )
