@@ -14,9 +14,6 @@ LOGGER = logging.getLogger(__name__)
 
 class ConfigBaseline:
     """Config to harness real runs of Cado"""
-    DEFAULTS = {"allow_erasing_previous_data": False}
-
-
     def __init__(self, data):
         for key, value in data.items():
             setattr(self, key, value)
@@ -91,7 +88,7 @@ class ConfigBaseline:
         if not self.path_cado.exists():
             LOGGER.critical(f"Could not find Cado-NFS installation at {self.path_cado}")
             raise FileNotFoundError
-        self.path_parameters_cado = self.path_cado / "parameters/"
+        self.path_parameters_cado = self.path_cado.parent / "parameters/"
         self.path_polynomials_cado = self.path_parameters_cado / "polynomials"
 
 

@@ -14,6 +14,7 @@ from rsa_estimator.pipeline.config_pipeline import ConfigPipeline
 from rsa_estimator.pipeline.forging import smallest_factor_resultant
 from rsa_estimator.pipeline.manifest import Manifest
 from rsa_estimator.polynomial import import_from_cado_file
+from rsa_estimator.cado.parameters import parse_polyselect_params_from_path
 
 
 def load_sizes(path):
@@ -200,6 +201,23 @@ def load_all_times_linalg(sizes, path):
 
 
 ###########BASELINE#########
+
+def load_all_cado_parameters(sizes, path):
+    all_parameters = []
+    for size in sizes:
+        path_digit = path / f"{size}_baseline"
+        config = ConfigBaseline.unserialize(path_digit)
+        path_params = config.path_parameters_cado / "factor" / f"params.c{size}"
+        param_dict = parse_polyselect_params_from_path(path_params)
+        params_clean = {}
+        for step in param_dict:
+            for key, value in param_dict[step].items():
+                params_clean[key] = value
+        all_parameters.append(params_clean)
+    return pd.DataFrame.from_records(all_parameters, index=pd.Index(sizes, name='num_digits'))
+
+
+
 def load_data_cado_poly(config, size):
     cado_poly = import_from_cado_file(config.path_cado.parent / "parameters" / "polynomials" / f"c{size}.poly" )
     cado_poly.compute_score()
@@ -255,4 +273,6 @@ def load_all_timings_linalg_baseline(sizes, path):
         config = ConfigBaseline.unserialize(path_digit)
         path_log_bwc = config.path_log_bwc
         timings.append(parse_log_bwc(path_log_bwc))
-    return pd.DataFrame.from_records(timings, index=pd.Index(sizes, name='num_digits'))
+    df = pd.DataFrame.from_records(timings, index=pd.Index(sizes, name='num_digits'))
+    df["total"] = df[df.columns].sum(axis=1)
+    return df

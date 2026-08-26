@@ -1,8 +1,8 @@
 import seaborn as sns
 
 PALETTE = [
-    "#fd961e",
     "#95989b",
+    "#fd961e",
     "#59f8e8",
     "#941c2f",
     "#03191e",

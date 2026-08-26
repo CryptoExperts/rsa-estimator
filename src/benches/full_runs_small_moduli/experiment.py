@@ -19,7 +19,7 @@ def wrapper_runners_steps(num_digits):
     runner_setup_baseline(num_digits, path_workdir_root)
     # runner_score(num_digits, path_workdir_root)
     # runner_las(num_digits, path_workdir_root)
-    runner_linalg_baseline(num_digits, path_workdir_root)
+    # runner_linalg_baseline(num_digits, path_workdir_root)
 
     # # Run the estimator on the size
     # setup_pipeline(num_digits, path_workdir_root_override=path_workdir_root)

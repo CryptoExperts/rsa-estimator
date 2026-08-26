@@ -1,6 +1,6 @@
 import re
 
-_RE_KV = re.compile(r"^\s*([A-Za-z0-9_.-]+)\s*=\s*(.*?)\s*$")
+_RE_KV = re.compile(r"^\s*([A-Za-z0-9_.-]+)\s*[:=]\s*(.*?)\s*$")
 _RE_INT = re.compile(r"^[+-]?\d+$")
 _RE_FLOAT = re.compile(r"^[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?$")
 
@@ -48,7 +48,7 @@ def parse_polyselect_params_from_path(path: str):
     """
     params = {"polyselect": {}, "las": {}, "filter": {}, "linalg": {}}
 
-    with open(path, "r", encoding="utf-8", errors="replace") as f:
+    with open(path, "r") as f:
         for raw_line in f:
             line = raw_line.strip()
             if not line or line.startswith("#"):
