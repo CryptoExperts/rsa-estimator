@@ -16,10 +16,10 @@ def wrapper_runners_steps(num_digits):
     LOGGER.debug(f"Running for {num_digits}")
 
     # # Run the scoring on the cado poly
-    runner_setup_baseline(num_digits, path_workdir_root)
+    # runner_setup_baseline(num_digits, path_workdir_root)
     # runner_score(num_digits, path_workdir_root)
     # runner_las(num_digits, path_workdir_root)
-    # runner_linalg_baseline(num_digits, path_workdir_root)
+    runner_linalg_baseline(num_digits, path_workdir_root)
 
     # # Run the estimator on the size
     # setup_pipeline(num_digits, path_workdir_root_override=path_workdir_root)
@@ -35,7 +35,7 @@ def wrapper_runners_steps(num_digits):
 
 
 def collect_all_data():
-    configure_logging()
+    configure_logging(file=pathlib.Path(__file__).parent / "small_moduli.log")
 
     path_manifest = pathlib.Path(__file__).parent / "data" / "sizes.manifest"
     with open(path_manifest, 'r') as f:

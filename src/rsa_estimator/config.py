@@ -306,6 +306,7 @@ class ConfigLinalg(Config):
             # "full_report": 1,
             "balancing_options": "reorder=columns",
             "wdir": path_wdir,
+            "save_submatrices":True
         }
         return compile_command_from_dict(krylov)
 
@@ -328,6 +329,7 @@ class ConfigLinalg(Config):
             "nullspace": "left",
             "matrix": path_matrix,
             "wdir": workdir,
-            "balancing_options": "reorder=columns"
+            "balancing_options": "reorder=columns",
+            "save_submatrices":1
         }
         return compile_command_from_dict_for_perl(args)

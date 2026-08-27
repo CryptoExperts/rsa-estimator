@@ -64,12 +64,12 @@ def setup_pipeline(num_digits, path_workdir_root_override=None):
     config.set_workdir(path_workdir)
 
 
-    # Set the path of the reference polynomial from cado (useful if we do some comparisons)
+    # # Set the path of the reference polynomial from cado (useful if we do some comparisons)
     path_cado_polynomial = path_cado_build.parent / "parameters" / "polynomials" / f"c{num_digits}.poly"
     if not path_cado_polynomial.exists():
         raise FileNotFoundError(f"The polynomial at {path_cado_polynomial} does not exists")
 
-    config.path_cado_polynomial = path_cado_polynomial
+    # config.path_cado_polynomial = path_cado_polynomial
 
     # Set the path to save the figures
     path_figures = path_workdir_root.parent / "figures"
