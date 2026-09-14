@@ -14,16 +14,15 @@ def polyselect_ropt(args, stdout=None):
 
 
 def score(inputfile, echo_cmd=True, *extra_args):
-    output = run_cado("polyselect/score", inputfile, *extra_args, capture_output=True, echo_cmd=echo_cmd)
+    output, _ = run_cado("polyselect/score", inputfile, *extra_args, capture_output=True, echo_cmd=echo_cmd)
     return output.stdout
 
-
-def las(args_makefb, args_las):
+def makefb(args_makefb):
     run_cado("sieve/makefb", *args_makefb)
-    run_cado("sieve/las", *args_las)
 
-def las_without_makefb(args_las):
-    run_cado("sieve/las", *args_las)
+def las(args_las):
+    _, timings = run_cado("sieve/las", *args_las)
+    return timings
 
 def freerel(args):
     run_cado("sieve/freerel", *args)
@@ -43,7 +42,7 @@ class PurgeError(Exception):
 
 def purge(path_log_file, args):
     try:
-        completed_process = run_cado("filter/purge", *args, capture_output=True)
+        completed_process, _ = run_cado("filter/purge", *args, capture_output=True)
         with open(path_log_file, "w") as f:
             f.write(completed_process.stdout)
             f.write(completed_process.stderr)
@@ -66,7 +65,7 @@ def replay(args):
 
 
 def krylov(path_log_file, args):
-    output = run_cado("linalg/bwc/krylov", *args, capture_output=True)
+    output, _ = run_cado("linalg/bwc/krylov", *args, capture_output=True)
     stdout = output.stdout
     stderr = output.stderr
     with open(path_log_file, "w") as f:

@@ -39,11 +39,13 @@ def parse_companion_file(path: str):
             yield row_idx, n
 
 
-def compute_shape_and_density(path: str):
+def compute_shape_and_density(path):
     # compute the density using the rows, then the columns, then checks if it's equal
-    _path_matrix = path + ".bin"
-    path_row_file = path + ".rw.bin"
-    path_col_file = path + ".cw.bin"
+    path = str(path)
+    if path[-4:] == ".bin":
+        path = path[:-4]
+    path_row_file = str(path) + ".rw.bin"
+    path_col_file = str(path) + ".cw.bin"
     counter_ones_row = 0
     counter_rows = 0
     for _, row_weight in parse_companion_file(path_row_file):
@@ -57,9 +59,3 @@ def compute_shape_and_density(path: str):
         counter_cols += 1
     assert counter_ones_col == counter_ones_row
     return counter_rows, counter_cols, density_per_row
-
-
-if __name__ == "__main__":
-    print(compute_shape_and_density("/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/full_runs_small_moduli/data/105/05_filtering/matrix"))
-    print(compute_shape_and_density("/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/full_runs_small_moduli/data/105/06_linalg/random_matrix"))
-    print(compute_shape_and_density("/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/full_runs_small_moduli/data/105_baseline/linalg/random_matrix"))

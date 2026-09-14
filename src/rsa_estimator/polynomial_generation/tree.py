@@ -118,7 +118,7 @@ def recurse_gen(
         if q_p2 == degree - 1 - int(p in projective_primes):
             continue
         # there are a few edge cases for which we can show that no candidate can exist. We skip them to save time
-        if (q_p2, p) in [(3, 5), (5, 7)]:
+        if (degree, q_p2, p) in [(5, 3, 5), (5, 5, 7)]:
             continue
         try:
             yield from recurse_gen(
@@ -146,6 +146,9 @@ def build_full_tree_gen(target_alpha, primes_set, threshold, degree, projective_
     )
     p = primes_set[0]
     for q_p in range(min(degree, p - 1), -1, -1):
+        # weird edge case that does not produce any candidate
+        if degree == 6 and 2 in projective_primes and q_p == 1:
+            continue
         try:
             yield from recurse_gen(
                 [q_p],

@@ -13,7 +13,7 @@ LOGGER = logging.getLogger(__name__)
 
 
 
-def setup_pipeline(num_digits, path_workdir_root_override=None):
+def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=True):
     # Lookup the pipeline config
     try:
         path_config_pipeline = os.environ["PATH_CONFIG_PIPELINE"]
@@ -65,11 +65,12 @@ def setup_pipeline(num_digits, path_workdir_root_override=None):
 
 
     # # Set the path of the reference polynomial from cado (useful if we do some comparisons)
-    path_cado_polynomial = path_cado_build.parent / "parameters" / "polynomials" / f"c{num_digits}.poly"
-    if not path_cado_polynomial.exists():
-        raise FileNotFoundError(f"The polynomial at {path_cado_polynomial} does not exists")
+    if load_cado_poly:
+        path_cado_polynomial = path_cado_build.parent / "parameters" / "polynomials" / f"c{num_digits}.poly"
+        if not path_cado_polynomial.exists():
+            raise FileNotFoundError(f"The polynomial at {path_cado_polynomial} does not exists")
 
-    # config.path_cado_polynomial = path_cado_polynomial
+        config.path_cado_polynomial = path_cado_polynomial
 
     # Set the path to save the figures
     path_figures = path_workdir_root.parent / "figures"

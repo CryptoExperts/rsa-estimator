@@ -26,6 +26,8 @@
     // Set the number of paths that the forging algorithm will consider
     "n_paths": 10,
 
+    "n_max_candidates_per_path":20,
+
     // Set the the degree of the rotation polynomials considered in the rotation gain estimator
     "degree_lambda": 1,
 

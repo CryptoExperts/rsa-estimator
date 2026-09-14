@@ -31,7 +31,6 @@ def fake_rels_on_block(config, q0, q1, nrels, override_output_file=None):
             q1,
             t=config.n_threads,
             n_samples=config.n_special_q,
-            with_makefb=False
         )
 
     args_fake_rels = config.cado_configs.compile_command_fake_rels(

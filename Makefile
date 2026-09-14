@@ -250,6 +250,28 @@ clean_linalg:
 	rm $(LINALG_STAMP)
 
 
+# ----------------------------------------------------------------------
+# Records reproduction
+# ----------------------------------------------------------------------
+
+
+full_runs_small_moduli:
+	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/full_runs_small_moduli/.env full_run_small_moduli
+
+
+
+
+reproduce_rsa_240:
+	env -u PATH_CONFIG_PIPELINE \
+	    uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/bench_records/.env records_240
+
+
+reproduce_rsa_250:
+	env -u PATH_CONFIG_PIPELINE \
+	    uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/bench_records/.env records_250
+
+
+
 
 
 # # test-fast:

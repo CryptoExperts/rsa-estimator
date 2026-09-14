@@ -75,6 +75,7 @@ class ConfigPipeline:
         self.path_folder_las = path_workdir / "04_las"
         self.path_folder_las.mkdir(parents=False, exist_ok=True)
         self.path_factor_base = self.path_folder_las / "factor_base.fb1.gz"
+        self.path_forged_relations_unique = self.path_folder_las / "forged_relations_unique.las"
         self.path_forged_relations = self.path_folder_las / "forged_relations.las"
         self.path_plot_relations = self.path_folder_las / "compare_las.png"
         self.path_real_relations = self.path_folder_las / "real_relations.las"

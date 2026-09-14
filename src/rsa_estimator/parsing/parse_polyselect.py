@@ -317,20 +317,18 @@ def write_csv_polyselect(
     for r in rows:
         r["degree_arg"] = degree_arg
 
-    df = pd.DataFrame(rows, columns=header)
+    df = pd.DataFrame(rows, columns=header, dtype=object)
     df.to_csv(out_path, index=False, encoding="utf-8")
 
     return df
 
-def load_csv_polyselect(path):
-    df = pd.read_csv(path, low_memory=False)
-    for i in range(4 + 1):
+def load_csv_polyselect(path, degree):
+    df = pd.read_csv(path, usecols=lambda x: x != 'n',  low_memory=False) # don't load n because it may not fit in int64
+    for i in range(degree + 1):
         col = f"opt_c{i}"
 
         numeric = pd.to_numeric(df[col], errors="coerce")
         invalid = df[col].notna() & numeric.isna()
-
-        # print(col, df[col].dtype)
 
         if invalid.any():
             print(df.loc[invalid, [col]])

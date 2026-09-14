@@ -295,6 +295,7 @@ def gen_candidate_polynomials_main(
     skew,
     original_low_degree_coeffs,
     n_paths,
+    n_max_candidates_per_path,
     alpha_tolerance,
     bound_p,
     smallest_divisor_resultant=None
@@ -322,6 +323,7 @@ def gen_candidate_polynomials_main(
 
     counter_path = 0
     for q_ps, alpha_attained in paths:
+        counter_candidates_per_path = 0
         path_has_produced = False
         if counter_path >= n_paths:
             return
@@ -337,6 +339,8 @@ def gen_candidate_polynomials_main(
         )
 
         for candidate in candidates:
+            if counter_candidates_per_path >= n_max_candidates_per_path:
+                break
             LOGGER.debug(f"Trying the candidate : {candidate}")
             for signs, coeffs_low_degrees, updated_skew in level_coeffs_low_degree(
                 candidate[:degree + 1 - len(precomputed_coeffs)],
@@ -385,6 +389,7 @@ def gen_candidate_polynomials_main(
                             "signs": signs,
                             "resultant": resultant,
                         }
+                        counter_candidates_per_path  += 1
                 else:
                     LOGGER.info("The GCD of the coefficients of f is not 1. Trying the next candidate")
             if path_has_produced:
@@ -403,6 +408,7 @@ def forge_polynomial(
     original_low_degree_coeffs,
     folder_candidates,
     n_paths,
+    n_max_candidates_per_path,
     alpha_tolerance,
     bound_p,
     smallest_divisor_resultant
@@ -420,6 +426,7 @@ def forge_polynomial(
             skew,
             original_low_degree_coeffs,
             n_paths,
+            n_max_candidates_per_path,
             alpha_tolerance,
             bound_p,
             smallest_divisor_resultant

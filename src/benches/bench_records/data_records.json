@@ -1,0 +1,9 @@
+{
+  "RSA-240":{
+      "raw_relations": 8936812502,
+      "unique_relations": 60119111051,
+      "matrix_n_rows": 282e6,
+      "density": 200,
+
+  }
+}

@@ -1,0 +1,16 @@
+{
+    // erase the prvious results when running the pipeline
+    "allow_erasing_previous_data": true,
+
+    // I'm not sure it is a good idea to keeep  a shrink factor here
+    "shrink_factor": 1,
+
+    // This one is used at least for purge.
+    "n_threads": 400,
+
+    // necessary to run the full linalg
+    "grid_thread": "12x8",
+
+    // 32 in estimate_matsize.sh. This one is used in merge
+    "value_skip_merge": 32,
+}

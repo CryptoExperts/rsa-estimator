@@ -82,8 +82,7 @@ class ConfigLas(Config):
         }
         return compile_command_from_dict(args_dict)
 
-    def compile_command_las(
-        self,
+    def common_dict_las(self,
         poly_file,
         fb_file,
         out_file,
@@ -91,7 +90,7 @@ class ConfigLas(Config):
         q1,
         n_sample=None,
         t=None,
-        memory_margin=75,
+        memory_margin=75
     ):
         if t is None:
             t = "auto"
@@ -104,24 +103,56 @@ class ConfigLas(Config):
             "lpb1": self.lpb1,
             "mfb0": self.mfb0,
             "mfb1": self.mfb1,
-            "dup": True,
-            "-dup-qmin": f"0,{self.qmin}",  # same than "q0",
-            "I": self.I,
             "random-sample": n_sample,
-            "seed": "123",
             "t": t,
             "q0": q0,
             "q1": q1,
             "out": f"{out_file}_{q0}_{q1}",
             "memory_margin": memory_margin,
             "adjust-strategy": 2,  # choice made in the records doc
-            "sqside": 1,  # "algebraic side"
+            "sqside": 1,  # "algebraic side",
             "v": True,
         }
+        if hasattr(self, "I"):
+            args_dict.update({"I" : self.I})
+        if hasattr(self, "A"):
+            args_dict.update({"A" : self.A})
         for optional in ["lambda0", "lambda1"]:
             if hasattr(self, optional):
                 args_dict[optional] = getattr(self, optional)
+        return args_dict
+
+
+    def compile_command_las(
+        self,
+        poly_file,
+        fb_file,
+        out_file,
+        q0,
+        q1,
+        n_sample=None,
+        t=None,
+        memory_margin=75,
+        with_dup_removal=False,
+        path_hint_table=None
+    ):
+
+        args_dict = self.common_dict_las(poly_file,fb_file,out_file, q0, q1, n_sample=n_sample, t=t, memory_margin=memory_margin)
+
+        if with_dup_removal:
+            args_dict.update({
+                "dup": True,
+                "-dup-qmin": f"0,{self.qmin}",  # same than "q0",
+            })
+
+        if path_hint_table:
+            args_dict.update({
+                "hint-table": path_hint_table
+            })
+
         return compile_command_from_dict(args_dict)
+
+
 
     def compile_command_freerel(self, poly_file, renumber_file, t):
         freerel = {
@@ -149,24 +180,9 @@ LUT_ARGUMENTS_POLYSELECT = {
 
 def clean_polyselect_config(config_dict):
     print(config_dict)
-    # treatment of adrange
-    if "adrange" in config_dict.keys():
-        if "admin" not in config_dict:
-            assert "admax" in config_dict
-            config_dict["admin"] = int(float(config_dict["admax"])) - int(
-                float(config_dict["adrange"])
-            )
-        elif "admax" not in config_dict:
-            assert "admin" in config_dict
-            config_dict["admax"] = int(float(config_dict["admin"])) + int(
-                float(config_dict["adrange"])
-            )
-        config_dict.pop("adrange")
-    else:
-        assert "admin" in config_dict and "admax" in config_dict
 
     new_elements = {}
-    keys_to_remove = []
+    keys_to_remove = ["adrange"] #remove adrange
     for key, value in config_dict.items():
         if key in LUT_ARGUMENTS_POLYSELECT:
             new_elements[LUT_ARGUMENTS_POLYSELECT[key]] = value
@@ -174,6 +190,9 @@ def clean_polyselect_config(config_dict):
     for key in keys_to_remove:
         config_dict.pop(key)
     config_dict.update(new_elements)
+
+    # add admin = 0 (seems to be default practice)
+    config_dict["admin"] = 0
     return config_dict
 
 

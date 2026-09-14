@@ -1,7 +1,7 @@
 import json
 import logging
 
-from rsa_estimator.cado.commands import bwc_pl, mf_scan2, random_matrix
+from rsa_estimator.cado.commands import bwc_pl, mf_scan2, random_matrix, makefb
 from rsa_estimator.pipeline.config_pipeline import (
     load_config_for_runners as load_config_pipeline,
 )
@@ -33,7 +33,16 @@ def runner_score(num_digits=None, path_workdir=None):
 
 def runner_las(num_digits=None, path_workdir=None):
     config = load_config_for_runners(num_digits, path_workdir)
-    run_las_on_block(
+
+    # Build the factor basis if it does not exist yet
+    if not config.path_factor_base.exists():
+        args_makefb = config.cado_configs.config_las.compile_command_makefb(
+            config.path_cado_polynomial, config.path_factor_base
+        )
+        makefb(args_makefb)
+
+
+    timings_rusage = run_las_on_block(
         config.cado_configs,
         config.path_cado_polynomial,
         config.path_factor_base,
@@ -43,6 +52,10 @@ def runner_las(num_digits=None, path_workdir=None):
         t=config.n_threads,
         n_samples=50
     )
+    update_manifest(config, "las", dict={
+        "timings_rusage": timings_rusage
+    })
+
 
     qmin = config.cado_configs.config_las.qmin
     data = parse_and_export_results_las(str(config.path_relations) + f"_{qmin}_{2*qmin}")

@@ -3,7 +3,7 @@ import logging
 import os
 import re
 import sys
-from math import gcd, inf, prod
+from math import gcd, inf, prod, ceil
 
 from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
 from rsa_estimator.polynomial import import_from_cado_file
@@ -13,6 +13,7 @@ from .config_pipeline import load_config_for_runners
 from .manifest import update_manifest
 from .rotation_gain import (
     estimate_skewness,
+    get_average_coeffs,
     get_min_coeffs,
     get_quantile_coeffs,
 )
@@ -31,6 +32,7 @@ def forge_one_polynomial(
     path_forged_poly,
     path_folder_candidates,
     n_paths,
+    n_max_candidates_per_path,
     alpha_tolerance,
     bound_p,
     target_murphyE,
@@ -44,7 +46,7 @@ def forge_one_polynomial(
     )
     old_head_coeff = f_coeffs[-1]
     f_coeffs[-1] = (
-        round(f_coeffs[-1] / product_projective_primes) * product_projective_primes
+        ceil(f_coeffs[-1] / product_projective_primes) * product_projective_primes
     )
     LOGGER.debug(
         f"Replaced original head coeff {old_head_coeff} by {f_coeffs[-1]} to include the projective primes."
@@ -71,6 +73,7 @@ def forge_one_polynomial(
             f_coeffs[: degree - 2],
             str(path_folder_candidates),
             n_paths,
+            n_max_candidates_per_path,
             alpha_tolerance,
             bound_p,
             smallest_divisor_resultant
@@ -105,7 +108,10 @@ def find_and_store_best_candidate(
         candidate.compute_score()
         murphyE =  candidate.stats.MurphyE
         candidates[i] = (candidate, murphyE)
-    best_candidate_key = min(candidates, key=lambda x:abs(candidates[x][1] - target_murphyE))
+    if target_murphyE is not None:
+        best_candidate_key = min(candidates, key=lambda x:abs(candidates[x][1] - target_murphyE))
+    else:
+        best_candidate_key = max(candidates, key=lambda x:candidates[x][1])
     best_candidate = candidates[best_candidate_key][0]
     LOGGER.info(
         f"Logged the best candidate in {path_forged_poly}. Its MurphyE is {best_candidate.stats.MurphyE} while the target one is {target_murphyE}."
@@ -144,14 +150,18 @@ def smallest_factor_resultant(polynomial_file):
         return factors[0]
 
 
-def runner_forge(num_digits=None, path_workdir_root=None):
-    config = load_config_for_runners(num_digits, path_workdir_root)
+def runner_forge(num_digits=None, path_workdir_root=None, with_target_MurphyE=True):
+    config = load_config_for_runners(num_digits, path_workdir_root, )
 
     # Added this for the ranking version where we use the MurphyE
-    cado_poly = import_from_cado_file(config.path_polynomials_cado / f"c{num_digits}.poly")
-    cado_poly.compute_score()
-    target_murphyE = cado_poly.stats.MurphyE
-    LOGGER.info(f"Reference murphyE is {target_murphyE}")
+    if with_target_MurphyE:
+        cado_poly = import_from_cado_file(config.path_polynomials_cado / f"c{num_digits}.poly")
+        cado_poly.compute_score()
+        target_murphyE = cado_poly.stats.MurphyE
+        LOGGER.info(f"Reference murphyE is {target_murphyE}")
+    else:
+        target_murphyE = None
+        LOGGER.info(f"Reference murphyE is {target_murphyE}")
 
     with open(config.path_estimation_alpha, "r") as f:
         estimations = json.load(f)
@@ -174,10 +184,10 @@ def runner_forge(num_digits=None, path_workdir_root=None):
     degree = config.cado_configs.config_polyselect.degree
     LOGGER.info(f"Starting forging with degree {degree}")
 
-    df = load_csv_polyselect(config.path_polyselect_csv)
+    df = load_csv_polyselect(config.path_polyselect_csv, config.cado_configs.config_polyselect.degree)
     skew = estimate_skewness(df, degree)
 
-    f_coeffs, _ = get_min_coeffs(df, degree)
+    f_coeffs, _ = get_quantile_coeffs(df, degree, 0.05) # this prevent to have zero in ad, but make sure it is small enough to not nmake the leveling algorithm crash
     _, g_coeffs = get_quantile_coeffs(df, degree, 0.25)
 
     n_candidates = forge_one_polynomial(
@@ -191,6 +201,7 @@ def runner_forge(num_digits=None, path_workdir_root=None):
         config.path_forged_poly,
         config.path_folder_candidates,
         config.n_paths,
+        config.n_max_candidates_per_path,
         config.alpha_tolerance,
         config.bound_p_alpha,
         target_murphyE,

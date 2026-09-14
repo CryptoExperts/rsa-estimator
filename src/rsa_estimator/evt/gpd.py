@@ -25,7 +25,7 @@ def best_rolling_mean_and_std(vector):
         stop += 1
         start += 1
     LOGGER.debug(f"Found a plateau in the GPD parameters: from idx {best_start} to idx {best_start + width_window}. The lowest variance obtained is {best_variance}")
-    return best_start, best_mean, best_variance
+    return best_start+width_window, best_mean, best_variance
 
 
 class TooFewExceedancesError(Exception):
@@ -96,8 +96,8 @@ def meta_fit_gpd(serie, fracs=[i / 100 for i in range(20, 0, -1)], plotting=Fals
     thresholds = [m["threshold"] for m in models]
 
     idx_best_frac, best_shape, _ = best_rolling_mean_and_std(shapes)
-    _, best_loc, _ = best_rolling_mean_and_std(locs)
-    _, best_scale, _ = best_rolling_mean_and_std(scales)
+    best_loc = locs[idx_best_frac]
+    best_scale = scales[idx_best_frac]
     best_n_tail = round(fracs[idx_best_frac] * serie.size)
     best_threshold = thresholds[idx_best_frac]
 

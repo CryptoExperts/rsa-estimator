@@ -56,7 +56,7 @@ def data_collection(config, n_polyselect_tries, degree):
 
     # Recompute the incr to run a "reduced" polyselect
     original_incr, increased_incr = compute_realistic_incr(
-        config.cado_configs.config_polyselect, n_polyselect_tries
+        config.cado_configs.config_polyselect, n_polyselect_tries, config.n_threads
     )
 
     # Run the polyselect, parse it and format to CSV

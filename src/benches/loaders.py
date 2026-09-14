@@ -14,8 +14,9 @@ from rsa_estimator.pipeline.config_pipeline import ConfigPipeline
 from rsa_estimator.pipeline.forging import smallest_factor_resultant
 from rsa_estimator.pipeline.manifest import Manifest
 from rsa_estimator.polynomial import import_from_cado_file
+from rsa_estimator.cado.commands import mf_scan2
 from rsa_estimator.cado.parameters import parse_polyselect_params_from_path
-
+from rsa_estimator.parsing.parse_matrix import compute_shape_and_density
 
 def load_sizes(path):
     with open(path, "r") as f:
@@ -27,7 +28,7 @@ def load_sizes(path):
 
 def load_data_polyselect(config):
     """ Returns both the csv and the timings"""
-    return load_csv_polyselect(config.path_polyselect_csv), Manifest.load("polyselect", config.path_manifest_polyselect)
+    return load_csv_polyselect(config.path_polyselect_csv, config.cado_configs.config_polyselect.degree), Manifest.load("polyselect", config.path_manifest_polyselect)
 
 
 def load_all_data_polyselect(sizes, path):
@@ -237,7 +238,7 @@ def load_data_cado_poly(config, size):
 def load_all_data_cado_polys(sizes, path):
     all_data = []
     for size in sizes:
-        path_digit = path / f"{size}_baseline_archive"
+        path_digit = path / f"{size}_baseline"
         config = ConfigBaseline.unserialize(path_digit)
         all_data.append(load_data_cado_poly(config,size))
     keys = all_data[0].keys()
@@ -257,12 +258,6 @@ def load_all_data_las_baseline(sizes, path):
     return pd.Series(avgs, index=pd.Index(sizes, name='num_digits'))
 
 
-def load_all_data_las_baseline_archive(sizes, path):
-    avgs = []
-    for size in sizes:
-        path_manifest = path / f"{size}_baseline_archive/las/las.manifest"
-        avgs.append(Manifest.load("las", path_manifest).dict["avg_relations"])
-    return pd.Series(avgs, index=pd.Index(sizes, name='num_digits'))
 
 
 ###### Load linalg results for baseline
@@ -276,3 +271,50 @@ def load_all_timings_linalg_baseline(sizes, path):
     df = pd.DataFrame.from_records(timings, index=pd.Index(sizes, name='num_digits'))
     df["total"] = df[df.columns].sum(axis=1)
     return df
+
+
+def run_mf_scan_on_all_blocks(path, h_side, v_side):
+    for h in range(h_side):
+        for v in range(v_side):
+            path_block = path / f"random_matrix.{h_side}x{v_side}.h{h}.v{v}.bin"
+            mf_scan2(["--mfile", path_block])
+
+
+def run_mf_scan_on_all_blocks_on_all_sizes(sizes, path_workdir_root):
+    for size in sizes:
+        path_digit = path_workdir_root / f"{size}_baseline"
+        config = ConfigBaseline.unserialize(path_digit)
+        path_blocks = config.path_workdir_linalg / f"random_matrix.{config.grid_thread}"
+        h, v = config.grid_thread.split('x')[0], config.grid_thread.split('x')[1]
+        run_mf_scan_on_all_blocks(path_blocks, int(h), int(v))
+
+
+def load_blocks_properties(path, h_side, v_side):
+    all_nrows = []
+    all_ncols = []
+    all_densities = []
+    for h in range(h_side):
+        for v in range(v_side):
+            path_block = path / f"random_matrix.{h_side}x{v_side}.h{h}.v{v}.bin"
+            nrows, ncols, density_block_per_row = compute_shape_and_density(path_block)
+            all_nrows.append(nrows)
+            all_ncols.append(ncols)
+            all_densities.append(density_block_per_row)
+
+    index = pd.MultiIndex.from_tuples([(h, v) for h in range(h_side) for v in range(v_side)], names=["h", "v"])
+    return pd.DataFrame({
+        "nrows": all_nrows,
+        "ncols": all_ncols,
+        "density": all_densities
+    }, index=index)
+
+
+def load_all_block_properties(sizes, path_workdir_root):
+    all_data = []
+    for size in sizes:
+        path_digit = path_workdir_root / f"{size}_baseline"
+        config = ConfigBaseline.unserialize(path_digit)
+        path_blocks = config.path_workdir_linalg / f"random_matrix.{config.grid_thread}"
+        h, v = config.grid_thread.split('x')[0], config.grid_thread.split('x')[1]
+        all_data.append(load_blocks_properties(path_blocks, int(h), int(v)))
+    return pd.concat(all_data, keys=sizes, names=["num_digits"])

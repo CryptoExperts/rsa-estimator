@@ -12,15 +12,18 @@ from rsa_estimator.parsing.parse_polyselect import (
 )
 from rsa_estimator.pipeline.manifest import update_manifest
 from rsa_estimator.utils import create_random_rsa_modulus
+from rsa_estimator.pipeline.manifest import Manifest
 
 from .config_pipeline import load_config_for_runners
 
 LOGGER = logging.getLogger(__name__)
 
 
-def compute_realistic_incr(config_polyselect, n_polyselect_tries):
+def compute_realistic_incr(config_polyselect, n_polyselect_tries, n_threads):
     admax = config_polyselect.admax
-    admin = config_polyselect.admin
+    admin = 0
+    config_polyselect.admin = admin
+
     incr = config_polyselect.incr
     n_tries = (admax - admin) // incr
 
@@ -41,7 +44,7 @@ def compute_realistic_nq(config, n_candidates):
 def reduced_polyselect(config):
     # Recompute the incr to run a "reduced" polyselect
     original_incr, increased_incr = compute_realistic_incr(
-        config.cado_configs.config_polyselect, config.n_polyselect_tries
+        config.cado_configs.config_polyselect, config.n_polyselect_tries, config.n_threads
     )
     LOGGER.info(f"Increased the incr from {original_incr} to {increased_incr}")
     config.cado_configs.config_polyselect.__setattr__("incr", increased_incr)
@@ -103,7 +106,7 @@ def reduced_polyselect(config):
             LOGGER.warning(f"Retrying the reduced polyselect with new nq: {new_nq}. This will be the {counter_tries}-th")
 
     timings = parse_polyselect_time(config.path_polyselect_output)
-    return df, increased_incr, original_incr, timings
+    return df, increased_incr, original_incr, config.cado_configs.config_polyselect.nq, timings
 
 
 
@@ -111,40 +114,43 @@ def reduced_polyselect(config):
 def runner_reduced_polyselect(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
 
-    _, increased_incr, original_incr, timings = reduced_polyselect(config)
+    _, increased_incr, original_incr, increased_nq, timings = reduced_polyselect(config)
     update_manifest(config, "polyselect", files = [
         config.path_polyselect_output,
         config.path_polyselect_csv
     ], dict=timings)
     update_manifest(config, "polyselect", dict={
         "original increment": original_incr,
-        "increased increment": increased_incr
+        "increased increment": increased_incr,
+        "increased_nq": increased_nq
     })
 
 
-def estimate_lognorm(config, df, increased_incr, original_incr):
+
+def estimate_lognorm(config, df, increased_incr, original_incr, increased_nq):
+    """increased_nq is the correected nq used in the reduced polyselect"""
     # Predict the best lognorms for the actual size specified in the parameters
     lognorms = df["opt_lognorm"]
+    cado_nq = config.cado_configs.config_polyselect.nq
     predicted_minimal_lognorm = gpd_wrapper(
-        config, lognorms, len(lognorms) * round(increased_incr / original_incr)
+        config, lognorms, round(len(lognorms) * increased_incr / original_incr * cado_nq  / increased_nq)
     )
     LOGGER.info(f"Prediction lognorm: {predicted_minimal_lognorm}")
     return df, predicted_minimal_lognorm
-
-
 
 
 def runner_estimation(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
     # recompute the incr
     original_incr, increased_incr = compute_realistic_incr(
-        config.cado_configs.config_polyselect, config.n_polyselect_tries
+        config.cado_configs.config_polyselect, config.n_polyselect_tries, config.n_threads
     )
 
     # load the data
-    df = load_csv_polyselect(config.path_polyselect_csv)
+    df = load_csv_polyselect(config.path_polyselect_csv, config.cado_configs.config_polyselect.degree)
+    increased_nq = Manifest.load("las", config.path_manifest_polyselect).dict["increased_nq"]
 
-    _, predicted_minimal_lognorm = estimate_lognorm(config, df, increased_incr, original_incr)
+    _, predicted_minimal_lognorm = estimate_lognorm(config, df, increased_incr, original_incr, increased_nq)
 
     with open(config.path_estimation_lognorm, "w") as f:
         json.dump({
