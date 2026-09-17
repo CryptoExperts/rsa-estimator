@@ -2,7 +2,7 @@
     "allow_erasing_previous_data": true,
 
     // Set the number of threads
-    "n_threads": 400,
+    "n_threads": 192,
 
     // Set the number of samples the polyselect algorithm generates
     "n_polyselect_tries": 200,
@@ -38,12 +38,15 @@
 
     // Set the number of special-q the LAS algorithm will consider
     // (best if it is a multiple of n_threads)
-    "n_special_q": 50,
+    "n_special_q": 192,
+
+    // Set the bound for 1-sided sieving (Put 0 if only 2-sided sieving shall be used)
+    "bound_large_sq": 2147483647,
 
     // Set the shrink_factor: used in the fake relations generation
     // and in the filtering
     // TODO: This should be dynamically set with respect to the others
-    "shrink_factor": 100,
+    "shrink_factor": 200,
 
     // 1 in estimate_matsize.sh
     "keep_purge": 3,
@@ -54,4 +57,6 @@
     // Set the grid layout to share the matrix.
     // This should match the hardware
     "grid_thread": "12x8",
+
+    "memory_margin":120,
 }

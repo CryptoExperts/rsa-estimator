@@ -88,8 +88,6 @@ class ConfigBaseline:
         if not self.path_cado.exists():
             LOGGER.critical(f"Could not find Cado-NFS installation at {self.path_cado}")
             raise FileNotFoundError
-        self.path_parameters_cado = self.path_cado.parent / "parameters/"
-        self.path_polynomials_cado = self.path_parameters_cado / "polynomials"
 
 
 

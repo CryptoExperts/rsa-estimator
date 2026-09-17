@@ -1,0 +1,61 @@
+###########################################################################
+# Polynomial selection
+###########################################################################
+
+tasks.polyselect.degree = 6
+tasks.polyselect.P = 30000000
+tasks.polyselect.admax = 3.14e+12
+tasks.polyselect.adrange = 1108800
+tasks.polyselect.incr = 1108800
+tasks.polyselect.nq = 1296
+tasks.polyselect.sopteffort = 20
+tasks.polyselect.ropteffort = 10
+tasks.polyselect.nrkeep = 100
+
+###########################################################################
+# Sieve
+###########################################################################
+
+tasks.sieve.run = false # don't run the sieving yet
+
+tasks.lim0 = 2147483647
+tasks.lim1 = 2147483647
+tasks.lpb0 = 36
+tasks.lpb1 = 37
+
+tasks.sieve.mfb0 = 72
+tasks.sieve.mfb1 = 111
+tasks.sieve.lambda0 = 2.0
+tasks.sieve.lambda1 = 3.0
+tasks.sieve.ncurves0 = 50
+tasks.sieve.ncurves1 = 35
+
+tasks.sieve.sqside = 1
+tasks.qmin = 1000000000
+tasks.sieve.qmax = 12000000000
+
+tasks.sieve.bkmult = "1,1l:1.25975,1s:1.5,2s:1.1"
+tasks.sieve.bkthresh1 = 80000000
+# tasks.sieve.adjust-strategy = 2
+
+# the paper says "sieve area 2^33", where the sieve area is 2^{2I-1}
+tasks.I = 17
+
+# qrange is also required
+# KeyError: 'Required parameter qrange not found under path tasks.sieve'
+tasks.sieve.qrange = 60000
+
+###########################################################################
+# Filter
+###########################################################################
+
+tasks.filter.purge.keep = 160
+tasks.filter.target_density = 150.0
+
+###########################################################################
+# Linalg
+###########################################################################
+
+tasks.linalg.bwc.interleaving = 0
+tasks.linalg.m = 512
+tasks.linalg.n = 512

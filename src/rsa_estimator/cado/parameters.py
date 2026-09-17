@@ -1,17 +1,21 @@
 import re
 
-_RE_KV = re.compile(r"^\s*([A-Za-z0-9_.-]+)\s*[:=]\s*(.*?)\s*$")
+_RE_KV = re.compile(r'^\s*([A-Za-z0-9_.-]+)\s*[:=]\s*(.*?)\s*$')
+_RE_QUOTED_STRING = re.compile(r'^"((?:[^"\\]|\\.)*)"$')
 _RE_INT = re.compile(r"^[+-]?\d+$")
 _RE_FLOAT = re.compile(r"^[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?$")
 
 
 def _coerce_value(value: str):
+    match = _RE_QUOTED_STRING.fullmatch(value)
+    if match:
+        return bytes(match.group(1), "utf-8").decode("unicode_escape")
+
     if _RE_INT.fullmatch(value):
         return int(value)
     if _RE_FLOAT.fullmatch(value):
         return float(value)
     return value
-
 
 def _strip_inline_comment(s: str) -> str:
     # Comments start at the first '#' that is not inside double quotes.

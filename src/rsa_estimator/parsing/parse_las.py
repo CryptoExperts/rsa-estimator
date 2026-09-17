@@ -10,24 +10,18 @@ LOGGER_LAS = logging.getLogger("rsa_estimator.pipeline.las")
 
 def parse_log_las(file):
     stats_relations = parse_relations_las(file)
-    timings = parse_time_las(file)
-    return stats_relations, timings
+    return stats_relations
 
 
 def parse_relations_las(log_file):
     numbers = []
-    special_qs = []
     with open(log_file, "r") as f:
         for line in f:
             m = re.match(r"#\s+(\d+)\s+relation\(s\)", line)
             if m:
                 numbers.append(int(m.group(1)))
                 continue
-            m = re.match(r"#\s+for special-q: (\d+)", line)
-            if m:
-                special_qs.append(int(m.group(1)))
-    assert len(special_qs) == len(numbers), f"{len(special_qs)} vs {len(numbers)}"
-    return {"special_q": special_qs, "relations": numbers}
+    return {"relations": numbers}
 
 
 def parse_time_las(file):

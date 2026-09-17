@@ -34,7 +34,7 @@
 
     // Set the number of special-q the LAS algorithm will consider
     // (best if it is a multiple of n_threads)
-    "n_special_q": 50,
+    "n_special_q": 150,
 
     // Set the shrink_factor: used in the fake relations generation
     // and in the filtering

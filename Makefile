@@ -1,9 +1,3 @@
-ifneq ("$(wildcard .env)","")
-include .env
-export
-endif
-
-
 UV_RUN := uv run --env-file .env
 
 ifndef NUM_DIGITS
@@ -262,16 +256,33 @@ full_runs_small_moduli:
 
 
 reproduce_rsa_240:
-	env -u PATH_CONFIG_PIPELINE \
-	    uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/bench_records/.env records_240
+	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/bench_records/.env_240 records_240
 
 
 reproduce_rsa_250:
-	env -u PATH_CONFIG_PIPELINE \
-	    uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/bench_records/.env records_250
+	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/bench_records/.env_250 records_250
+
+reproduce_rsa_260:
+	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/bench_records/.env_260 records_260
 
 
 
+build_docker_cado_records:
+	docker build -t buster-cado \
+		-f /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/bench_records/docker/Dockerfile \
+		/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator
+
+
+run_docker_cado_records:
+	docker rm -f buster-cado 2>/dev/null || true
+	docker run -dit --name buster-cado \
+		-v /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator:/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator \
+		-w /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator \
+		buster-cado
+
+
+prospective:
+	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/prospective/RSA_1024/.env prospective
 
 
 # # test-fast:

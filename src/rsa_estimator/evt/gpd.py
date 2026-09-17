@@ -40,7 +40,7 @@ def fit_gpd(serie, tail_frac=0.1):
 
     # Snity checks
     m = int(y.size)
-    if m < 30:
+    if m < 20:
         LOGGER.info(f"Too few exceedances for frac = {tail_frac}: {m}")
         raise TooFewExceedancesError(f"Too few exceedances ({m})")
 

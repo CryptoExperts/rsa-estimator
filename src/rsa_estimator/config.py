@@ -88,9 +88,9 @@ class ConfigLas(Config):
         out_file,
         q0,
         q1,
+        memory_margin,
         n_sample=None,
         t=None,
-        memory_margin=75
     ):
         if t is None:
             t = "auto"
@@ -104,7 +104,7 @@ class ConfigLas(Config):
             "mfb0": self.mfb0,
             "mfb1": self.mfb1,
             "random-sample": n_sample,
-            "t": t,
+            "t": "auto",    # always do las in auto
             "q0": q0,
             "q1": q1,
             "out": f"{out_file}_{q0}_{q1}",
@@ -112,12 +112,13 @@ class ConfigLas(Config):
             "adjust-strategy": 2,  # choice made in the records doc
             "sqside": 1,  # "algebraic side",
             "v": True,
+            "fbc": f"/tmp/{self.lim1}_{q0}_{q1}.fbc",
         }
-        if hasattr(self, "I"):
-            args_dict.update({"I" : self.I})
         if hasattr(self, "A"):
             args_dict.update({"A" : self.A})
-        for optional in ["lambda0", "lambda1"]:
+        elif hasattr(self, "I"):    # never put A and I at the sane time
+            args_dict.update({"I" : self.I})
+        for optional in ["lambda0", "lambda1", "bkmult", "bkthresh1", "bkthresh2"]:
             if hasattr(self, optional):
                 args_dict[optional] = getattr(self, optional)
         return args_dict
@@ -132,7 +133,7 @@ class ConfigLas(Config):
         q1,
         n_sample=None,
         t=None,
-        memory_margin=75,
+        memory_margin=55,
         with_dup_removal=False,
         path_hint_table=None
     ):
@@ -325,7 +326,7 @@ class ConfigLinalg(Config):
             # "full_report": 1,
             "balancing_options": "reorder=columns",
             "wdir": path_wdir,
-            "save_submatrices":True
+            # "save_submatrices":True
         }
         return compile_command_from_dict(krylov)
 
@@ -349,6 +350,6 @@ class ConfigLinalg(Config):
             "matrix": path_matrix,
             "wdir": workdir,
             "balancing_options": "reorder=columns",
-            "save_submatrices":1
+            # "save_submatrices":1
         }
         return compile_command_from_dict_for_perl(args)

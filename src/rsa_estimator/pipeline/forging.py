@@ -155,7 +155,7 @@ def runner_forge(num_digits=None, path_workdir_root=None, with_target_MurphyE=Tr
 
     # Added this for the ranking version where we use the MurphyE
     if with_target_MurphyE:
-        cado_poly = import_from_cado_file(config.path_polynomials_cado / f"c{num_digits}.poly")
+        cado_poly = import_from_cado_file(config.path_cado_polynomial)
         cado_poly.compute_score()
         target_murphyE = cado_poly.stats.MurphyE
         LOGGER.info(f"Reference murphyE is {target_murphyE}")

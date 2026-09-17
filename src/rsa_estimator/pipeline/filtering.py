@@ -1,6 +1,8 @@
 import logging
 import pathlib
 from math import log
+import sys
+
 
 from rsa_estimator.cado.commands import (
     PurgeError,
@@ -43,12 +45,16 @@ def fake_rels_on_block(config, q0, q1, nrels, override_output_file=None):
             q1
         )
 
-    if override_output_file is None:
+    # if override_output_file is None:
+    if 1:
+        # fake_rels(
+        #     pathlib.Path(str(config.path_fake_relations)), append_stdout=(nrels != 0), args_fake_rels=args_fake_rels
+        # )
         fake_rels(
-            pathlib.Path(str(config.path_fake_relations)), append_stdout=(nrels != 0), args_fake_rels=args_fake_rels
+            pathlib.Path(f"{str(config.path_fake_relations)}_{q0}_{q1}"), append_stdout=False, args_fake_rels=args_fake_rels
         )
         # count the total number of fake relations we got
-        with open(config.path_fake_relations) as f:
+        with open(f"{str(config.path_fake_relations)}_{q0}_{q1}") as f:
             nrels = sum(1 for line in f if not line.startswith("#"))
     else:
         fake_rels(
@@ -61,43 +67,6 @@ def fake_rels_on_block(config, q0, q1, nrels, override_output_file=None):
     return nrels
 
 
-
-# from concurrent.futures import ThreadPoolExecutor
-
-
-# def fake_rels_on_blocks_parallel(config, blocks, max_workers=4):
-#     """
-#     blocks: iterable of (q0, q1)
-#     """
-
-#     def run_block(q0, q1):
-#         output_file = pathlib.Path(
-#             f"{config.path_fake_relations}_{q0}_{q1}"
-#         )
-
-#         return output_file, fake_rels_on_block(
-#             config,
-#             q0,
-#             q1,
-#             nrels=0,
-#             override_output_file=output_file,
-#         )
-
-#     with ThreadPoolExecutor(max_workers=max_workers) as executor:
-#         futures = [
-#             executor.submit(run_block, q0, q1)
-#             for q0, q1 in blocks
-#         ]
-
-#         results = [future.result() for future in futures]
-
-#     # Merge all slice outputs
-#     with open(config.path_fake_relations, "a") as dst:
-#         for output_file, _ in results:
-#             with open(output_file) as src:
-#                 dst.write(src.read())
-
-#     return sum(nrels for _, nrels in results)
 
 
 
@@ -112,37 +81,62 @@ def build_fake_rels(config):
         config.path_forged_poly, config.path_renumber_file, config.n_threads
     )
 
-    freerel(args_freerel)
+    if not config.path_renumber_file.exists():
+        freerel(args_freerel)
 
     LOGGER.info(f"Renumber table stored in {config.path_renumber_file}")
 
+    # for now: just do fake rels on small
     q0 = config_las.qmin
-    q1 = 2 * q0
+    q1 = config.bound_large_sq
+
 
     # We retrieve an estimation of a target number of relations
-    if hasattr(config_las, "rels_wanted"):
-        rels_wanted  = config_las.rels_wanted // config.shrink_factor
-        LOGGER.info(f"`rels_wanted is set to {config_las.rels_wanted} in the cado config. We reduce it to {rels_wanted} because of the shrink factor {config.shrink_factor}.")
-    else:
-        rels_wanted = ((2 * 2**config_las.lpb0 / log(2**config_las.lpb0)) + (2 * 2**config_las.lpb1 / log(2**config_las.lpb1))) / config.shrink_factor
-        LOGGER.info(f"`rels_wanted` is not set in the cado config. We approximated by {rels_wanted}")
+    # if hasattr(config_las, "rels_wanted"):
+    #     rels_wanted  = config_las.rels_wanted // config.shrink_factor
+    #     LOGGER.info(f"`rels_wanted is set to {config_las.rels_wanted} in the cado config. We reduce it to {rels_wanted} because of the shrink factor {config.shrink_factor}.")
+    # else:
+    #     rels_wanted = ((2 * 2**config_las.lpb0 / log(2**config_las.lpb0)) + (2 * 2**config_las.lpb1 / log(2**config_las.lpb1))) / config.shrink_factor
+    #     LOGGER.info(f"`rels_wanted` is not set in the cado config. We approximated by {rels_wanted}")
 
-    # run a first block to estimate the number of chunks of las required
-    nrels = 0
-    counter = 1
-    while nrels < rels_wanted:
-        nrels = fake_rels_on_block(config, q0, q1, nrels)
-        LOGGER.info(f"{nrels} have been coolected between q0 and {counter + 1} q0. Target is {rels_wanted}")
-        q0 = q1
-        q1 = q1 + config_las.qmin
-        counter += 1
+    files_fake_rels = []
+    nrels=0
+    nrels += fake_rels_on_block(config, q0, q1, nrels)
 
     update_manifest(config, "filtering", files=[
         config.path_renumber_file,
         config.path_fake_relations
-    ], dict={"nrels":nrels, "counter_slices":counter})
+    ], dict={"nrels":nrels})
 
-    return nrels, counter
+    files_fake_rels.append(f"{str(config.path_fake_relations)}_{q0}_{q1}")
+
+
+    # for now: just do fake rels on large
+    q0 = config.bound_large_sq
+    q1 = config_las.qmax
+
+    # We retrieve an estimation of a target number of relations
+    # if hasattr(config_las, "rels_wanted"):
+    #     rels_wanted  = config_las.rels_wanted // config.shrink_factor
+    #     LOGGER.info(f"`rels_wanted is set to {config_las.rels_wanted} in the cado config. We reduce it to {rels_wanted} because of the shrink factor {config.shrink_factor}.")
+    # else:
+    #     rels_wanted = ((2 * 2**config_las.lpb0 / log(2**config_las.lpb0)) + (2 * 2**config_las.lpb1 / log(2**config_las.lpb1))) / config.shrink_factor
+    #     LOGGER.info(f"`rels_wanted` is not set in the cado config. We approximated by {rels_wanted}")
+
+
+    nrels += fake_rels_on_block(config, q0, q1, nrels)
+
+    update_manifest(config, "filtering", files=[
+        config.path_renumber_file,
+        config.path_fake_relations
+    ], dict={"nrels":nrels})
+    files_fake_rels.append(f"{str(config.path_fake_relations)}_{q0}_{q1}")
+
+
+    for filename in files_fake_rels:
+        sys.stdout.write(pathlib.Path(filename).read_text())
+
+    return nrels
 
 
 def run_purge(
@@ -203,23 +197,24 @@ def run_replay(config):
 def runner_filtering(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
 
-    q0 = config.cado_configs.config_las.qmin
 
     # create the fake relations and filter them to create the matrix
-    nrels, counter_slices = build_fake_rels(config)
+    nrels = build_fake_rels(config)
     LOGGER.info(f"{nrels} fake relations have been created")
 
+    # q0 = config.cado_configs.config_las.qmin
 
-    excess_is_positive = False
-    while not excess_is_positive:
-        try:
-            run_purge(config, mode="estimator")
-        except NegativeExcess:
-            LOGGER.info("Collecting one more slice of fake rels")
-            nrels = fake_rels_on_block(config, q0 * counter_slices, q0 * (counter_slices + 1), nrels)
-            counter_slices += 1
-        else:
-            excess_is_positive = True
+    # excess_is_positive = False
+    # while not excess_is_positive:
+    #     try:
+            # run_purge(config, mode="estimator")
+    #     except NegativeExcess:
+    #         LOGGER.info("Collecting one more slice of fake rels")
+    #         nrels = fake_rels_on_block(config, q0 * counter_slices, q0 * (counter_slices + 1), nrels)
+    #         counter_slices += 1
+    #     else:
+    #         excess_is_positive = True
+    run_purge(config, mode="estimator")
     LOGGER.info("Purge done")
     run_merge(config)
     LOGGER.info("Merge done")

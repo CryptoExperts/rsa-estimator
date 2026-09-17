@@ -38,7 +38,7 @@ def compute_realistic_incr(config_polyselect, n_polyselect_tries, n_threads):
 
 
 def compute_realistic_nq(config, n_candidates):
-    return round(config.min_polynomials_for_fitting / n_candidates * config.cado_configs.config_polyselect.nq)
+    return round(config.min_polynomials_for_fitting / max(n_candidates, 1) * config.cado_configs.config_polyselect.nq)
 
 
 def reduced_polyselect(config):

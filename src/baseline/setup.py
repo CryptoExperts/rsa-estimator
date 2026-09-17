@@ -32,19 +32,6 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
         raise FileNotFoundError(f"Folder {path_cado_build} (set in CADO_BUILD_DIR) does not exists")
     config.set_path_cado(path_cado_build)
 
-
-    # Load the cado config for this modulus size
-    path_cado_config_file = (
-        path_cado_build.parent / f"parameters/factor/params.c{num_digits}"
-    )
-    LOGGER.info(
-        f"Loading of the config for cado for {num_digits} in {path_cado_config_file}"
-    )
-    if not path_cado_config_file.exists():
-        raise FileNotFoundError(f"File {path_cado_config_file} (set with CADO_BUILD_DIR) does not exists")
-    config.cado_configs = load_config_from_cado_parameter_file(path_cado_config_file)
-
-
     if path_workdir_root_override is None:
         # Set the wordir for this run. Append the num digits
         try:
@@ -58,13 +45,29 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
     path_workdir.mkdir(parents=True, exist_ok=True)
     config.set_workdir(path_workdir)
 
-
-    # Set the path of the reference polynomial from cado (useful if we do some comparisons)
-    path_cado_polynomial = path_cado_build.parent / "parameters" / "polynomials" / f"c{num_digits}.poly"
+    # # Set the path of the reference polynomial from cado (useful if we do some comparisons)
+    try:
+        path_cado_polynomial = os.environ["PATH_CADO_POLYNOMIALS"]
+    except KeyError:
+        raise OSError("Environment Variable PATH_CADO_POLYNOMIALS is not set")
+    path_cado_polynomial = pathlib.Path(path_cado_polynomial) / f"c{num_digits}.poly"
     if not path_cado_polynomial.exists():
         raise FileNotFoundError(f"The polynomial at {path_cado_polynomial} does not exists")
-
     config.path_cado_polynomial = path_cado_polynomial
+
+
+    # Set the path of cado parameters. If not specified, fall back onn the one in Cado
+    try:
+        path_cado_parameters = os.environ["PATH_CADO_PARAMETERS"]
+    except KeyError:
+        path_cado_parameters = path_cado_build.parent / "parameters/factor"
+        LOGGER.warning(f"PATH_CADO_PARAMETERS was not specified in the environment. Falling back on the parameters available in Cado at {path_cado_parameters}")
+
+    path_cado_parameters = pathlib.Path(path_cado_parameters) / f"params.c{num_digits}"
+    if not path_cado_parameters.exists():
+        raise FileNotFoundError(f"The parameters file at {path_cado_parameters} does not exists")
+    config.path_cado_parameters = path_cado_parameters
+    config.cado_configs = load_config_from_cado_parameter_file(path_cado_parameters)
 
     # serialize the config object in the workdir
     config.serialize(path_workdir)

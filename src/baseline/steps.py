@@ -42,15 +42,28 @@ def runner_las(num_digits=None, path_workdir=None):
         makefb(args_makefb)
 
 
+    # Preheating
+    run_las_on_block(
+        config.cado_configs,
+        config.path_cado_polynomial,
+        config.path_factor_base,
+        config.path_relations,
+        q0=config.cado_configs.config_las.qmin,
+        q1=config.bound_large_sq,    # for now, sieve only the small sq
+        t=config.n_threads,
+        n_samples=0
+    )
+
+
     timings_rusage = run_las_on_block(
         config.cado_configs,
         config.path_cado_polynomial,
         config.path_factor_base,
         config.path_relations,
         q0=config.cado_configs.config_las.qmin,
-        q1=2*config.cado_configs.config_las.qmin,
+        q1=config.bound_large_sq,    # for now, sieve only the small sq
         t=config.n_threads,
-        n_samples=50
+        n_samples=config.n_special_q
     )
     update_manifest(config, "las", dict={
         "timings_rusage": timings_rusage
@@ -58,7 +71,7 @@ def runner_las(num_digits=None, path_workdir=None):
 
 
     qmin = config.cado_configs.config_las.qmin
-    data = parse_and_export_results_las(str(config.path_relations) + f"_{qmin}_{2*qmin}")
+    data = parse_and_export_results_las(str(config.path_relations) + f"_{qmin}_{config.bound_large_sq}")
 
 
     update_manifest(config, "las", files=[
