@@ -14,7 +14,7 @@ def polyselect_ropt(args, stdout=None):
 
 
 def score(inputfile, echo_cmd=True, *extra_args):
-    output, _ = run_cado("polyselect/score -full", inputfile, *extra_args, capture_output=True, echo_cmd=echo_cmd)
+    output, _ = run_cado("polyselect/score", inputfile,"full",  *extra_args, capture_output=True, echo_cmd=echo_cmd)
     return output.stdout
 
 def makefb(args_makefb):
