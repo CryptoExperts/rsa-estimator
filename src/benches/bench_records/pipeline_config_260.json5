@@ -5,7 +5,7 @@
     "n_threads": 192,
 
     // Set the number of samples the polyselect algorithm generates
-    "n_polyselect_tries": 500,
+    "n_polyselect_tries": 5000,
 
     //Set the number of special-q's considered for each ad value in polyselect
     "polyselect_nq": 5,

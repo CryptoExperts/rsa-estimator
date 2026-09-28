@@ -7,43 +7,29 @@ import pandas as pd
 
 from .parsing_utils import RE_CMD, parse_degree_from_cmd
 
-RE_RAW_HEADER = re.compile(r"^#\s*Raw polynomial:\s*$")
-RE_OPT_HEADER = re.compile(r"^#\s*Size-optimized polynomial:\s*$")
 
-NUM = r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?"  # for scientific notation
+RE_RAW_HEADER = re.compile(r"^\s*#\s*Raw polynomial:\s*$")
+RE_OPT_HEADER = re.compile(r"^\s*#\s*Size-optimized polynomial:\s*$")
+
+NUM = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
 
 RE_METRICS_POLYSELECT = re.compile(
-    rf"^\s*(?:#\s*)?(?:(?P<prefix>raw)\s+)?"
+    rf"^\s*(?:#\s*)?(?:raw\s+)?"
     rf"exp_E\s+(?P<exp_E>{NUM}),\s*"
     rf"lognorm\s+(?P<lognorm>{NUM}),\s*"
     rf"skew\s+(?P<skew>{NUM}),\s*"
     rf"(?P<rroots>\d+)\s+rroots\s*$"
 )
 
-
-RE_METRICS_ADDITIONAL_INFO_POLYSELECT = re.compile(
-    r"^\s*#\s*Found match for polynomials pair below:\s*"
-    r"\((?P<p1>-?\d+),(?P<coll1>-?\d+)\)\s+"
-    r"\((?P<p2>-?\d+),(?P<coll2>-?\d+)\)\s+"
-    r"for\s+ad=(?P<ad>\d+),\s*"
-    r"q=(?P<q>\d+),\s*"
-    r"rq=(?P<rq>\d+),\s*"
-    r"m0=(?P<m0>\d+)\s*$"
-)
-
-RE_HASH_POLYSELECT = re.compile(
-    r"^\s*#?\s*Identifier of the sopt polynomials pair:\s*"
-    r"(?P<identifier>[0-9a-fA-F]+)\s*$"
-)
-
 RE_KV_POLYSELECT = re.compile(
-    r"^\s*(?:#\s*)?(?P<key>n|Y0|Y1|c\d+)\s*:\s*(?P<val>-?\d+)\s*$"
+    r"^\s*(?:#\s*)?(?P<key>n|Y0|Y1|c\d+)\s*:\s*(?P<val>[+-]?\d+)\s*$"
 )
 
 
 @dataclass
 class PolynomialPolyselect:
-    kind: str  # "raw", "opt"
+    kind: str  # "raw" or "opt"
+
     n: int | None = None
     Y0: int | None = None
     Y1: int | None = None
@@ -62,16 +48,16 @@ class PolynomialPolyselect:
         elif key == "Y1":
             self.Y1 = val
         elif key.startswith("c"):
-            deg = int(key[1:])
-            self.coeffs[deg] = val
+            self.coeffs[int(key[1:])] = val
 
     def max_degree(self) -> int | None:
         return max(self.coeffs) if self.coeffs else None
 
-    def write(self, f: TextIO):
-        """For now, only the size-optimized polynomial"""
-        comment_prefix = "# " if self.kind == "raw" else ""
-        for component in [
+    def write(self, f: TextIO) -> None:
+        if self.kind not in {"raw", "opt"}:
+            raise ValueError(f"Unknown polynomial kind: {self.kind}")
+
+        required = (
             self.n,
             self.Y0,
             self.Y1,
@@ -79,225 +65,190 @@ class PolynomialPolyselect:
             self.lognorm,
             self.skew,
             self.rroots,
-        ]:
-            assert component is not None
-        if self.kind == "opt":
-            f.write("# Size-optimized polynomial:\n")
-        elif self.kind == "raw":
-            f.write("# Raw polynomial:\n")
-        f.write(comment_prefix + f"n: {self.n}\n")
-        f.write(comment_prefix + f"Y0: {self.Y0}\n")
-        f.write(comment_prefix + f"Y1: {self.Y1}\n")
-        degree = len(self.coeffs)
-        f.writelines(comment_prefix + f"c{i}: {self.coeffs[i]}\n" for i in range(degree))
-        prefix_stats = "# " if self.kind == "opt" else "# raw "
-        f.write(
-            prefix_stats
-            + f"exp_E {self.exp_E}, lognorm {self.lognorm}, skew {self.skew}, {self.rroots} rroots\n"
         )
-        f.write("\n")
+        if any(value is None for value in required) or not self.coeffs:
+            raise ValueError(f"Incomplete {self.kind} polynomial")
+
+        is_raw = self.kind == "raw"
+        comment_prefix = "# " if is_raw else ""
+        title = "Raw" if is_raw else "Size-optimized"
+
+        f.write(f"# {title} polynomial:\n")
+        f.write(f"{comment_prefix}n: {self.n}\n")
+        f.write(f"{comment_prefix}Y0: {self.Y0}\n")
+        f.write(f"{comment_prefix}Y1: {self.Y1}\n")
+
+        for i, coefficient in sorted(self.coeffs.items()):
+            f.write(f"{comment_prefix}c{i}: {coefficient}\n")
+
+        stats_prefix = "# raw " if is_raw else "# "
+        f.write(
+            f"{stats_prefix}exp_E {self.exp_E}, "
+            f"lognorm {self.lognorm}, "
+            f"skew {self.skew}, "
+            f"{self.rroots} rroots\n\n"
+        )
 
 
-# (757,118179) (607,118179) for ad=5760, q=1739119, rq=2839251073683 m0=1450080425791141955
 @dataclass
 class RecordPolyselect:
     idx: int
-    hash: str | None = None
-
-    # both polynomials in sopt context
     raw: PolynomialPolyselect | None = None
     opt: PolynomialPolyselect | None = None
 
-    # extra data
-    ad: int | None = None
-    q: int | None = None
-    rq: int | None = None
-    m0: int | None = None
-    collision_pair: tuple | None = None
+    def write(self, f: TextIO) -> None:
+        if self.raw is None and self.opt is None:
+            raise ValueError(f"Empty record: {self.idx}")
 
-    def write(self, f: TextIO):
-        """Only write the size-optimized polynomial"""
-        if self.raw is None or self.opt is None:
-            raise ValueError
-        else:
-            self.raw.write(f)
-            self.opt.write(f)
-            # print the stats line
-            assert self.collision_pair
-            f.write(
-                f"# Found match for polynomials pair below: ({self.collision_pair[0][0]},{self.collision_pair[0][1]}) ({self.collision_pair[1][0]},{self.collision_pair[1][1]}) for ad={self.ad}, q={self.q}, rq={self.rq}, m0={self.m0}\n"
-            )
-            f.write(f"# Identifier of the sopt polynomials pair: {self.hash}\n")
-            f.write("\n")
+        for polynomial in (self.raw, self.opt):
+            if polynomial is not None:
+                polynomial.write(f)
 
 
 def parse_log_polyselect(path: str) -> tuple[int, dict[int, RecordPolyselect]]:
-    degree_arg: int = 0
+    degree_arg = 0
     records: dict[int, RecordPolyselect] = {}
 
-    # global dummy counter
-    next_idx = 0
+    current_rec: RecordPolyselect | None = None
+    current_polynomial: PolynomialPolyselect | None = None
 
     def new_record() -> RecordPolyselect:
-        nonlocal next_idx
-        next_idx += 1
-        rec = RecordPolyselect(idx=next_idx)
-        rec.idx = next_idx
+        rec = RecordPolyselect(idx=len(records) + 1)
         records[rec.idx] = rec
         return rec
 
-    # polyselect state (indexed by current record idx, not ad)
-    current_rec: RecordPolyselect | None = None
-    current_polynomial: PolynomialPolyselect | None = None
-    current_kind: str | None = None  # "raw" / "opt"
-
     def close_polyselect_block() -> None:
-        nonlocal current_polynomial, current_kind, current_rec
-        if current_rec is None or current_polynomial is None or current_kind is None:
-            current_polynomial = None
-            current_kind = None
-            return
-        if current_kind == "raw":
-            current_rec.raw = current_polynomial
-        else:
-            current_rec.opt = current_polynomial
-        current_polynomial = None
-        current_kind = None
+        nonlocal current_polynomial
 
-    current_rec = new_record()
+        if current_rec is not None and current_polynomial is not None:
+            if current_polynomial.kind == "raw":
+                current_rec.raw = current_polynomial
+            else:
+                current_rec.opt = current_polynomial
+
+        current_polynomial = None
+
     with open(path, "r", encoding="utf-8", errors="replace") as f:
         for line in f:
-            line = line.rstrip("\n")
+            line = line.rstrip("\r\n")
 
-            # capture cmdline degree_arg if present
             m = RE_CMD.match(line)
             if m and degree_arg == 0:
                 degree_arg = parse_degree_from_cmd(m.group("cmd"))
 
             if RE_RAW_HEADER.match(line):
                 close_polyselect_block()
-                if current_rec is not None:
-                    current_kind = "raw"
-                    current_polynomial = PolynomialPolyselect(kind="raw")
+                current_rec = new_record()
+                current_polynomial = PolynomialPolyselect(kind="raw")
                 continue
 
             if RE_OPT_HEADER.match(line):
                 close_polyselect_block()
-                if current_rec is not None:
-                    current_kind = "opt"
-                    current_polynomial = PolynomialPolyselect(kind="opt")
+
+                # Pair with the preceding raw polynomial, if available.
+                if current_rec is None or current_rec.opt is not None:
+                    current_rec = new_record()
+
+                current_polynomial = PolynomialPolyselect(kind="opt")
+                continue
+
+            if current_polynomial is None:
                 continue
 
             m = RE_KV_POLYSELECT.match(line)
-            if m and current_polynomial is not None and current_kind is not None:
-                current_polynomial.set_kv(m.group("key"), int(m.group("val")))
+            if m:
+                current_polynomial.set_kv(
+                    m.group("key"),
+                    int(m.group("val")),
+                )
                 continue
 
             m = RE_METRICS_POLYSELECT.match(line)
-            if m and current_polynomial is not None and current_kind is not None:
+            if m:
                 current_polynomial.exp_E = float(m.group("exp_E"))
                 current_polynomial.lognorm = float(m.group("lognorm"))
                 current_polynomial.skew = float(m.group("skew"))
                 current_polynomial.rroots = int(m.group("rroots"))
-                continue
 
-            m = RE_METRICS_ADDITIONAL_INFO_POLYSELECT.match(line)
-            if m and current_polynomial is not None and current_kind is not None:
-                current_rec.ad = int(m.group("ad"))
-                current_rec.q = int(m.group("q"))
-                current_rec.rq = int(m.group("rq"))
-                current_rec.m0 = int(m.group("m0"))
-                current_rec.collision_pair = (
-                    (int(m.group("p1")), int(m.group("coll1"))),
-                    (int(m.group("p2")), int(m.group("coll2"))),
-                )
-                continue
-
-            m = RE_HASH_POLYSELECT.match(line)
-            if m and current_rec is not None:
-                current_rec.hash = m.group("identifier")
-
-                # record ends here; make sure any open poly is stored
-                close_polyselect_block()
-
-                # start next record
-                current_rec = new_record()
-                continue
-
+    close_polyselect_block()
     return degree_arg, records
 
 
-def reexport_logs(records: dict[int, RecordPolyselect], path: str):
-    with open(path, "w") as f:
+def reexport_logs(
+    records: dict[int, RecordPolyselect],
+    path: str,
+) -> None:
+    with open(path, "w", encoding="utf-8") as f:
         for record in records.values():
-            try:
-                record.write(f)
-            except ValueError:
-                print("A None value was detexted while reexporting")
-                continue
+            record.write(f)
 
 
 def finalize_rows_polyselect(
     records: dict[int, RecordPolyselect],
 ) -> tuple[list[str], list[dict[str, Any]]]:
-    max_deg = None
-    for rec in records.values():
-        for blk in (rec.raw, rec.opt):
-            if blk and blk.coeffs:
-                d = blk.max_degree()
-                if d is not None:
-                    max_deg = d if max_deg is None else max(max_deg, d)
-    if max_deg is None:
-        max_deg = -1
-
-    base_cols = ["idx", "hash", "degree_arg", "n"]
+    max_deg = max(
+        (
+            degree
+            for rec in records.values()
+            for polynomial in (rec.raw, rec.opt)
+            if polynomial is not None
+            for degree in polynomial.coeffs
+        ),
+        default=-1,
+    )
 
     def poly_cols(prefix: str) -> list[str]:
-        cols = [f"{prefix}_Y0", f"{prefix}_Y1"]
-        cols += [f"{prefix}_c{i}" for i in range(max_deg + 1)]
-        cols += [
-            f"{prefix}_exp_E",
-            f"{prefix}_lognorm",
-            f"{prefix}_skew",
-            f"{prefix}_rroots",
-        ]
-        return cols
+        return (
+            [f"{prefix}_Y0", f"{prefix}_Y1"]
+            + [f"{prefix}_c{i}" for i in range(max_deg + 1)]
+            + [
+                f"{prefix}_exp_E",
+                f"{prefix}_lognorm",
+                f"{prefix}_skew",
+                f"{prefix}_rroots",
+            ]
+        )
 
-    extra_cols = ["ad", "q", "rq", "m0", "p1", "p2", "collision"]
-
-    header = base_cols + poly_cols("raw") + poly_cols("opt") + extra_cols
+    header = (
+        ["idx", "degree_arg", "n"]
+        + poly_cols("raw")
+        + poly_cols("opt")
+    )
     rows: list[dict[str, Any]] = []
 
     def fill_poly(
-        row: dict[str, Any], prefix: str, blk: PolynomialPolyselect | None
+        row: dict[str, Any],
+        prefix: str,
+        polynomial: PolynomialPolyselect | None,
     ) -> None:
-        row[f"{prefix}_Y0"] = blk.Y0 if blk else None
-        row[f"{prefix}_Y1"] = blk.Y1 if blk else None
+        for key in ("Y0", "Y1", "exp_E", "lognorm", "skew", "rroots"):
+            row[f"{prefix}_{key}"] = (
+                getattr(polynomial, key) if polynomial is not None else None
+            )
 
         for i in range(max_deg + 1):
-            row[f"{prefix}_c{i}"] = blk.coeffs.get(i) if (blk and blk.coeffs) else None
-
-        row[f"{prefix}_exp_E"] = blk.exp_E if blk else None
-        row[f"{prefix}_lognorm"] = blk.lognorm if blk else None
-        row[f"{prefix}_skew"] = blk.skew if blk else None
-        row[f"{prefix}_rroots"] = blk.rroots if blk else None
+            row[f"{prefix}_c{i}"] = (
+                polynomial.coeffs.get(i) if polynomial is not None else None
+            )
 
     for idx in sorted(records):
         rec = records[idx]
-        if rec is None or rec.collision_pair is None:
+        if rec.raw is None and rec.opt is None:
             continue
+
+        n = next(
+            (
+                polynomial.n
+                for polynomial in (rec.raw, rec.opt)
+                if polynomial is not None and polynomial.n is not None
+            ),
+            None,
+        )
+
         row: dict[str, Any] = {
             "idx": rec.idx,
-            "hash": rec.hash,
-            "n": rec.raw.n if rec.raw else None,
-            "degree_arg": None,  # set later
-            "ad": rec.ad,
-            "q": rec.q,
-            "rq": rec.rq,
-            "m0": rec.m0,
-            "p1": rec.collision_pair[0][0],
-            "p2": rec.collision_pair[1][0],
-            "collision": rec.collision_pair[0][1],
+            "degree_arg": None,  # Set by write_csv_polyselect.
+            "n": n,
         }
 
         fill_poly(row, "raw", rec.raw)
@@ -310,64 +261,101 @@ def finalize_rows_polyselect(
 def write_csv_polyselect(
     out_path: str,
     degree_arg: int | None,
-    records,
-):
+    records: dict[int, RecordPolyselect],
+) -> pd.DataFrame:
     header, rows = finalize_rows_polyselect(records)
 
-    for r in rows:
-        r["degree_arg"] = degree_arg
+    for row in rows:
+        row["degree_arg"] = degree_arg
 
+    # Preserve arbitrary-size integers without conversion to float.
     df = pd.DataFrame(rows, columns=header, dtype=object)
     df.to_csv(out_path, index=False, encoding="utf-8")
-
-    return df
-
-def load_csv_polyselect(path, degree):
-    df = pd.read_csv(path, usecols=lambda x: x != 'n',  low_memory=False) # don't load n because it may not fit in int64
-    for i in range(degree + 1):
-        col = f"opt_c{i}"
-
-        numeric = pd.to_numeric(df[col], errors="coerce")
-        invalid = df[col].notna() & numeric.isna()
-
-        if invalid.any():
-            print(df.loc[invalid, [col]])
     return df
 
 
-def parse_polyselect_time(path):
-    _RE_FLOAT = r"[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?"
-    RE_TOTAL_CPU_TIME = re.compile(rf"^\# Stat: total phase took ({_RE_FLOAT})s")
-    RE_SOPT_CPU_TIME = re.compile(rf"^\# Stat: size-optimization took ({_RE_FLOAT})s")
-    with open(path, 'r') as f:
+def load_csv_polyselect(path: str, degree: int) -> pd.DataFrame:
+    integer_columns = [
+        f"{prefix}_{key}"
+        for prefix in ("raw", "opt")
+        for key in ["Y0", "Y1"] + [f"c{i}" for i in range(degree + 1)]
+    ]
+
+    # Read large integers as strings first to avoid precision loss.
+    df = pd.read_csv(
+        path,
+        usecols=lambda column: column != "n",
+        dtype={column: "string" for column in integer_columns},
+        low_memory=False,
+    )
+
+    for column in integer_columns:
+        if column in df.columns:
+            df[column] = pd.Series(
+                [
+                    int(value) if pd.notna(value) else None
+                    for value in df[column]
+                ],
+                index=df.index,
+                dtype=object,
+            )
+
+    return df
+
+
+def parse_polyselect_time(path: str) -> dict[str, float]:
+    re_total_cpu_time = re.compile(
+        rf"^#\s*Stat:\s*total phase took\s+({NUM})s"
+    )
+    re_sopt_cpu_time = re.compile(
+        rf"^#\s*Stat:\s*size-optimization took\s+({NUM})s"
+    )
+
+    time_cpu: float | None = None
+    time_sopt: float | None = None
+
+    with open(path, "r", encoding="utf-8", errors="replace") as f:
         for line in f:
-            m = RE_TOTAL_CPU_TIME.match(line.strip())
+            line = line.strip()
+
+            m = re_total_cpu_time.match(line)
             if m:
-                time_cpu = m.group(1)
+                time_cpu = float(m.group(1))
                 continue
-            m = RE_SOPT_CPU_TIME.match(line.strip())
+
+            m = re_sopt_cpu_time.match(line)
             if m:
-                time_sopt = m.group(1)
-                continue
+                time_sopt = float(m.group(1))
+
+    if time_cpu is None or time_sopt is None:
+        missing = []
+        if time_cpu is None:
+            missing.append("total phase")
+        if time_sopt is None:
+            missing.append("size-optimization")
+        raise ValueError(f"Missing timing information: {', '.join(missing)}")
 
     return {
-        "time total cpu": float(time_cpu),
-        "time sopt": float(time_sopt)
+        "time total cpu": time_cpu,
+        "time sopt": time_sopt,
     }
 
 
-
-if __name__ == "__main__":
+def cli():
     ap = argparse.ArgumentParser(
-        description="Parse cado-nfs polyselect (sopt only) logfile into CSV."
+        description="Parse a CADO-NFS polyselect logfile into CSV."
     )
-    ap.add_argument("logfile", help="Path to polyselect(.log)")
+    ap.add_argument("logfile", help="Path to the polyselect logfile")
     ap.add_argument(
-        "-o", "--out", default=None, help="Output CSV path (default: <logfile>.csv)"
+        "-o",
+        "--out",
+        default=None,
+        help="Output CSV path (default: <logfile>.csv)",
     )
 
     args = ap.parse_args()
     out = args.out or (args.logfile + ".csv")
+
     degree_arg, records = parse_log_polyselect(args.logfile)
     write_csv_polyselect(out, degree_arg, records)
     print(out)

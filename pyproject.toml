@@ -57,6 +57,7 @@ prospective = "benches.prospective.RSA_1024.experiment:estimate_rsa_1024"
 plot_relations = "rsa_estimator.parsing.parse_las:cli"
 parse-log-las = "rsa_estimator.pipeline.las:parse_and_export_results_las_main"
 print-average-relations-records = "benches.bench_records.average_relations:print_average_relations_records"
+parse-polyselect = "rsa_estimator.parsing.parse_polyselect:cli"
 
 [build-system]
 requires = ["uv_build>=0.11.28,<0.12.0"]
