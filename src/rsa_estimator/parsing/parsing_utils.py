@@ -19,7 +19,7 @@ def parse_degree_from_cmd(cmdline: str) -> int:
 def parse_score(text: str):
     pattern_row_1 = (
         r"lognorm\s+([+-]?\d+(?:\.\d+)?),\s*"
-        r"E\s+([+-]?\d+(?:\.\d+)?),\s*"
+        r"exp_E\s+([+-]?\d+(?:\.\d+)?),\s*"
         r"alpha\s+([+-]?\d+(?:\.\d+)?)\s*"
         r"\(proj\s+([+-]?\d+(?:\.\d+)?)\),\s*"
         r"(\d+)\s+real roots"
