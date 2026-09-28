@@ -256,20 +256,20 @@ full_runs_small_moduli:
 
 
 reproduce_rsa_240:
-	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/bench_records/.env_240 records_240
+	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/records/.env_240 records_240
 
 
 reproduce_rsa_250:
-	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/bench_records/.env_250 records_250
+	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/records/.env_250 records_250
 
 reproduce_rsa_260:
-	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/bench_records/.env_260 records_260
+	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/records/.env_260 records_260
 
 
 
 build_docker_cado_records:
 	docker build -t buster-cado \
-		-f /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/bench_records/docker/Dockerfile \
+		-f /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/records/docker/Dockerfile \
 		/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator
 
 

@@ -58,8 +58,8 @@ def average_relations(path_file, bound, type='small'):
 
 
 def print_average_relations_records():
-    path_file_rsa240 = Path("/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/bench_records/reference_polynomials/rsa240-rel_count")
-    path_file_rsa250 = Path("/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/bench_records/reference_polynomials/rsa250-rel_count")
+    path_file_rsa240 = Path("/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/records/reference_polynomials/rsa240-rel_count")
+    path_file_rsa250 = Path("/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/records/reference_polynomials/rsa250-rel_count")
 
     bound_rsa240 = 2.1e9
     bound_rsa250 = 4.0e9
