@@ -13,50 +13,50 @@ def parse_degree_from_cmd(cmdline: str) -> int:
     return int(m.group("deg"))
 
 
-# Example of input:
-# # side 1 lognorm 44.00, E 42.47, alpha -1.53 (proj -1.68), 6 real roots
-# # side 1 MurphyE(Bf=1e+07,Bg=5e+06,area=1e+16) = 2.3971e-13
-def parse_score(text: str):
-    pattern_row_1 = (
-        r"lognorm\s+([+-]?\d+(?:\.\d+)?),\s*"
-        r"exp_E\s+([+-]?\d+(?:\.\d+)?),\s*"
-        r"alpha\s+([+-]?\d+(?:\.\d+)?)\s*"
-        r"\(proj\s+([+-]?\d+(?:\.\d+)?)\),\s*"
-        r"(\d+)\s+real roots"
+def parse_score(text: str) -> dict:
+    lines = [line for line in text.splitlines() if line.strip()]
+    if len(lines) < 2:
+        raise ValueError("Expected at least two non-empty lines")
+
+    score_line, murphy_line = lines[-2:]
+
+    number = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
+
+
+    new_format = re.search(
+        rf"exp_E\s+({number}),\s*"
+        rf"lognorm\s+({number}),\s*"
+        rf"skew\s+({number}),\s*"
+        r"(\d+)\s+rroots",
+        score_line,
     )
 
-    pattern_row_2 = (
-        r"MurphyE\(Bf=([^\s,]+),Bg=([^\s,]+),area=([^\s,)]+)\)\s*=\s*([^\s]+)"
+
+    if  new_format:
+        stats = {
+            "E": float(new_format.group(1)),
+            "lognorm": float(new_format.group(2)),
+            "skew": float(new_format.group(3)),
+            "real_roots": int(new_format.group(4)),
+        }
+        stats["alpha"] = stats["E"] - stats["lognorm"]
+    else:
+        raise ValueError(f"Unable to parse score line: {score_line!r}")
+
+    murphy = re.search(
+        rf"MurphyE\(Bf=({number}),\s*(?:Bg|Bf)=({number}),\s*"
+        rf"area=({number})\)\s*=\s*({number})",
+        murphy_line,
     )
+    if not murphy:
+        raise ValueError(f"Unable to parse MurphyE line: {murphy_line!r}")
 
-    stats = {}
-
-    m1 = re.search(pattern_row_1, text)
-    if m1:
-        stats.update(
-            {
-                "lognorm": float(m1.group(1)),
-                "E": float(m1.group(2)),
-                "alpha": float(m1.group(3)),
-                "proj_alpha": float(m1.group(4)),
-                "real_roots": int(m1.group(5)),
-            }
-        )
-    else:
-        raise ValueError("Ill-formed score text. Unable to parse first row")
-
-    m2 = re.search(pattern_row_2, text)
-    if m2:
-        stats.update(
-            {
-                "MurphyE": float(m2.group(4)),
-                "murphy_parameters": {
-                    "Bf": float(m2.group(1)),
-                    "Bg": float(m2.group(2)),
-                    "area": float(m2.group(3)),
-                },
-            }
-        )
-    else:
-        raise ValueError("Ill-formed score text. Unable to parse second row")
+    stats.update({
+        "MurphyE": float(murphy.group(4)),
+        "murphy_parameters": {
+            "Bf": float(murphy.group(1)),
+            "Bg": float(murphy.group(2)),
+            "area": float(murphy.group(3)),
+        },
+    })
     return stats
