@@ -36,7 +36,11 @@ class Config:
 
 
 class ConfigPolySelect(Config):
-    pass
+    def compile_command_polyselect(self, t):
+        self.t = t
+        return self.compile_cmd()
+
+
 
 
 class ConfigRopt(Config):

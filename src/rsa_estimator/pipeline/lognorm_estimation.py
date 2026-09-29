@@ -67,7 +67,7 @@ def reduced_polyselect(config):
     while n_polynomials < config.min_polynomials_for_fitting:
         # Run the polyselect, parse it and format to CSV
         polyselect(
-            config.cado_configs.config_polyselect.compile_cmd(),
+            config.cado_configs.config_polyselect.compile_command_polyselect(),
             stdout=config.path_polyselect_output,
         )
 
