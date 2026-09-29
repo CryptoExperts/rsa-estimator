@@ -26,7 +26,7 @@ def parse_score(text: str) -> dict:
     new_format = re.search(
         rf"exp_E\s+({number}),\s*"
         rf"lognorm\s+({number}),\s*"
-        rf"alpha\s+({number}),\s*"
+        rf"alpha\s+({number})\s*"
         rf"\(proj\s+({number})\),\s*"
         rf"skew\s+({number}),\s*"
         r"(\d+)\s+rroots",
