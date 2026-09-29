@@ -1,5 +1,11 @@
 UV_RUN := uv run --env-file .env
 
+
+ifneq (,$(wildcard ./.env))
+    include .env
+    export
+endif
+
 ifndef NUM_DIGITS
 PIPELINE_TARGETS := \
 	setup_pipeline \
