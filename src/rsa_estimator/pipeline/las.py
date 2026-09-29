@@ -59,13 +59,7 @@ def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
     config_las = config.cado_configs.config_las
     qmin = config.cado_configs.config_las.qmin
-    # if hasattr(config_las, "qmax"):
-    #     qmax = config_las.qmax
-    # elif hasattr(config, "num_slices_sq_expected"):
-    #     qmax = qmin + config_las.qrange * config.num_slices_sq_expected
-    # else:
-    #     qmax = 2 * qmin
-    # qmax=int(qmax)
+    qmax = config.cado_configs.config_las.qmax
 
     # Build the factor basis if it does not exist yet
     if not config.path_factor_base.exists():
@@ -87,25 +81,25 @@ def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
     # # of unique relations per special-q, without bothering with the timings.
     # # So we enable the dup removal, and the hint file if it exists
 
-    # timings_rusage = run_las_on_block(
-    #     config.cado_configs,
-    #     config.path_forged_poly,
-    #     config.path_factor_base,
-    #     config.path_forged_relations_unique,
-    #     q0=qmin,
-    #     q1=qmax_estimated,
-    #     t=config.n_threads,
-    #     n_samples=config.n_special_q,
-    #     with_dup_removal=True,
-    #     path_hint_table=path_hint_table
-    # )
+    timings_rusage = run_las_on_block(
+        config.cado_configs,
+        config.path_forged_poly,
+        config.path_factor_base,
+        config.path_forged_relations_unique,
+        q0=qmin,
+        q1=qmax,
+        t=config.n_threads,
+        n_samples=config.n_special_q,
+        with_dup_removal=True,
+        path_hint_table=path_hint_table
+    )
 
-    # # We count the number of special-q and average them. We store the results in the manifest
-    # data = parse_and_export_results_las(f"{config.path_forged_relations_unique}_{qmin}_{qmax_estimated}")
-    # update_manifest(config, "las", files=[
-    #     config.path_factor_base,
-    #     config.path_forged_relations_unique,
-    # ], dict=data)
+    # We count the number of special-q and average them. We store the results in the manifest
+    data = parse_and_export_results_las(f"{config.path_forged_relations_unique}_{qmin}_{qmax}")
+    update_manifest(config, "las", files=[
+        config.path_factor_base,
+        config.path_forged_relations_unique,
+    ], dict=data)
 
     #################################################################
 
