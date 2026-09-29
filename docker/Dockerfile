@@ -18,7 +18,7 @@ USER ${USERNAME}
 WORKDIR /home/${USERNAME}
 
 ADD --keep-git-dir=true --chown=${USERNAME} \
-    git@git.cryptoexperts.net:client/inria_kleptomaniac.git .
+    git@git.cryptoexperts.net:client/inria_kleptomaniac.git#master .
 
 
 WORKDIR /home/${USERNAME}/rsa_estimator
