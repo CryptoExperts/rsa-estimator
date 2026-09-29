@@ -1,0 +1,34 @@
+# syntax=docker/dockerfile:1
+FROM debian:bookworm-slim
+
+#Install uv
+COPY --from=ghcr.io/astral-sh/uv:0.12.19 /uv /uvx /usr/local/bin/
+
+#Install the rest of usefull stuff
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        build-essential cmake git openssh-client libgmp-dev curl && \
+    rm -rf /var/lib/apt/lists/*
+
+
+ARG USERNAME=estimator
+RUN useradd --create-home --user-group "$USERNAME"
+
+USER ${USERNAME}
+WORKDIR /home/${USERNAME}
+
+ADD --keep-git-dir=true --chown=${USERNAME} \
+    git@git.cryptoexperts.net:client/inria_kleptomaniac.git .
+
+WORKDIR /home/${USERNAME}/rsa_estimator
+COPY .env .
+RUN make setup
+
+WORKDIR /home/${USERNAME}/rsa_estimator/cado-nfs
+COPY ./locals.sh .
+
+RUN export NO_PYTHON_CHECK=1 && \
+    make cmake && \
+    make -j"$(nproc)"
+
+WORKDIR /home/${USERNAME}/rsa_estimator
