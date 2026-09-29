@@ -7,7 +7,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.12.19 /uv /uvx /usr/local/bin/
 #Install the rest of usefull stuff
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-        build-essential cmake git openssh-client libgmp-dev curl && \
+        build-essential cmake git openssh-client libgmp-dev curl nano && \
     rm -rf /var/lib/apt/lists/*
 
 

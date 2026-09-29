@@ -8,3 +8,16 @@ connect:
 
 save:
 	docker save ${NAME_IMAGE}:latest | gzip > ${NAME_IMAGE}.tar.gz
+
+
+USER_KRAKEN=nicolas
+URL_KRAKEN=kraken.cryptoexperts.net
+WORKDIR_KRAKEN=/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/docker
+
+USER_GRID5K=nbon
+URL_ACCESS_GRID5K=access.grid5000.fr
+SITE_GRID5K=nancy
+WORKDIR_GRID5K=test_docker_rsa_estimator/
+
+push:
+	scp ${USER_KRAKEN}@${URL_KRAKEN}:${WORKDIR_KRAKEN}/${NAME_IMAGE}.tar.gz ${USER_GRID5K}@${URL_ACCESS_GRID5K}:${SITE_GRID5K}/${WORKDIR_GRID5K}
