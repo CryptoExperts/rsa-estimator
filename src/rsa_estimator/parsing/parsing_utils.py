@@ -26,6 +26,8 @@ def parse_score(text: str) -> dict:
     new_format = re.search(
         rf"exp_E\s+({number}),\s*"
         rf"lognorm\s+({number}),\s*"
+        rf"alpha\s+({number}),\s*"
+        rf"\(proj\s+({number})\),\s*"
         rf"skew\s+({number}),\s*"
         r"(\d+)\s+rroots",
         score_line,
@@ -36,10 +38,10 @@ def parse_score(text: str) -> dict:
         stats = {
             "E": float(new_format.group(1)),
             "lognorm": float(new_format.group(2)),
-            "skew": float(new_format.group(3)),
-            "real_roots": int(new_format.group(4)),
+            "alpha" : float(new_format.group(3)),
+            "proj_alpha": float(new_format.group(4)),
+            "real_roots": int(new_format.group(6)),
         }
-        stats["alpha"] = stats["E"] - stats["lognorm"]
     else:
         raise ValueError(f"Unable to parse score line: {score_line!r}")
 
