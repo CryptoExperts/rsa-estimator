@@ -6,7 +6,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.12.19 /uv /uvx /usr/local/bin/
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-        build-essential cmake git openssh-client libgmp-dev curl nano sudo && \
+        build-essential cmake git openssh-client libgmp-dev curl nano sudo libhwloc-dev && \
     rm -rf /var/lib/apt/lists/*
 
 ARG USERNAME=estimator
