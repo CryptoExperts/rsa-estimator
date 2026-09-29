@@ -8,7 +8,7 @@
     "n_polyselect_tries": 400,
 
     //Set the number of special-q's considered for each ad value in polyselect
-    "polyselect_nq": 5,
+    "polyselect_nq": 150,
 
     // Set the minimal number of polynomials required to fit GPD
     "min_polynomials_for_fitting": 700,
