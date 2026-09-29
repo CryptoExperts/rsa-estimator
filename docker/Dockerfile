@@ -4,15 +4,18 @@ FROM debian:bookworm-slim
 #Install uv
 COPY --from=ghcr.io/astral-sh/uv:0.12.19 /uv /uvx /usr/local/bin/
 
-#Install the rest of usefull stuff
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-        build-essential cmake git openssh-client libgmp-dev curl nano && \
+        build-essential cmake git openssh-client libgmp-dev curl nano sudo && \
     rm -rf /var/lib/apt/lists/*
 
-
 ARG USERNAME=estimator
-RUN useradd --create-home --user-group "$USERNAME"
+RUN useradd --create-home --user-group "$USERNAME" && \
+    printf '%s ALL=(ALL:ALL) NOPASSWD:ALL\n' "$USERNAME" \
+        > "/etc/sudoers.d/${USERNAME}" && \
+    chmod 0440 "/etc/sudoers.d/${USERNAME}"
+
+
 
 USER ${USERNAME}
 WORKDIR /home/${USERNAME}
