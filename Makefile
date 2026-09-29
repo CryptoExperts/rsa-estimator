@@ -1,5 +1,11 @@
 UV_RUN := uv run --env-file .env
 
+
+ifneq (,$(wildcard ./.env))
+    include .env
+    export
+endif
+
 ifndef NUM_DIGITS
 PIPELINE_TARGETS := \
 	setup_pipeline \
@@ -146,7 +152,7 @@ baseline_linalg: $(BASELINE_LINALG_STAMP)
 # When possible, replace the stamp target with the real generated output.
 # ----------------------------------------------------------------------
 $(SETUP_PIPELINE_STAMP):$(PATH_CONFIG_PIPELINE)
-	mkdir -p $(@D)
+	mkdir -p $(DATA_DIR)
 	$(UV_RUN) setup $(NUM_DIGITS)
 
 $(REDUCED_POLYSELECT_STAMP): \

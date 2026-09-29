@@ -20,12 +20,13 @@ WORKDIR /home/${USERNAME}
 ADD --keep-git-dir=true --chown=${USERNAME} \
     git@git.cryptoexperts.net:client/inria_kleptomaniac.git .
 
+
 WORKDIR /home/${USERNAME}/rsa_estimator
-COPY .env .
+COPY --chown=${USERNAME}:${USERNAME} .env .
 RUN make setup
 
 WORKDIR /home/${USERNAME}/rsa_estimator/cado-nfs
-COPY ./locals.sh .
+COPY --chown=${USERNAME}:${USERNAME} ./locals.sh .
 
 RUN export NO_PYTHON_CHECK=1 && \
     make cmake && \
