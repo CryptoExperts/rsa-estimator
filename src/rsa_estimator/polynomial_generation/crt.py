@@ -119,8 +119,8 @@ def level_coeffs_low_degree(
         skew /= 2
 
         if skew < 2:
-            LOGGER.critical("Skew has been reduced below 2. Halting.")
-            sys.exit(1)
+            LOGGER.critical("Skew has been reduced below 2. Moving on to the next candidate.")
+            return
 
         lognorm = quick_lognorm(original_coeffs, skew)
 

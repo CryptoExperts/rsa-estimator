@@ -29,7 +29,7 @@ COPY --chown=${USERNAME}:${USERNAME} .env .
 RUN make setup
 
 WORKDIR /home/${USERNAME}/rsa_estimator/cado-nfs
-COPY --chown=${USERNAME}:${USERNAME} ./locals.sh .
+COPY --chown=${USERNAME}:${USERNAME} ./local.sh .
 
 RUN export NO_PYTHON_CHECK=1 && \
     make cmake && \
