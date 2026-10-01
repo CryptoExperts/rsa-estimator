@@ -118,7 +118,15 @@ def run_cado(
         full_cmd = cado_cmd
 
     if echo_cmd:
-        LOGGER.info("Running: %s", shlex.join(full_cmd))
+        LOGGER.info("Running CADO command: %s", cmd)
+        LOGGER.debug("Running: %s", shlex.join(full_cmd))
+
+    LOGGER.debug(
+        "CADO output: stdout=%s; stderr=%s",
+        "captured" if capture_output else (stdout or "discarded"),
+        "captured" if capture_output else (stderr or DEFAULT_STDERR_LOG_FILE),
+    )
+    diagnostic_start = perf_counter()
 
     env = os.environ.copy()
     env["LC_ALL"] = "C"
@@ -192,7 +200,27 @@ def run_cado(
                 "wct_time": wct_stop - wct_start,
             }
 
+        LOGGER.info(
+            "CADO command %s finished with return code %s in %.3f seconds (CPU %.3f seconds)",
+            cmd, completed_process.returncode, times["wct_time"], times["cpu_time"],
+        )
+        if completed_process.returncode != 0:
+            LOGGER.warning(
+                "CADO command %s returned %s; stdout=%s; stderr=%s",
+                cmd, completed_process.returncode,
+                "captured" if capture_output else (stdout or "discarded"),
+                "captured" if capture_output else (stderr or DEFAULT_STDERR_LOG_FILE),
+            )
         return completed_process, times
+
+    except subprocess.CalledProcessError as exc:
+        LOGGER.error(
+            "CADO command %s failed with return code %s after %.3f seconds; stdout=%s; stderr=%s",
+            cmd, exc.returncode, perf_counter() - diagnostic_start,
+            "captured" if capture_output else (stdout or "discarded"),
+            "captured" if capture_output else (stderr or DEFAULT_STDERR_LOG_FILE),
+        )
+        raise
 
     finally:
         if timing_path is not None:

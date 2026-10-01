@@ -41,7 +41,7 @@ def fit_gpd(serie, tail_frac=0.1):
     # Snity checks
     m = int(y.size)
     if m < 20:
-        LOGGER.info(f"Too few exceedances for frac = {tail_frac}: {m}")
+        LOGGER.debug(f"Too few exceedances for frac = {tail_frac}: {m}")
         raise TooFewExceedancesError(f"Too few exceedances ({m})")
 
     # Fit GPD with loc fixed at 0 (recommended for threshold excess modeling)
@@ -86,7 +86,7 @@ def meta_fit_gpd(serie, fracs=[i / 100 for i in range(20, 0, -1)], plotting=Fals
 
     # Sanity check, in case the regression fail too often
     if len(models) < 5:
-        LOGGER.critical(f"Not enough GPD model could have been fitted: {len(models)}")
+        LOGGER.error(f"Not enough GPD model could have been fitted: {len(models)}")
         raise ValueError
 
     # collect the model parameters, and compute a plateeau

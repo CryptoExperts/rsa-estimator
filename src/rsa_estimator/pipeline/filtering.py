@@ -18,6 +18,8 @@ from rsa_estimator.pipeline.las import run_las_on_block
 from .config_pipeline import load_config_for_runners
 from .manifest import update_manifest
 
+from rsa_estimator.logging import logged_step
+
 LOGGER = logging.getLogger(__name__)
 
 
@@ -161,7 +163,7 @@ def run_purge(
         config.path_purged_file, config.path_log_purge
     ], dict=sizes)
     if sizes["excess"] < 0:
-        LOGGER.critical(f"Negative excess({sizes["excess"]}): no way to build a matrix")
+        LOGGER.error(f"Negative excess({sizes["excess"]}): no way to build a matrix")
         raise NegativeExcess
 
 
@@ -194,6 +196,7 @@ def run_replay(config):
     ])
 
 
+@logged_step("07_filtering", baseline=False)
 def runner_filtering(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
 

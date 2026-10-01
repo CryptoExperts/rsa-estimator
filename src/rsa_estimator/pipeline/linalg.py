@@ -8,6 +8,8 @@ from rsa_estimator.parsing.parse_krylov import parse_log_krylov
 from .config_pipeline import load_config_for_runners
 from .manifest import update_manifest
 
+from rsa_estimator.logging import logged_step
+
 LOGGER = logging.getLogger(__name__)
 
 
@@ -81,12 +83,13 @@ def run_one_iteration_of_krylov_on_one_block(config):
     try:
         data = parse_log_krylov(config.path_log_krylov)
     except ValueError:
-        LOGGER.critical(f"Cannot parse the log file at {config.path_log_krylov}")
+        LOGGER.error(f"Cannot parse the log file at {config.path_log_krylov}")
     LOGGER.info(f"One iteration of Krylov took {data['total_time']} seconds")
     update_manifest(config, "linalg", files=[config.path_log_krylov], dict=data)
 
 
 
+@logged_step("08_linalg", baseline=False)
 def runner_linalg(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
     # assert config.path_matrix_bin.exists()

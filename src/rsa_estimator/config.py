@@ -1,3 +1,4 @@
+import logging
 import json
 from math import log
 
@@ -184,7 +185,7 @@ LUT_ARGUMENTS_POLYSELECT = {
 
 
 def clean_polyselect_config(config_dict):
-    print(config_dict)
+    logging.getLogger(__name__).debug("CADO configuration: %s", config_dict)
 
     new_elements = {}
     keys_to_remove = ["adrange"] #remove adrange

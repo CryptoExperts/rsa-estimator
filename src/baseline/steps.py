@@ -13,24 +13,28 @@ from rsa_estimator.polynomial import import_from_cado_file
 
 from .config_baseline import load_config_for_runners
 
+from rsa_estimator.logging import logged_step
+
 LOGGER = logging.getLogger(__name__)
 
 
+@logged_step("01_baseline_score", baseline=True)
 def runner_score(num_digits=None, path_workdir=None):
     """Run the score binary to retrieve the stats about the polynomial"""
     config = load_config_for_runners(num_digits, path_workdir)
     polynomial = import_from_cado_file(config.path_cado_polynomial)
     polynomial.compute_score()
-    print(f"Score stored at {config.path_manifest_score}")
     with open(config.path_manifest_score, 'w') as f:
         json.dump({
             "lognorm": polynomial.stats.lognorm,
             "alpha": polynomial.stats.alpha
         }, f)
+    LOGGER.info("Score stored at %s", config.path_manifest_score)
 
 
 
 
+@logged_step("02_baseline_las", baseline=True)
 def runner_las(num_digits=None, path_workdir=None):
     config = load_config_for_runners(num_digits, path_workdir)
 
@@ -86,6 +90,7 @@ def compute_nrels(path_manifest):
     return sum(manifest.dict["relations_details"]["relations"])
 
 
+@logged_step("03_baseline_filtering", baseline=True)
 def runner_filtering(num_digits=None, path_workdir=None):
     config = load_config_for_runners(num_digits, path_workdir)
 
@@ -111,6 +116,7 @@ def generate_random_matrix(config_baseline, shape, density):
     mf_scan2(args_mfscan)
 
 
+@logged_step("04_baseline_linalg", baseline=True)
 def runner_linalg_baseline(num_digits=None, path_workdir=None):
     config = load_config_for_runners(num_digits, path_workdir)
 

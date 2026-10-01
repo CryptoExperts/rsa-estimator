@@ -74,7 +74,7 @@ def parse_polynomial(lines):
                 continue
 
     if n is None or skew is None or f is None or g is None:
-        LOGGER.critical(f"There's a problem here: n={n}, f={f}, g={g}, skew={skew}")
+        LOGGER.error(f"There's a problem here: n={n}, f={f}, g={g}, skew={skew}")
         raise ValueError("Missing required fields")
 
     return {

@@ -7,12 +7,15 @@ from rsa_estimator.config import load_config_from_cado_parameter_file
 
 from .config_pipeline import ConfigPipeline
 
+from rsa_estimator.logging import logged_step
+
 LOGGER = logging.getLogger(__name__)
 
 
 
 
 
+@logged_step("00_setup_pipeline", baseline=False)
 def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=True):
     # Lookup the pipeline config
     try:
@@ -50,7 +53,6 @@ def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=T
         path_workdir_root = path_workdir_root_override
     path_workdir_root = pathlib.Path(path_workdir_root)
     path_workdir = path_workdir_root / f"{num_digits}"
-    path_workdir.mkdir(parents=True, exist_ok=True)
     config.set_workdir(path_workdir)
 
 

@@ -6,8 +6,11 @@ import sys
 from baseline.config_baseline import ConfigBaseline
 from rsa_estimator.config import load_config_from_cado_parameter_file
 
+from rsa_estimator.logging import logged_step
+
 LOGGER = logging.getLogger(__name__)
 
+@logged_step("00_setup_baseline", baseline=True)
 def setup_baseline(num_digits, path_workdir_root_override=None):
     # Lookup the pipeline config
     try:
@@ -42,7 +45,6 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
         path_workdir_root = path_workdir_root_override
     path_workdir_root = pathlib.Path(path_workdir_root)
     path_workdir = path_workdir_root / f"{num_digits}_baseline"
-    path_workdir.mkdir(parents=True, exist_ok=True)
     config.set_workdir(path_workdir)
 
     # # Set the path of the reference polynomial from cado (useful if we do some comparisons)

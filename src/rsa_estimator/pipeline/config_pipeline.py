@@ -7,7 +7,6 @@ import sys
 
 import pyjson5 as json
 
-from rsa_estimator.logging import configure_logging
 
 LOGGER = logging.getLogger(__name__)
 
@@ -40,7 +39,9 @@ class ConfigPipeline:
         try:
             path_workdir.mkdir(parents=True, exist_ok=False)
         except FileExistsError:
-            if self.allow_erasing_previous_data:
+            if not any(entry.name != "logs" for entry in path_workdir.iterdir()):
+                pass
+            elif self.allow_erasing_previous_data:
                 LOGGER.warning("Workdir not empty. Previous data may be erased")
                 path_workdir.mkdir(parents=True, exist_ok=True)
             else:
@@ -111,7 +112,7 @@ class ConfigPipeline:
             )
         self.path_cado = pathlib.Path(path_cado)
         if not self.path_cado.exists():
-            LOGGER.critical(f"Could not find Cado-NFS installation at {self.path_cado}")
+            LOGGER.error(f"Could not find Cado-NFS installation at {self.path_cado}")
             raise FileNotFoundError
 
 
@@ -166,7 +167,6 @@ def runner_clean_all():
 
 
 def load_config_for_runners(num_digits=None, path_workdir_root=None):
-    configure_logging(console=True, append=False, socket=True)
     if num_digits is None:
         num_digits = int(sys.argv[1])
     if path_workdir_root is None:

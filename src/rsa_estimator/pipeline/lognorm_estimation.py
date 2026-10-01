@@ -16,6 +16,8 @@ from rsa_estimator.pipeline.manifest import Manifest
 
 from .config_pipeline import load_config_for_runners
 
+from rsa_estimator.logging import logged_step
+
 LOGGER = logging.getLogger(__name__)
 
 
@@ -113,6 +115,7 @@ def reduced_polyselect(config):
 
 
 
+@logged_step("01_reduced_polyselect", baseline=False)
 def runner_reduced_polyselect(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
 
@@ -141,6 +144,7 @@ def estimate_lognorm(config, df, increased_incr, original_incr, increased_nq):
     return df, predicted_minimal_lognorm
 
 
+@logged_step("02_estimation_lognorm", baseline=False)
 def runner_estimation(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
     # recompute the incr

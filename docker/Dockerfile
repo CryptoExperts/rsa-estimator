@@ -33,6 +33,6 @@ COPY --chown=${USERNAME}:${USERNAME} ./local.sh .
 
 RUN export NO_PYTHON_CHECK=1 && \
     make cmake && \
-    make -j"$(nproc)"
+    make -j"$(nproc)" all fake_rels
 
 WORKDIR /home/${USERNAME}/rsa_estimator

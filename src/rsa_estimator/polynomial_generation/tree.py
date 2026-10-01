@@ -178,15 +178,15 @@ def all_paths(target_alpha, primes_set, degree, projective_primes, alpha_toleran
         primes_set, degree, projective_primes
     )
     best_alpha_possible, worst_alpha_possible = bounds
-    LOGGER.warning(
+    LOGGER.debug(
         f"The best alpha possible is {best_alpha_possible} and the target alpha is {target_alpha}"
     )
-    LOGGER.warning(
+    LOGGER.debug(
         f"The worse alpha possible is {worst_alpha_possible} and the target alpha is {target_alpha}"
     )
     if best_alpha_possible >= target_alpha:
         msg = f"The best alpha possible is {best_alpha_possible} but the target alpha is {target_alpha}. Halting"
-        LOGGER.critical(msg)
+        LOGGER.error(msg)
         raise NoValidPaths(msg)
     LOGGER.info(f"Starting going through the tree. The tolerance is {alpha_tolerance}")
     return build_full_tree_gen(

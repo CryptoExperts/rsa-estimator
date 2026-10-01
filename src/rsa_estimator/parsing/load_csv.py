@@ -1,3 +1,4 @@
+import logging
 from math import ceil, log10
 
 import pandas as pd
@@ -50,7 +51,7 @@ def merge_polyselect_and_ropt(df1, df2, d):
     #     f"Failed to merge both sides because number of rows differs: {df1.shape[0]} vs {df2.shape[0]}"
     # )
     if df1.shape[0] == 0:
-        print("Warning: Empty Dataset !")
+        logging.getLogger(__name__).warning("Empty dataset")
 
     df = df1.merge(
         df2,

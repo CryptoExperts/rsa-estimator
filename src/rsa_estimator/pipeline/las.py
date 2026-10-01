@@ -10,6 +10,8 @@ from rsa_estimator.pipeline.linalg import update_manifest
 
 from .config_pipeline import load_config_for_runners
 
+from rsa_estimator.logging import logged_step
+
 LOGGER = logging.getLogger(__name__)
 
 
@@ -54,6 +56,7 @@ def parse_and_export_results_las_main():
 
 
 
+@logged_step("05_las_forged_poly", baseline=False)
 def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
     # Run las only on the forged poly
     config = load_config_for_runners(num_digits, path_workdir_root)
@@ -162,7 +165,7 @@ def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
     qmin_large_sq = config.bound_large_sq
     qmax_large_sq = config_las.qmax
     # We want to estimate the timings "in production". To do so, we first launch a fake run with n_samples = 0 to load the cached factor path_factor_base
-    print(qmin_large_sq, qmax_large_sq)
+    LOGGER.debug("Large special-q range: %s to %s", qmin_large_sq, qmax_large_sq)
     run_las_on_block(
         config.cado_configs,
         config.path_forged_poly,

@@ -11,6 +11,8 @@ from rsa_estimator.polynomial_generation.tree import projective_alpha
 
 from .config_pipeline import load_config_for_runners
 
+from rsa_estimator.logging import logged_step
+
 LOGGER = logging.getLogger(__name__)
 
 
@@ -144,6 +146,7 @@ def expected_rotation_gain(
     )
 
 
+@logged_step("03_estimation_alpha", baseline=False)
 def runner_alpha_estimation(num_digits=None, path_workdir_root=None, with_target_MurphyE=False):
     config = load_config_for_runners(num_digits, path_workdir_root)
 

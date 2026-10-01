@@ -18,6 +18,8 @@ from .rotation_gain import (
     get_quantile_coeffs,
 )
 
+from rsa_estimator.logging import logged_step
+
 LOGGER = logging.getLogger(__name__)
 
 
@@ -86,7 +88,7 @@ def forge_one_polynomial(
             )
             alpha_tolerance *= 2
             if alpha_tolerance > 1:
-                LOGGER.critical("The tolerance was increased too much. Forging failed")
+                LOGGER.error("The tolerance was increased too much. Forging failed")
                 sys.exit(1)
 
     find_and_store_best_candidate(
@@ -102,7 +104,7 @@ def find_and_store_best_candidate(
     LOGGER.info("Start ranking candidate polynomials")
     candidates = {}
     for i in range(num_candidates):
-        LOGGER.info(f"Evaluating the quality of candidate {i}")
+        LOGGER.debug(f"Evaluating the quality of candidate {i}")
         polynomial_file = os.path.join(path_folder_candidates, f"{i}", "forged.poly")
         candidate = import_from_cado_file(polynomial_file)
         candidate.compute_score()
@@ -139,7 +141,7 @@ def smallest_factor_resultant(polynomial_file):
         text = f.readlines()
     m = re.search(r"resultant:\s*(.*)", "\n".join(text))
     if not m:
-        LOGGER.critical(f"No resultant has been found in the file {polynomial_file}")
+        LOGGER.error(f"No resultant has been found in the file {polynomial_file}")
         raise ValueError("No resultant has been found in the file")
     factors = sorted(parse_base(x) for x in m.group(1).split("x"))
     if (
@@ -150,6 +152,7 @@ def smallest_factor_resultant(polynomial_file):
         return factors[0]
 
 
+@logged_step("04_forging", baseline=False)
 def runner_forge(num_digits=None, path_workdir_root=None, with_target_MurphyE=True):
     config = load_config_for_runners(num_digits, path_workdir_root, )
 
@@ -169,7 +172,7 @@ def runner_forge(num_digits=None, path_workdir_root=None, with_target_MurphyE=Tr
     try:
         alpha = estimations["estimation_alpha"]
     except KeyError:
-        LOGGER.critical("Please run alpha_estimation before running forging")
+        LOGGER.error("Please run alpha_estimation before running forging")
         sys.exit(1)
 
     with open(config.path_estimation_lognorm, "r") as f:
@@ -178,7 +181,7 @@ def runner_forge(num_digits=None, path_workdir_root=None, with_target_MurphyE=Tr
     try:
         lognorm = estimations["estimation_lognorm"]
     except KeyError:
-        LOGGER.critical("Please run lognorm_estimation before running forging")
+        LOGGER.error("Please run lognorm_estimation before running forging")
         sys.exit(1)
 
     degree = config.cado_configs.config_polyselect.degree

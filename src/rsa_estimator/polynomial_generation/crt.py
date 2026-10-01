@@ -119,7 +119,7 @@ def level_coeffs_low_degree(
         skew /= 2
 
         if skew < 2:
-            LOGGER.critical("Skew has been reduced below 2. Moving on to the next candidate.")
+            LOGGER.debug("Skew has been reduced below 2. Moving on to the next candidate.")
             return
 
         lognorm = quick_lognorm(original_coeffs, skew)
@@ -257,7 +257,7 @@ def generate_linear_polynomial(f_coeffs, original_g_coeffs, bound_p):
         abs(original_g_coeffs[1]),
         bound_p
     )
-    LOGGER.info(f"Resultant won't be divisible by: {primes}")
+    LOGGER.debug(f"Resultant won't be divisible by: {primes}")
 
     g_mod_ps = {}
     for p in primes:
@@ -272,10 +272,10 @@ def generate_linear_polynomial(f_coeffs, original_g_coeffs, bound_p):
                 found_mod_p = True
                 break
         if not found_mod_p:
-            LOGGER.info(f"Impossible to find a linear polynomial with nonzero resultant mod {p}")
+            LOGGER.debug(f"Impossible to find a linear polynomial with nonzero resultant mod {p}")
             raise ValueError
     coeffs_poly_lifted = crt_lift_polynomial_dict(g_mod_ps)
-    LOGGER.info(f"Coefficients of the linear polynomial lifted: {coeffs_poly_lifted} in Z_{bar_p}")
+    LOGGER.debug(f"Coefficients of the linear polynomial lifted: {coeffs_poly_lifted} in Z_{bar_p}")
     # For each sign combination, level the coefficients by multiple of \bar P
     for signs in itertools.product([-1, 1], repeat=2):
         lifted = []
@@ -356,12 +356,12 @@ def gen_candidate_polynomials_main(
 
                 alpha_beyond = compute_alpha_beyond_bound(f_coeffs, primes_set, bound_p)
                 if abs(alpha_beyond) > alpha_tolerance:
-                    LOGGER.info(
+                    LOGGER.debug(
                         f"One candidate rejected because alpha beyond too large: abs({alpha_beyond}) > alpha_tolerance"
                     )
                     continue
                 if gcd(*f_coeffs) == 1:
-                    LOGGER.info("The GCD of the coefficients of f is 1. Moving to linear polynomial generation")
+                    LOGGER.debug("The GCD of the coefficients of f is 1. Moving to linear polynomial generation")
                     try:
                         gen_g_coeffs = generate_linear_polynomial(
                             f_coeffs,
@@ -371,12 +371,12 @@ def gen_candidate_polynomials_main(
                     except ValueError:
                         LOGGER.debug("Linear polynomial generation failed. Moving to the next candidate")
                         continue
-                    LOGGER.info("Linear Polynomials generated")
+                    LOGGER.debug("Linear Polynomials generated")
                     for g_coeffs in gen_g_coeffs:
                         resultant = linear_resultant_in_Z(
                             f_coeffs, g_coeffs[0], g_coeffs[1]
                         )
-                        LOGGER.info(f"One candidate found. For q_ps = {q_ps}")
+                        LOGGER.debug(f"One candidate found. For q_ps = {q_ps}")
                         candidate = PolynomialPair(
                             abs(int(resultant)), f_coeffs, g_coeffs, updated_skew
                         )  # I put an abs beccause cado cannot parse negative values for n
@@ -391,9 +391,9 @@ def gen_candidate_polynomials_main(
                         }
                         counter_candidates_per_path  += 1
                 else:
-                    LOGGER.info("The GCD of the coefficients of f is not 1. Trying the next candidate")
+                    LOGGER.debug("The GCD of the coefficients of f is not 1. Trying the next candidate")
             if path_has_produced:
-                LOGGER.info("Counter path incermented")
+                LOGGER.debug("Counter path incermented")
                 counter_path += 1
                 break
 
@@ -413,7 +413,7 @@ def forge_polynomial(
     bound_p,
     smallest_divisor_resultant
 ):
-    LOGGER.info(f"Creating the folder {folder_candidates} to store the candidates")
+    LOGGER.debug(f"Creating the folder {folder_candidates} to store the candidates")
     os.makedirs(folder_candidates, exist_ok=True)
     counter = 0
     for i, candidate in enumerate(
@@ -438,7 +438,7 @@ def forge_polynomial(
         outfile = os.path.join(current_folder, "forged.poly")
         content = format_output(**candidate)
 
-        LOGGER.info(
+        LOGGER.debug(
             f"Candidate {i} has been stored in {outfile}! TODO: Add more infos about the candidate in this log message."
         )
         with open(outfile, "w") as f:
