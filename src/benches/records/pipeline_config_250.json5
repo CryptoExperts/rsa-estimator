@@ -2,7 +2,7 @@
     "allow_erasing_previous_data": true,
 
     // Set the number of threads
-    "n_threads": 192,
+    "n_threads": 512,
 
     // Set the number of samples the polyselect algorithm generates
     "n_polyselect_tries": 400,
