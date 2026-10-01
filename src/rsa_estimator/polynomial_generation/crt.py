@@ -1,7 +1,6 @@
 import itertools
 import logging
 import os
-import sys
 from math import gcd, prod, sqrt
 from random import sample
 

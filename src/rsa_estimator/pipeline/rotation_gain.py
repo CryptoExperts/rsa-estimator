@@ -5,13 +5,12 @@ from math import exp, inf, log, prod, sqrt
 import numpy as np
 from scipy.stats import linregress
 
+from rsa_estimator.logging import logged_step
 from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
 from rsa_estimator.pipeline.manifest import update_manifest
 from rsa_estimator.polynomial_generation.tree import projective_alpha
 
 from .config_pipeline import load_config_for_runners
-
-from rsa_estimator.logging import logged_step
 
 LOGGER = logging.getLogger(__name__)
 

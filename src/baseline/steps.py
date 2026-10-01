@@ -1,7 +1,8 @@
 import json
 import logging
 
-from rsa_estimator.cado.commands import bwc_pl, mf_scan2, random_matrix, makefb
+from rsa_estimator.cado.commands import bwc_pl, makefb, mf_scan2, random_matrix
+from rsa_estimator.logging import logged_step
 from rsa_estimator.pipeline.config_pipeline import (
     load_config_for_runners as load_config_pipeline,
 )
@@ -12,8 +13,6 @@ from rsa_estimator.pipeline.manifest import Manifest
 from rsa_estimator.polynomial import import_from_cado_file
 
 from .config_baseline import load_config_for_runners
-
-from rsa_estimator.logging import logged_step
 
 LOGGER = logging.getLogger(__name__)
 

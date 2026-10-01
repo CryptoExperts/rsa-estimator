@@ -1,20 +1,22 @@
 import logging
-from logging.handlers import SocketHandler
 import pickle
 import subprocess
+from logging.handlers import SocketHandler
 
 import pytest
 
 from baseline.config_baseline import (
     ConfigBaseline,
+)
+from baseline.config_baseline import (
     load_config_for_runners as load_baseline,
 )
+from rsa_estimator.cado.runner import run_cado
 from rsa_estimator.logging import configure_logging, logged_step
 from rsa_estimator.pipeline.config_pipeline import (
     ConfigPipeline,
     load_config_for_runners,
 )
-from rsa_estimator.cado.runner import run_cado
 
 
 @pytest.fixture(autouse=True)

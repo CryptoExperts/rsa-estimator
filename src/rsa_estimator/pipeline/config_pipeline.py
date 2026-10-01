@@ -7,7 +7,6 @@ import sys
 
 import pyjson5 as json
 
-
 LOGGER = logging.getLogger(__name__)
 
 

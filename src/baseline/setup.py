@@ -5,7 +5,6 @@ import sys
 
 from baseline.config_baseline import ConfigBaseline
 from rsa_estimator.config import load_config_from_cado_parameter_file
-
 from rsa_estimator.logging import logged_step
 
 LOGGER = logging.getLogger(__name__)

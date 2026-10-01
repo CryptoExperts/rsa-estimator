@@ -1,8 +1,5 @@
 import logging
 import pathlib
-from math import log
-import sys
-
 
 from rsa_estimator.cado.commands import (
     PurgeError,
@@ -12,13 +9,11 @@ from rsa_estimator.cado.commands import (
     purge,
     replay,
 )
+from rsa_estimator.logging import logged_step
 from rsa_estimator.parsing.parse_purge import NegativeExcess, parse_excess_purge
-from rsa_estimator.pipeline.las import run_las_on_block
 
 from .config_pipeline import load_config_for_runners
 from .manifest import update_manifest
-
-from rsa_estimator.logging import logged_step
 
 LOGGER = logging.getLogger(__name__)
 
@@ -36,7 +31,7 @@ def fake_rels_on_block(config, q0, q1):
 
 
     fake_rels(
-        pathlib.Path(f"{config.path_fake_relations}_{q0}_{q1}"), append_stdout=False, args_fake_rels=args_fake_rels
+        pathlib.Path(f"{config.path_fake_relations}_{q0}_{q1}"), args_fake_rels=args_fake_rels
     )
     # count the total number of fake relations we got
     with open(f"{config.path_fake_relations}_{q0}_{q1}") as f:

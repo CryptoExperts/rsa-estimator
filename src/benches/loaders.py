@@ -6,7 +6,10 @@ import pandas as pd
 from numpy import inf
 
 from baseline.config_baseline import ConfigBaseline
+from rsa_estimator.cado.commands import mf_scan2
+from rsa_estimator.cado.parameters import parse_polyselect_params_from_path
 from rsa_estimator.parsing.parse_bwc import parse_log_bwc
+from rsa_estimator.parsing.parse_matrix import compute_shape_and_density
 from rsa_estimator.parsing.parse_polyselect import (
     load_csv_polyselect,
 )
@@ -14,9 +17,7 @@ from rsa_estimator.pipeline.config_pipeline import ConfigPipeline
 from rsa_estimator.pipeline.forging import smallest_factor_resultant
 from rsa_estimator.pipeline.manifest import Manifest
 from rsa_estimator.polynomial import import_from_cado_file
-from rsa_estimator.cado.commands import mf_scan2
-from rsa_estimator.cado.parameters import parse_polyselect_params_from_path
-from rsa_estimator.parsing.parse_matrix import compute_shape_and_density
+
 
 def load_sizes(path):
     with open(path, "r") as f:

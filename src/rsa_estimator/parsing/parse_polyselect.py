@@ -7,7 +7,6 @@ import pandas as pd
 
 from .parsing_utils import RE_CMD, parse_degree_from_cmd
 
-
 RE_RAW_HEADER = re.compile(r"^\s*#\s*Raw polynomial:\s*$")
 RE_OPT_HEADER = re.compile(r"^\s*#\s*Size-optimized polynomial:\s*$")
 
@@ -78,8 +77,7 @@ class PolynomialPolyselect:
         f.write(f"{comment_prefix}Y0: {self.Y0}\n")
         f.write(f"{comment_prefix}Y1: {self.Y1}\n")
 
-        for i, coefficient in sorted(self.coeffs.items()):
-            f.write(f"{comment_prefix}c{i}: {coefficient}\n")
+        f.writelines(f"{comment_prefix}c{i}: {coefficient}\n" for i, coefficient in sorted(self.coeffs.items()))
 
         stats_prefix = "# raw " if is_raw else "# "
         f.write(

@@ -1,5 +1,5 @@
-import re
 import logging
+import re
 
 LOGGER = logging.getLogger(__name__)
 

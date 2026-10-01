@@ -1,8 +1,8 @@
 import itertools
 import logging
+from math import prod
 
 import galois
-from math import prod
 
 LOGGER = logging.getLogger(__name__)
 

@@ -4,10 +4,9 @@ import pathlib
 import sys
 
 from rsa_estimator.config import load_config_from_cado_parameter_file
+from rsa_estimator.logging import logged_step
 
 from .config_pipeline import ConfigPipeline
-
-from rsa_estimator.logging import logged_step
 
 LOGGER = logging.getLogger(__name__)
 

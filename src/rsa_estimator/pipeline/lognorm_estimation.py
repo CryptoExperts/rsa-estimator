@@ -4,19 +4,17 @@ from math import log
 
 from rsa_estimator.cado.commands import polyselect
 from rsa_estimator.evt.gpd import gpd_wrapper
+from rsa_estimator.logging import logged_step
 from rsa_estimator.parsing.parse_polyselect import (
     load_csv_polyselect,
     parse_log_polyselect,
     parse_polyselect_time,
     write_csv_polyselect,
 )
-from rsa_estimator.pipeline.manifest import update_manifest
+from rsa_estimator.pipeline.manifest import Manifest, update_manifest
 from rsa_estimator.utils import create_random_rsa_modulus
-from rsa_estimator.pipeline.manifest import Manifest
 
 from .config_pipeline import load_config_for_runners
-
-from rsa_estimator.logging import logged_step
 
 LOGGER = logging.getLogger(__name__)
 

@@ -3,12 +3,11 @@ import re
 import struct
 
 from rsa_estimator.cado.commands import krylov, mf_scan2, random_matrix
+from rsa_estimator.logging import logged_step
 from rsa_estimator.parsing.parse_krylov import parse_log_krylov
 
 from .config_pipeline import load_config_for_runners
 from .manifest import update_manifest
-
-from rsa_estimator.logging import logged_step
 
 LOGGER = logging.getLogger(__name__)
 

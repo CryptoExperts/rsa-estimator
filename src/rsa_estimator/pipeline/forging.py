@@ -3,8 +3,9 @@ import logging
 import os
 import re
 import sys
-from math import gcd, inf, prod, ceil
+from math import ceil, gcd, inf, prod
 
+from rsa_estimator.logging import logged_step
 from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
 from rsa_estimator.polynomial import import_from_cado_file
 from rsa_estimator.polynomial_generation.crt import forge_polynomial
@@ -13,12 +14,8 @@ from .config_pipeline import load_config_for_runners
 from .manifest import update_manifest
 from .rotation_gain import (
     estimate_skewness,
-    get_average_coeffs,
-    get_min_coeffs,
     get_quantile_coeffs,
 )
-
-from rsa_estimator.logging import logged_step
 
 LOGGER = logging.getLogger(__name__)
 

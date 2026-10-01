@@ -28,8 +28,8 @@ def freerel(args):
     run_cado("sieve/freerel", *args)
 
 
-def fake_rels(outfile, append_stdout, args_fake_rels):
-    run_cado("sieve/fake_rels", *args_fake_rels, stdout=outfile, append_stdout=append_stdout)
+def fake_rels(outfile, args_fake_rels):
+    run_cado("sieve/fake_rels", *args_fake_rels, stdout=outfile)
 
 
 class PurgeError(Exception):

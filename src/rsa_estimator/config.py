@@ -1,5 +1,5 @@
-import logging
 import json
+import logging
 from math import log
 
 from .cado.parameters import parse_polyselect_params_from_path

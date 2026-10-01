@@ -1,6 +1,6 @@
 import re
 from pathlib import Path
-from numpy._core.defchararray import count
+
 from rsa_estimator.time.estimation_las import prime_count
 
 _LINE_RE = re.compile(

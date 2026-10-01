@@ -1,10 +1,11 @@
 import struct
-from typing import BinaryIO, Iterator, Optional, Tuple
+from collections.abc import Iterator
+from typing import BinaryIO
 
 _U32 = struct.Struct("<I")
 
 
-def read_u32(f: BinaryIO) -> Optional[int]:
+def read_u32(f: BinaryIO) -> int | None:
     b = f.read(4)
     if not b:
         return None
@@ -13,7 +14,7 @@ def read_u32(f: BinaryIO) -> Optional[int]:
     return _U32.unpack(b)[0]
 
 
-def iter_rows_bin_matrix(path: str) -> Iterator[Tuple[int, tuple[int, ...]]]:
+def iter_rows_bin_matrix(path: str) -> Iterator[tuple[int, tuple[int, ...]]]:
     with open(path, "rb") as f:
         row_idx = 0
         while True:

@@ -1,17 +1,16 @@
 """Application logging and isolated logging sessions for computation steps."""
 
 import copy
-from datetime import datetime, timezone
-from functools import wraps
 import inspect
 import logging
-from logging.handlers import SocketHandler
 import os
-from pathlib import Path
 import sys
+from datetime import UTC, datetime
+from functools import wraps
+from logging.handlers import SocketHandler
+from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
-
 
 FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 LOGGER_NAMES = ("rsa_estimator", "baseline")
@@ -140,7 +139,7 @@ def logged_step(step, *, baseline=False):
                         "Environment Variable PATH_WORKDIR is not set"
                     ) from None
             suffix = "_baseline" if baseline else ""
-            timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+            timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
             logfile = (
                 Path(root)
                 / f"{num_digits}{suffix}"
