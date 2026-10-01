@@ -79,7 +79,6 @@ class ConfigPipeline:
         self.path_forged_relations_unique = self.path_folder_las / "forged_relations_unique.las"
         self.path_forged_relations = self.path_folder_las / "forged_relations.las"
         self.path_plot_relations = self.path_folder_las / "compare_las.png"
-        self.path_real_relations = self.path_folder_las / "real_relations.las"
         self.path_manifest_las = self.path_folder_las / "las.manifest"
 
         self.path_folder_filtering = path_workdir / "05_filtering"

@@ -94,7 +94,7 @@ def compute_nrels(path_manifest):
 def runner_filtering(num_digits=None, path_workdir=None):
     config = load_config_for_runners(num_digits, path_workdir)
 
-    run_purge(config, mode="baseline")
+    run_purge(config)
 
     run_merge(config)
 
