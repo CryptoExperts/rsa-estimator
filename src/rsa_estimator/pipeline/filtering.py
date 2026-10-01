@@ -70,7 +70,7 @@ def run_purge(
     config,
 ):
     q0 = config.cado_configs.config_las.qmin
-    q1 = config.cado_configs.config_las.qmin
+    q1 = config.cado_configs.config_las.qmax
 
     config_filter = config.cado_configs.config_filter
 
