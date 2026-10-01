@@ -22,7 +22,7 @@ def fake_rels_on_block(config, q0, q1):
     args_fake_rels = config.cado_configs.compile_command_fake_rels(
             config.path_forged_poly,
             config.path_renumber_file,
-            config.path_forged_relations,
+            config.path_forged_relations_unique,
             config.n_threads,
             config.shrink_factor,
             q0,
