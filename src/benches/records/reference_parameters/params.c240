@@ -49,6 +49,11 @@ tasks.sieve.sqside = 1
 tasks.qmin = 800000000
 tasks.sieve.qmax = 7400000000
 
+tasks.sieve.onesided.batchlpb0 =
+tasks.sieve.onesided.batchlpb1 =
+tasks.sieve.onesided.batchmfb0 =
+tasks.sieve.onesided.batchmfb1 =
+
 
 tasks.sieve.qrange = 500000
 

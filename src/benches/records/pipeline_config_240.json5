@@ -43,6 +43,13 @@
     // Set the bound for 1-sided sieving (Put 0 if only 2-sided sieving shall be used)
     "bound_large_sq": 2.1e9,
 
+    // Parameters for finishbatch in 1-sided sieving
+     "nb_finishbatch": 6,
+
+     "finishbatch_threads": 8,
+
+     "batch_print_survivors_filesize":10000000,
+
     // Set the shrink_factor: used in the fake relations generation
     // and in the filtering
     // TODO: This should be dynamically set with respect to the others

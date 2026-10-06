@@ -160,6 +160,65 @@ class ConfigLas(Config):
 
 
 
+    def one_sided_config(self):
+        """Inherit LAS settings without mutating the two-sided configuration."""
+        data = {key: value for key, value in vars(self).items() if key != "onesided_overrides"}
+        overrides = getattr(self, "onesided_overrides", {})
+        # A and I describe the same area; an override must replace the old choice.
+        if "I" in overrides:
+            data.pop("A", None)
+        if "A" in overrides:
+            data.pop("I", None)
+        data.update(overrides)
+        data["lim0"] = 0
+        required = ("lim1", "lpb0", "lpb1", "mfb0", "mfb1",
+                    "batchlpb0", "batchlpb1", "batchmfb0", "batchmfb1")
+        missing = [key for key in required if key not in data]
+        if missing:
+            raise ValueError("Missing one-sided parameters: " + ", ".join(missing))
+        for key in required:
+            value = data[key]
+            if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0 or int(value) != value:
+                raise ValueError(f"One-sided parameter {key} must be a positive integer")
+            data[key] = int(value)
+        if not any(key in data for key in ("A", "I")):
+            raise ValueError("Missing one-sided sieve area: A or I")
+        return ConfigLas(data)
+
+    def compile_command_precompbatch(self, poly_file, batchfiles, t):
+        args = {"poly": poly_file, "lim0": 0, "lim1": self.lim1, "t": t}
+        for side in (0, 1):
+            args[f"batchfile{side}"] = batchfiles[side]
+            args[f"batchlpb{side}"] = getattr(self, f"batchlpb{side}")
+        return compile_command_from_dict(args)
+
+    def compile_command_finishbatch(self, poly_file, batchfiles, input_file, t):
+        args = {"poly": poly_file, "in": input_file, "t": t, "doecm": True}
+        for side in (0, 1):
+            for name in ("lim", "lpb", "mfb", "batchlpb", "batchmfb"):
+                args[f"{name}{side}"] = getattr(self, f"{name}{side}")
+            args[f"batchfile{side}"] = batchfiles[side]
+        if hasattr(self, "ncurves0"):
+            args["ncurves0"] = self.ncurves0
+        return compile_command_from_dict(args)
+
+    def compile_command_one_sided_las(self, poly_file, fb_file, cache_file,
+                                     survivors, q0, q1, n_samples, memory_margin, batch_print_survivors_filesize,                                    warmup=False):
+        args = self.common_dict_las(poly_file, fb_file, "", q0, q1,
+                                   memory_margin, n_sample=n_samples)
+        args.pop("out")  # The coordinator captures stdout, including per-q stats.
+        args.pop("memory_margin")
+        args.update({"memory-margin": memory_margin, "fbc": cache_file,
+                     "production": True})
+        if hasattr(self, "seed"):
+            args["seed"] = self.seed
+        if warmup:
+            args.pop("random-sample")
+            args["nq"] = 0
+        else:
+            args["batch-print-survivors"] = batch_print_survivors_filesize
+        return compile_command_from_dict(args)
+
     def compile_command_freerel(self, poly_file, renumber_file, t):
         freerel = {
             "poly": poly_file,
@@ -229,10 +288,15 @@ def load_config_from_cado_parameter_file(path):
         key = key.split(".")[-1]
         linalg[key] = value
 
+    config_las = ConfigLas(las)
+    config_las.onesided_overrides = {
+        key.removeprefix("tasks.sieve.onesided."): value
+        for key, value in params["las_onesided"].items()
+    }
     return ConfigsHolder(
         ConfigPolySelect(polyselect),
         ConfigRopt(ropt),
-        ConfigLas(las),
+        config_las,
         ConfigFilter(filter),
         ConfigLinalg(linalg),
     )

@@ -44,3 +44,64 @@ Raw CADO stdout/stderr stay in their existing files for parsing. Step logs recor
 command identity, full command lines at DEBUG, return codes, timings, and raw
 output paths. Logs are retained without automatic rotation or deletion. Cleanup
 commands and benchmark-specific logging configuration are outside this policy.
+
+## One-sided sieving benchmark
+
+`las_forged_poly` also benchmarks one-sided sieving after saving its large-q
+**two-sided** measurement. Both large-q measurements run only when
+`0 < bound_large_sq < config_las.qmax`, over that same interval. The existing
+small-q and duplicate-removal measurements remain available.
+
+Configure `tasks.sieve.onesided.*` entries in your CADO parameter file
+(`PATH_CADO_PARAMETERS/params.c<NUM_DIGITS>`). This section inherits ordinary LAS
+settings, with isolated overrides, and always sets `lim0=0`. Define
+`batchlpb0`, `batchlpb1`, `batchmfb0`, and `batchmfb1`; no values from the example
+Bash benchmark are supplied automatically. For example, set
+`tasks.sieve.onesided.batchlpb0 = <your chosen bound>` using a numeric value.
+You may also override LAS settings such as `mfb0`, `lpb0/1`, `lim1`, `A` or `I`,
+`lambda0/1`, `bkmult`, `bkthresh1/2`, and `seed`. Batch chunk size is configurable
+through `tasks.sieve.onesided.batch-print-survivors-filesize`.
+`tasks.sieve.onesided.ncurves` is passed to finishbatch when specified; support
+for overriding ECM effort depends on the CADO build (the bundled finishbatch
+source currently hardcodes 50 curves despite declaring that option).
+
+Rerun pipeline setup after changing the parameter file so the serialized config
+contains the new settings. Then run the LAS step directly if Make considers its
+manifest up to date:
+
+```bash
+uv run --env-file .env setup 155
+uv run --env-file .env las_forged_poly 155
+```
+
+The pipeline config accepts `nb_finishbatch` (default 6) and
+`finishbatch_threads` (default 8). LAS uses `auto` and the configured
+`memory_margin` (default 55). These processes overlap, so the worker settings
+should fit the machine on which you benchmark.
+
+Artifacts live under `04_las/one_sided/`: `cache/<identity>/` contains batch
+products, a compatible factor base, warm-up logs, and the LAS cache;
+`run_<q0>_<q1>_<id>/` contains LAS stdout/stderr, final relations under `rels/`,
+and individual finishbatch stderr files under `logs/`. The cache identity
+includes polynomial content, effective parameters, and executable identities.
+Completed survivor files are processed once, while `.part` files are ignored
+until renamed by LAS. Successful survivor inputs are removed. Failures and
+interruptions stop outstanding processes, retain diagnostics, and leave
+previous manifest results intact.
+
+`las.manifest` gains `timings_rusage_one_sided` (`cpu_time`, `wct_time`) and
+`relations_one_sided` (`total_relations`, `n_special_q`, `avg_relations`,
+`relations_details`). Counts refer to final finishbatch relations, without
+removing duplicates. Per-task counts include completed special-q tasks yielding
+zero relations and distinguish multiple roots of the same prime. Discarded LAS
+tasks are excluded, matching the existing relation-count benchmark; malformed
+or ambiguous task attribution raises an error rather than returning biased
+averages.
+
+Timing covers measured LAS launch through the final finishbatch completion;
+precomputation, factor-base creation, and warm-up are excluded. CPU time is the
+single aggregate child-usage difference over that interval, so concurrent
+workers are not double-counted. This assumes no unrelated child processes are
+reaped by the same Python process during measurement. `one_sided_metadata`
+records the effective parameters, resource settings, q range, cache identity,
+run directory, LAS wall time, and individual batch job wall times.

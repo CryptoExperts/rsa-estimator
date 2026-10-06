@@ -10,6 +10,7 @@ from rsa_estimator.parsing.parse_las import parse_log_las
 from rsa_estimator.pipeline.linalg import update_manifest
 
 from .config_pipeline import load_config_for_runners
+from .one_sided_las import run_one_sided_las_on_block
 
 LOGGER = logging.getLogger(__name__)
 
@@ -60,8 +61,9 @@ def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
     # Run las only on the forged poly
     config = load_config_for_runners(num_digits, path_workdir_root)
     config_las = config.cado_configs.config_las
-    qmin = config.cado_configs.config_las.qmin
-    qmax = config.cado_configs.config_las.qmax
+    qmin = int(config_las.qmin)
+    qmax = int(config_las.qmax)
+    bound_large_sq = int(getattr(config, "bound_large_sq", 0))
 
     # Build the factor basis if it does not exist yet
     if not config.path_factor_base.exists():
@@ -107,14 +109,14 @@ def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
 
 
 
-    if config.bound_large_sq == 0:
-        qmax_small_sq = config_las.qmax # 1-sided sieving has been disabled
+    if bound_large_sq <= 0:
+        qmax_small_sq = qmax # 1-sided sieving has been disabled
         one_sided_sieving_needed = False
-    elif config.bound_large_sq < config_las.qmax:
-        qmax_small_sq = config.bound_large_sq   # Both 2-sided and 1-sided sieving must be used
+    elif bound_large_sq < qmax:
+        qmax_small_sq = bound_large_sq   # Both 2-sided and 1-sided sieving must be used
         one_sided_sieving_needed = True
     else:
-        qmax_small_sq = config_las.qmax  #Only 2-sided sieving for this size
+        qmax_small_sq = qmax  #Only 2-sided sieving for this size
         one_sided_sieving_needed = False
 
     # # We want to estimate the timings "in production". To do so, we first launch a fake run with n_samples = 0 to load the cached factor path_factor_base
@@ -151,18 +153,19 @@ def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
     update_manifest(
         config,
         "las",
-        files=[f"{config.path_forged_relations}_{qmin}_{qmax_small_sq}", "config.path_factor_base"],
+        files=[f"{config.path_forged_relations}_{qmin}_{qmax_small_sq}", config.path_factor_base],
         dict={
             "timings_rusage_small_sq":timings_rusage,
             "relations_small_sq": data
         }
     )
 
-    # disable 1-sided-sieving for now
+    if not one_sided_sieving_needed:
+        LOGGER.info("Skipping large-q benchmarks: no enabled large-q interval")
+        return
 
-    # if one_sided_sieving_needed:
-    qmin_large_sq = config.bound_large_sq
-    qmax_large_sq = config_las.qmax
+    qmin_large_sq = bound_large_sq
+    qmax_large_sq = qmax
     # We want to estimate the timings "in production". To do so, we first launch a fake run with n_samples = 0 to load the cached factor path_factor_base
     LOGGER.debug("Large special-q range: %s to %s", qmin_large_sq, qmax_large_sq)
     run_las_on_block(
@@ -179,29 +182,6 @@ def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
         memory_margin=config.memory_margin if hasattr(config, "memory_margin") else 55
     )
 
-    # Then we launch it for real. We remove dup removal and the hint file
-    timings_rusage = run_las_on_block(
-        config.cado_configs,
-        config.path_forged_poly,
-        config.path_factor_base,
-        config.path_forged_relations,
-        q0=qmin_large_sq,
-        q1=qmax_large_sq,
-        t=config.n_threads,
-        n_samples=config.n_special_q,
-        with_dup_removal=False,
-        path_hint_table=path_hint_table,
-        memory_margin=config.memory_margin if hasattr(config, "memory_margin") else 55
+    run_one_sided_las_on_block(config, qmin_large_sq, qmax_large_sq)
 
-    )
-
-    data = parse_and_export_results_las(f"{config.path_forged_relations}_{qmin_large_sq}_{qmax_large_sq}")
-    update_manifest(
-        config,
-        "las",
-        files=[f"{config.path_forged_relations}_{qmin_large_sq}_{qmax_large_sq}"],
-        dict={
-            "timings_rusage_large_sq":timings_rusage,
-            "relations_large_sq": data
-        }
-    )
+    #TODO: parsing
