@@ -77,7 +77,10 @@ class PolynomialPolyselect:
         f.write(f"{comment_prefix}Y0: {self.Y0}\n")
         f.write(f"{comment_prefix}Y1: {self.Y1}\n")
 
-        f.writelines(f"{comment_prefix}c{i}: {coefficient}\n" for i, coefficient in sorted(self.coeffs.items()))
+        f.writelines(
+            f"{comment_prefix}c{i}: {coefficient}\n"
+            for i, coefficient in sorted(self.coeffs.items())
+        )
 
         stats_prefix = "# raw " if is_raw else "# "
         f.write(
@@ -207,11 +210,7 @@ def finalize_rows_polyselect(
             ]
         )
 
-    header = (
-        ["idx", "degree_arg", "n"]
-        + poly_cols("raw")
-        + poly_cols("opt")
-    )
+    header = ["idx", "degree_arg", "n"] + poly_cols("raw") + poly_cols("opt")
     rows: list[dict[str, Any]] = []
 
     def fill_poly(
@@ -290,10 +289,7 @@ def load_csv_polyselect(path: str, degree: int) -> pd.DataFrame:
     for column in integer_columns:
         if column in df.columns:
             df[column] = pd.Series(
-                [
-                    int(value) if pd.notna(value) else None
-                    for value in df[column]
-                ],
+                [int(value) if pd.notna(value) else None for value in df[column]],
                 index=df.index,
                 dtype=object,
             )
@@ -302,12 +298,8 @@ def load_csv_polyselect(path: str, degree: int) -> pd.DataFrame:
 
 
 def parse_polyselect_time(path: str) -> dict[str, float]:
-    re_total_cpu_time = re.compile(
-        rf"^#\s*Stat:\s*total phase took\s+({NUM})s"
-    )
-    re_sopt_cpu_time = re.compile(
-        rf"^#\s*Stat:\s*size-optimization took\s+({NUM})s"
-    )
+    re_total_cpu_time = re.compile(rf"^#\s*Stat:\s*total phase took\s+({NUM})s")
+    re_sopt_cpu_time = re.compile(rf"^#\s*Stat:\s*size-optimization took\s+({NUM})s")
 
     time_cpu: float | None = None
     time_sopt: float | None = None

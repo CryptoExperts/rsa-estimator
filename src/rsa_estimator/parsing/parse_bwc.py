@@ -2,7 +2,7 @@ import re
 
 
 def generate_regexp_for_step(step):
-   return re.compile(rf"Timings for {step}: \(cpu\) ([\d.]+)")
+    return re.compile(rf"Timings for {step}: \(cpu\) ([\d.]+)")
 
 
 def parse_log_bwc(path):

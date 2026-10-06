@@ -3,6 +3,7 @@ import re
 
 LOGGER = logging.getLogger(__name__)
 
+
 def _parse_poly(expr: str):
     expr = expr.replace("-", "+-")
     terms = [t.strip() for t in expr.split("+") if t.strip()]

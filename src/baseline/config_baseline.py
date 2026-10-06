@@ -9,13 +9,12 @@ import pyjson5 as json
 LOGGER = logging.getLogger(__name__)
 
 
-
 class ConfigBaseline:
     """Config to harness real runs of Cado"""
+
     def __init__(self, data):
         for key, value in data.items():
             setattr(self, key, value)
-
 
     def export_to_file(self, path_file):
         with open(path_file, "w") as f:
@@ -54,7 +53,6 @@ class ConfigBaseline:
         self.path_relations = self.path_folder_las / "cado_relations.las"
         self.path_manifest_las = self.path_folder_las / "las.manifest"
 
-
         self.path_folder_filtering = path_workdir / "filtering"
         self.path_folder_filtering.mkdir(parents=False, exist_ok=True)
         self.path_renumber_file = self.path_folder_filtering / "renumber"
@@ -72,12 +70,9 @@ class ConfigBaseline:
         self.path_log_krylov = self.path_folder_linalg / "krylov.log"
         self.path_manifest_linalg = self.path_folder_linalg / "linalg.manifest"
         self.path_random_matrix = self.path_folder_linalg / "random_matrix.bin"
-        self.path_workdir_linalg = self.path_folder_linalg/"wdir"
+        self.path_workdir_linalg = self.path_folder_linalg / "wdir"
         self.path_workdir_linalg.mkdir(parents=False, exist_ok=True)
         self.path_log_bwc = self.path_folder_linalg / "bwc.log"
-
-
-
 
     def set_path_cado(self, path_cado):
         if hasattr(self, "path_cado") and self.path_cado != path_cado:
@@ -89,11 +84,11 @@ class ConfigBaseline:
             LOGGER.error(f"Could not find Cado-NFS installation at {self.path_cado}")
             raise FileNotFoundError
 
-
-
     def serialize(self, path):
         if not path.exists():
-            raise ValueError(f"Impossible to serialize the config. Path {path} does not exists")
+            raise ValueError(
+                f"Impossible to serialize the config. Path {path} does not exists"
+            )
         with open(path / "config.pickle", "wb") as f:
             pickle.dump(self, f)
 
@@ -103,9 +98,6 @@ class ConfigBaseline:
             raise ValueError(f"Config not found at path {path}")
         with open(path / "config.pickle", "rb") as f:
             return pickle.load(f)
-
-
-
 
 
 def load_config_for_runners(num_digits=None, path_workdir_root=None):

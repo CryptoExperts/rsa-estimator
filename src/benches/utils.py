@@ -12,7 +12,6 @@ def load_config_from_env_and_num_digits(num_digits, path_workdir_root):
     setup_pipeline(num_digits, path_workdir_root)
 
 
-
 def iter_on_cado_polynomials(bounds):
     # Set the path to the cado installation
     try:

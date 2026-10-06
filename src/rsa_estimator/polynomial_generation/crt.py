@@ -118,7 +118,9 @@ def level_coeffs_low_degree(
         skew /= 2
 
         if skew < 2:
-            LOGGER.debug("Skew has been reduced below 2. Moving on to the next candidate.")
+            LOGGER.debug(
+                "Skew has been reduced below 2. Moving on to the next candidate."
+            )
             return
 
         lognorm = quick_lognorm(original_coeffs, skew)
@@ -143,10 +145,7 @@ def level_coeffs_low_degree(
 
                 def candidate_for(k):
                     candidate = coeffs.copy()
-                    candidate[i] = (
-                        original_coeffs[i]
-                        + sign * k * bar_p
-                    )
+                    candidate[i] = original_coeffs[i] + sign * k * bar_p
                     return candidate
 
                 def lognorm_for(k):
@@ -173,9 +172,7 @@ def level_coeffs_low_degree(
                 # Check both sides of the crossing, plus the current k.
                 best_k = min(
                     {current_k, lower, upper},
-                    key=lambda k: abs(
-                        lognorm_for(k) - target_lognorm
-                    ),
+                    key=lambda k: abs(lognorm_for(k) - target_lognorm),
                 )
 
                 best_coeffs = candidate_for(best_k)
@@ -199,8 +196,6 @@ def level_coeffs_low_degree(
         yield signs, coeffs, skew
 
 
-
-
 def roots_mod_p(coeffs, p):
     poly_p = galois.Poly([c % p for c in coeffs], field=galois.GF(p))
     return len(poly_p.roots())
@@ -220,7 +215,9 @@ def format_output(
     )
     LOGGER.debug("Factorization done")
     assert len(primes_factors) == len(exponents)
-    resultant_factorization = " x ".join([f"{pi}^{ei}" for pi, ei in zip(primes_factors, exponents)])
+    resultant_factorization = " x ".join(
+        [f"{pi}^{ei}" for pi, ei in zip(primes_factors, exponents)]
+    )
     if len(primes_factors) > 0:
         resultant_factorization += " x "
     resultant_factorization += f"fact({cofactor})"
@@ -248,14 +245,10 @@ def compute_alpha_beyond_bound(f_coeffs, primes_set, bound_p):
     return alpha_beyond
 
 
-
 def generate_linear_polynomial(f_coeffs, original_g_coeffs, bound_p):
     """sample the two coefficients of a linear polynomial of the right sizes, and such that Res(f, g) has no small prime factor"""
     # In practice the smallest in abs is always the degree one coeff. And we level the degree zero
-    primes, bar_p = knapsack_primes(
-        abs(original_g_coeffs[1]),
-        bound_p
-    )
+    primes, bar_p = knapsack_primes(abs(original_g_coeffs[1]), bound_p)
     LOGGER.debug(f"Resultant won't be divisible by: {primes}")
 
     g_mod_ps = {}
@@ -267,14 +260,18 @@ def generate_linear_polynomial(f_coeffs, original_g_coeffs, bound_p):
                 continue
             if linear_resultant_mod_p(f_coeffs, b, a, p) != 0:
                 Fp = galois.GF(p)
-                g_mod_ps[p] = galois.Poly([b, a], field=Fp, order='asc')
+                g_mod_ps[p] = galois.Poly([b, a], field=Fp, order="asc")
                 found_mod_p = True
                 break
         if not found_mod_p:
-            LOGGER.debug(f"Impossible to find a linear polynomial with nonzero resultant mod {p}")
+            LOGGER.debug(
+                f"Impossible to find a linear polynomial with nonzero resultant mod {p}"
+            )
             raise ValueError
     coeffs_poly_lifted = crt_lift_polynomial_dict(g_mod_ps)
-    LOGGER.debug(f"Coefficients of the linear polynomial lifted: {coeffs_poly_lifted} in Z_{bar_p}")
+    LOGGER.debug(
+        f"Coefficients of the linear polynomial lifted: {coeffs_poly_lifted} in Z_{bar_p}"
+    )
     # For each sign combination, level the coefficients by multiple of \bar P
     for signs in itertools.product([-1, 1], repeat=2):
         lifted = []
@@ -297,7 +294,7 @@ def gen_candidate_polynomials_main(
     n_max_candidates_per_path,
     alpha_tolerance,
     bound_p,
-    smallest_divisor_resultant=None
+    smallest_divisor_resultant=None,
 ):
     ad = precomputed_coeffs[-1]
 
@@ -305,13 +302,12 @@ def gen_candidate_polynomials_main(
 
     original_a_d_minus_3 = original_low_degree_coeffs[-1]
 
-
     computed_proj_alpha = projective_alpha(ad)
     LOGGER.debug(
         f"Projective alpha induced by projective primes is {computed_proj_alpha}"
     )
 
-    projective_primes =  galois.factors(ad)[0]
+    projective_primes = galois.factors(ad)[0]
 
     primes_set, bar_p = knapsack_primes(abs(original_a_d_minus_3), bound_p)
     LOGGER.debug(f"bar_p = {bar_p} (product of {primes_set})")
@@ -342,8 +338,8 @@ def gen_candidate_polynomials_main(
                 break
             LOGGER.debug(f"Trying the candidate : {candidate}")
             for signs, coeffs_low_degrees, updated_skew in level_coeffs_low_degree(
-                candidate[:degree + 1 - len(precomputed_coeffs)],
-                candidate[degree + 1 - len(precomputed_coeffs):],
+                candidate[: degree + 1 - len(precomputed_coeffs)],
+                candidate[degree + 1 - len(precomputed_coeffs) :],
                 target_lognorm,
                 skew,
                 bar_p,
@@ -360,7 +356,9 @@ def gen_candidate_polynomials_main(
                     )
                     continue
                 if gcd(*f_coeffs) == 1:
-                    LOGGER.debug("The GCD of the coefficients of f is 1. Moving to linear polynomial generation")
+                    LOGGER.debug(
+                        "The GCD of the coefficients of f is 1. Moving to linear polynomial generation"
+                    )
                     try:
                         gen_g_coeffs = generate_linear_polynomial(
                             f_coeffs,
@@ -368,7 +366,9 @@ def gen_candidate_polynomials_main(
                             bound_p,
                         )
                     except ValueError:
-                        LOGGER.debug("Linear polynomial generation failed. Moving to the next candidate")
+                        LOGGER.debug(
+                            "Linear polynomial generation failed. Moving to the next candidate"
+                        )
                         continue
                     LOGGER.debug("Linear Polynomials generated")
                     for g_coeffs in gen_g_coeffs:
@@ -388,9 +388,11 @@ def gen_candidate_polynomials_main(
                             "signs": signs,
                             "resultant": resultant,
                         }
-                        counter_candidates_per_path  += 1
+                        counter_candidates_per_path += 1
                 else:
-                    LOGGER.debug("The GCD of the coefficients of f is not 1. Trying the next candidate")
+                    LOGGER.debug(
+                        "The GCD of the coefficients of f is not 1. Trying the next candidate"
+                    )
             if path_has_produced:
                 LOGGER.debug("Counter path incermented")
                 counter_path += 1
@@ -410,7 +412,7 @@ def forge_polynomial(
     n_max_candidates_per_path,
     alpha_tolerance,
     bound_p,
-    smallest_divisor_resultant
+    smallest_divisor_resultant,
 ):
     LOGGER.debug(f"Creating the folder {folder_candidates} to store the candidates")
     os.makedirs(folder_candidates, exist_ok=True)
@@ -428,7 +430,7 @@ def forge_polynomial(
             n_max_candidates_per_path,
             alpha_tolerance,
             bound_p,
-            smallest_divisor_resultant
+            smallest_divisor_resultant,
         )
     ):
         current_folder = os.path.join(folder_candidates, f"{i}")

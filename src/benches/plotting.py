@@ -8,6 +8,7 @@ PALETTE = [
     "#03191e",
 ]
 
+
 def set_plot_style():
     sns.set_theme(
         context="notebook",

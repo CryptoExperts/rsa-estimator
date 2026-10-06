@@ -24,12 +24,15 @@ def best_rolling_mean_and_std(vector):
             best_start = start
         stop += 1
         start += 1
-    LOGGER.debug(f"Found a plateau in the GPD parameters: from idx {best_start} to idx {best_start + width_window}. The lowest variance obtained is {best_variance}")
-    return best_start+width_window, best_mean, best_variance
+    LOGGER.debug(
+        f"Found a plateau in the GPD parameters: from idx {best_start} to idx {best_start + width_window}. The lowest variance obtained is {best_variance}"
+    )
+    return best_start + width_window, best_mean, best_variance
 
 
 class TooFewExceedancesError(Exception):
     pass
+
 
 def fit_gpd(serie, tail_frac=0.1):
     """Fit a GPD distribution on the left tail of the serie. The limit of the tail is given by tail_frac"""
@@ -69,7 +72,9 @@ def plot_distrib_and_hist_gpd(serie, model):
     plt.show()
 
 
-def meta_fit_gpd(serie, fracs=[i / 100 for i in range(20, 0, -1)], plotting=False, path_plotting=None):
+def meta_fit_gpd(
+    serie, fracs=[i / 100 for i in range(20, 0, -1)], plotting=False, path_plotting=None
+):
     """Fit GPD on the left tail for several tail sizes. Find a plateau in the parameters computed to determine the best tail size, and return the corresponding model"""
     # Fit the GPD for each tail frac
     models = []
@@ -174,5 +179,9 @@ def predict_minimum_gpd(serie, model, nth, alpha=0.5):
 
 def gpd_wrapper(config, serie, nth, alpha=0.5):
     LOGGER.debug(f"Attempting to fit GPD from a sample of {len(serie)} polynomials.")
-    model = meta_fit_gpd(serie, plotting=True, path_plotting=config.path_folder_figures_estimation_lognorm)
+    model = meta_fit_gpd(
+        serie,
+        plotting=True,
+        path_plotting=config.path_folder_figures_estimation_lognorm,
+    )
     return predict_minimum_gpd(serie, model, nth, alpha=alpha)

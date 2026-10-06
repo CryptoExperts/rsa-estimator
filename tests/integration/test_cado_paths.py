@@ -11,6 +11,8 @@ def test_cado_build_dir_exists():
 
 
 def test_score():
-    path_poly = get_cado_build_dir().parent.parent / "parameters" / "polynomials" / "c150.poly"
+    path_poly = (
+        get_cado_build_dir().parent.parent / "parameters" / "polynomials" / "c150.poly"
+    )
     print(path_poly)
     score(path_poly)

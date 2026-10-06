@@ -13,14 +13,11 @@ def estimate_record(num_digits):
     assert num_digits in [240, 250, 260]
     path_workdir_root = pathlib.Path(__file__).parent / "data"
 
-
-
     # # Run the scoring on the cado poly
     # runner_setup_baseline(num_digits, path_workdir_root)
     # runner_score(num_digits, path_workdir_root)
     # runner_las(num_digits, path_workdir_root)
     # runner_linalg_baseline(num_digits, path_workdir_root)
-
 
     setup_pipeline(num_digits, path_workdir_root_override=path_workdir_root)
     # runner_reduced_polyselect(num_digits, path_workdir_root)
@@ -38,6 +35,7 @@ def reproduce_rsa_240():
 
 def reproduce_rsa_250():
     estimate_record(250)
+
 
 def reproduce_rsa_260():
     estimate_record(260)

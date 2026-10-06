@@ -8,6 +8,7 @@ import seaborn as sns
 
 LOGGER_LAS = logging.getLogger("rsa_estimator.pipeline.las")
 
+
 def parse_log_las(file):
     stats_relations = parse_relations_las(file)
     return stats_relations
@@ -65,24 +66,25 @@ def parse_time_las(file):
             if m:
                 return {
                     "total": float(m.group("cpu_time")),
-                    "useful":{
+                    "useful": {
                         "total": float(m.group("useful_time")),
                         "norm": {
-                            "total": float(m.group("norm_side0")) + float(m.group("norm_side1")),
+                            "total": float(m.group("norm_side0"))
+                            + float(m.group("norm_side1")),
                             0: float(m.group("norm_side0")),
-                            1: float(m.group("norm_side1"))
+                            1: float(m.group("norm_side1")),
                         },
                         "sieving": {
                             "total": float(m.group("sieving_total")),
                             0: float(m.group("sieving_side0")),
                             1: float(m.group("sieving_side1")),
-                            "other": float(m.group("sieving_other"))
+                            "other": float(m.group("sieving_other")),
                         },
                         "cofactoring": {
                             "total": float(m.group("factor_total")),
                             0: float(m.group("factor_side0")),
                             1: float(m.group("factor_side1")),
-                            "mixed": float(m.group("factor_mixed"))
+                            "mixed": float(m.group("factor_mixed")),
                         },
                         "bookkeeping": float(m.group("bookkeeping")),
                     },
@@ -91,8 +93,6 @@ def parse_time_las(file):
                 }
 
     raise ValueError("Failed to parse the timings in the relation file")
-
-
 
 
 def plot_relations(file_real_relations, file_forged_relations, out_file):

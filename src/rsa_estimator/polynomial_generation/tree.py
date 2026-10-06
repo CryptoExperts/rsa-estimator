@@ -29,12 +29,10 @@ def projective_alpha(x):
     return sum([partial_projective_alpha(p) for p in factors(abs(x))[0]])
 
 
-
-
 def partial_alpha(p, num_root, projective_primes):
-    partial_alpha = partial_alpha_affine(p, num_root) + partial_projective_alpha(p) * int(
-        p in projective_primes
-    )
+    partial_alpha = partial_alpha_affine(p, num_root) + partial_projective_alpha(
+        p
+    ) * int(p in projective_primes)
     return partial_alpha
 
 
@@ -88,10 +86,14 @@ def recurse_gen(
 ):
     p = primes_set[index_p]
     if current_alpha + current_bound_min > target_alpha:
-        LOGGER.debug(f"Pruned this path because current_alpha + current_bound_min > target_alpha ({current_alpha} + {current_bound_min} > {target_alpha})")
+        LOGGER.debug(
+            f"Pruned this path because current_alpha + current_bound_min > target_alpha ({current_alpha} + {current_bound_min} > {target_alpha})"
+        )
         raise SignalPruning
     if target_alpha - current_alpha > current_bound_max:
-        LOGGER.debug(f"Pruned this path because target_alpha - current_alpha > current_bound_max ({target_alpha} - {current_alpha} > {current_bound_max})")
+        LOGGER.debug(
+            f"Pruned this path because target_alpha - current_alpha > current_bound_max ({target_alpha} - {current_alpha} > {current_bound_max})"
+        )
         raise SignalPruning
 
     current_alpha += partial_alpha(p, q_p, projective_primes)
@@ -174,9 +176,7 @@ class NoValidPaths(Exception):
 
 def all_paths(target_alpha, primes_set, degree, projective_primes, alpha_tolerance):
     LOGGER.info("Starting the generator of roots paths")
-    bounds = compute_full_bounds_alpha(
-        primes_set, degree, projective_primes
-    )
+    bounds = compute_full_bounds_alpha(primes_set, degree, projective_primes)
     best_alpha_possible, worst_alpha_possible = bounds
     LOGGER.debug(
         f"The best alpha possible is {best_alpha_possible} and the target alpha is {target_alpha}"

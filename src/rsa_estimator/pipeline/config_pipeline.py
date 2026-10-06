@@ -53,15 +53,25 @@ class ConfigPipeline:
         self.path_folder_polyselect.mkdir(parents=False, exist_ok=True)
         self.path_polyselect_output = self.path_folder_polyselect / "polyselect.log"
         self.path_polyselect_csv = self.path_folder_polyselect / "polyselect.log.csv"
-        self.path_manifest_polyselect = self.path_folder_polyselect / "polyselect.manifest"
+        self.path_manifest_polyselect = (
+            self.path_folder_polyselect / "polyselect.manifest"
+        )
 
         self.path_folder_estimations = path_workdir / "02_estimations"
         self.path_folder_estimations.mkdir(parents=False, exist_ok=True)
-        self.path_estimation_lognorm = self.path_folder_estimations / "estimate_lognorm.json"
-        self.path_folder_figures_estimation_lognorm = self.path_folder_estimations / "figures"
+        self.path_estimation_lognorm = (
+            self.path_folder_estimations / "estimate_lognorm.json"
+        )
+        self.path_folder_figures_estimation_lognorm = (
+            self.path_folder_estimations / "figures"
+        )
         self.path_folder_figures_estimation_lognorm.mkdir(parents=False, exist_ok=True)
-        self.path_estimation_alpha = self.path_folder_estimations / "estimate_alpha.json"
-        self.path_manifest_estimation = self.path_folder_estimations / "estimations.manifest"
+        self.path_estimation_alpha = (
+            self.path_folder_estimations / "estimate_alpha.json"
+        )
+        self.path_manifest_estimation = (
+            self.path_folder_estimations / "estimations.manifest"
+        )
 
         self.path_folder_forging = path_workdir / "03_forging"
         self.path_folder_forging.mkdir(parents=False, exist_ok=True)
@@ -75,7 +85,9 @@ class ConfigPipeline:
         self.path_folder_las = path_workdir / "04_las"
         self.path_folder_las.mkdir(parents=False, exist_ok=True)
         self.path_factor_base = self.path_folder_las / "factor_base.fb1.gz"
-        self.path_forged_relations_unique = self.path_folder_las / "forged_relations_unique.las"
+        self.path_forged_relations_unique = (
+            self.path_folder_las / "forged_relations_unique.las"
+        )
         self.path_forged_relations = self.path_folder_las / "forged_relations.las"
         self.path_plot_relations = self.path_folder_las / "compare_las.png"
         self.path_manifest_las = self.path_folder_las / "las.manifest"
@@ -101,8 +113,6 @@ class ConfigPipeline:
         self.path_log_krylov = self.path_folder_linalg / "krylov.log"
         self.path_manifest_linalg = self.path_folder_linalg / "linalg.manifest"
 
-
-
     def set_path_cado(self, path_cado):
         if hasattr(self, "path_cado") and self.path_cado != path_cado:
             LOGGER.warning(
@@ -113,10 +123,11 @@ class ConfigPipeline:
             LOGGER.error(f"Could not find Cado-NFS installation at {self.path_cado}")
             raise FileNotFoundError
 
-
     def serialize(self, path):
         if not path.exists():
-            raise ValueError(f"Impossible to serialize the config. Path {path} does not exists")
+            raise ValueError(
+                f"Impossible to serialize the config. Path {path} does not exists"
+            )
         with open(path / "config.pickle", "wb") as f:
             pickle.dump(self, f)
 
@@ -126,7 +137,6 @@ class ConfigPipeline:
             raise ValueError(f"Config not found at path {path}")
         with open(path / "config.pickle", "rb") as f:
             return pickle.load(f)
-
 
     def clean(self, step):
         if step == "linalg":
@@ -158,6 +168,7 @@ def runner_clean_step():
     step = sys.argv[2]
     config = load_config_for_runners()
     config.clean(step)
+
 
 def runner_clean_all():
     config = load_config_for_runners()

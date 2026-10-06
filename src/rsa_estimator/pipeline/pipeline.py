@@ -11,9 +11,6 @@ from .config_pipeline import ConfigPipeline
 LOGGER = logging.getLogger(__name__)
 
 
-
-
-
 @logged_step("00_setup_pipeline", baseline=False)
 def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=True):
     # Lookup the pipeline config
@@ -24,7 +21,9 @@ def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=T
 
     path_config_pipeline = pathlib.Path(path_config_pipeline)
     if not path_config_pipeline.exists():
-        raise FileNotFoundError(f"File {path_config_pipeline} (set in PATH_CONFIG_PIPELINE) does not exists")
+        raise FileNotFoundError(
+            f"File {path_config_pipeline} (set in PATH_CONFIG_PIPELINE) does not exists"
+        )
     config = ConfigPipeline.load_from_file(path_config_pipeline)
 
     config.num_digits = num_digits
@@ -36,11 +35,10 @@ def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=T
         raise OSError("Environment Variable PATH_CONFIG_PIPELINE is not set")
     path_cado_build = pathlib.Path(path_cado)
     if not path_cado_build.exists():
-        raise FileNotFoundError(f"Folder {path_cado_build} (set in CADO_BUILD_DIR) does not exists")
+        raise FileNotFoundError(
+            f"Folder {path_cado_build} (set in CADO_BUILD_DIR) does not exists"
+        )
     config.set_path_cado(path_cado_build)
-
-
-
 
     if path_workdir_root_override is None:
         # Set the wordir for this run. Append the num digits
@@ -54,29 +52,35 @@ def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=T
     path_workdir = path_workdir_root / f"{num_digits}"
     config.set_workdir(path_workdir)
 
-
     # # Set the path of the reference polynomial from cado (useful if we do some comparisons)
     if load_cado_poly:
         try:
             path_cado_polynomials = os.environ["PATH_CADO_POLYNOMIALS"]
         except KeyError:
             raise OSError("Environment Variable PATH_CADO_POLYNOMIALS is not set")
-        path_cado_polynomial = pathlib.Path(path_cado_polynomials) / f"c{num_digits}.poly"
+        path_cado_polynomial = (
+            pathlib.Path(path_cado_polynomials) / f"c{num_digits}.poly"
+        )
         if not path_cado_polynomial.exists():
-            raise FileNotFoundError(f"The polynomial at {path_cado_polynomial} does not exists")
+            raise FileNotFoundError(
+                f"The polynomial at {path_cado_polynomial} does not exists"
+            )
         config.path_cado_polynomial = path_cado_polynomial
-
 
     # Set the path of cado parameters. If not specified, fall back onn the one in Cado
     try:
         path_cado_parameters = os.environ["PATH_CADO_PARAMETERS"]
     except KeyError:
         path_cado_parameters = path_cado_build.parent / "parameters/factor"
-        LOGGER.warning(f"PATH_CADO_PARAMETERS was not specified in the environment. Falling back on the parameters available in Cado at {path_cado_parameters}")
+        LOGGER.warning(
+            f"PATH_CADO_PARAMETERS was not specified in the environment. Falling back on the parameters available in Cado at {path_cado_parameters}"
+        )
 
     path_cado_parameters = pathlib.Path(path_cado_parameters) / f"params.c{num_digits}"
     if not path_cado_parameters.exists():
-        raise FileNotFoundError(f"The parameters file at {path_cado_parameters} does not exists")
+        raise FileNotFoundError(
+            f"The parameters file at {path_cado_parameters} does not exists"
+        )
     config.path_cado_parameters = path_cado_parameters
     config.cado_configs = load_config_from_cado_parameter_file(path_cado_parameters)
 
@@ -85,11 +89,9 @@ def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=T
     path_figures.mkdir(exist_ok=True)
     config.path_figures = path_figures
 
-
     # serialize the config object in the workdir
     config.serialize(path_workdir)
     return config
-
 
 
 def runner_setup():

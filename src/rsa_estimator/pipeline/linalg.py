@@ -20,7 +20,9 @@ def read_matrix_properties(config):
     num_cols = size_cols // 4  # the weight of each column is stored on a 32-bit integer
 
     shape = (num_rows * config.shrink_factor, num_cols * config.shrink_factor)
-    LOGGER.info(f"Read a matrix of shape ({num_rows}, {num_cols}). Upscaled by a factor of {config.shrink_factor} to get a matrix of shape {shape} ")
+    LOGGER.info(
+        f"Read a matrix of shape ({num_rows}, {num_cols}). Upscaled by a factor of {config.shrink_factor} to get a matrix of shape {shape} "
+    )
 
     # average the number of ones each row
     with open(config.path_matrix_bin_rw, "rb") as f:
@@ -31,10 +33,7 @@ def read_matrix_properties(config):
     density /= num_rows
     LOGGER.info(f"Density read: {density} ")
 
-
-    update_manifest(
-        config, "linalg",  dict={"shape":shape, "density":density}
-    )
+    update_manifest(config, "linalg", dict={"shape": shape, "density": density})
     return shape, density
 
 
@@ -50,7 +49,9 @@ def compute_block_properties(config, shape, density):
     shape_blocks = (shape[0] // num_blocks_rows, shape[1] // num_blocks_cols)
     density_block = density / num_blocks_cols
     update_manifest(
-        config, "linalg", dict={"shape_block":shape_blocks, "density_block":density_block}
+        config,
+        "linalg",
+        dict={"shape_block": shape_blocks, "density_block": density_block},
     )
     return shape_blocks, density_block
 
@@ -66,11 +67,13 @@ def generate_random_block(config, shape_block, density_block):
     )
     mf_scan2(args_mfscan)
     update_manifest(
-        config, "linalg", files=[
+        config,
+        "linalg",
+        files=[
             config.path_random_matrix,
             config.path_random_matrix_rw,
-            config.path_random_matrix_cw
-        ]
+            config.path_random_matrix_cw,
+        ],
     )
 
 
@@ -85,7 +88,6 @@ def run_one_iteration_of_krylov_on_one_block(config):
         LOGGER.error(f"Cannot parse the log file at {config.path_log_krylov}")
     LOGGER.info(f"One iteration of Krylov took {data['total_time']} seconds")
     update_manifest(config, "linalg", files=[config.path_log_krylov], dict=data)
-
 
 
 @logged_step("08_linalg", baseline=False)

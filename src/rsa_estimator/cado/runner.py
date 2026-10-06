@@ -13,8 +13,6 @@ DEFAULT_STDERR_LOG_FILE = Path("/tmp/stderr_cado.log")
 LOGGER = logging.getLogger(__name__)
 
 
-
-
 def run_cado(
     cmd: str | Path,
     *args,
@@ -39,12 +37,9 @@ def run_cado(
     else:
         executable = str(bin_dir / cmd)
 
-    command_args = [
-        str(arg) for arg in args
-    ]
+    command_args = [str(arg) for arg in args]
 
     full_cmd = [executable, *command_args]
-
 
     if echo_cmd:
         LOGGER.info("Running CADO command: %s", cmd)
@@ -102,10 +97,7 @@ def run_cado(
                     env=env,
                 )
 
-
-        usage_stop = resource.getrusage(
-            resource.RUSAGE_CHILDREN
-        )
+        usage_stop = resource.getrusage(resource.RUSAGE_CHILDREN)
         wct_stop = perf_counter()
 
         times = {
@@ -120,12 +112,16 @@ def run_cado(
 
         LOGGER.info(
             "CADO command %s finished with return code %s in %.3f seconds (CPU %.3f seconds)",
-            cmd, completed_process.returncode, times["wct_time"], times["cpu_time"],
+            cmd,
+            completed_process.returncode,
+            times["wct_time"],
+            times["cpu_time"],
         )
         if completed_process.returncode != 0:
             LOGGER.warning(
                 "CADO command %s returned %s; stdout=%s; stderr=%s",
-                cmd, completed_process.returncode,
+                cmd,
+                completed_process.returncode,
                 "captured" if capture_output else (stdout or "discarded"),
                 "captured" if capture_output else (stderr or DEFAULT_STDERR_LOG_FILE),
             )
@@ -134,7 +130,9 @@ def run_cado(
     except subprocess.CalledProcessError as exc:
         LOGGER.error(
             "CADO command %s failed with return code %s after %.3f seconds; stdout=%s; stderr=%s",
-            cmd, exc.returncode, perf_counter() - diagnostic_start,
+            cmd,
+            exc.returncode,
+            perf_counter() - diagnostic_start,
             "captured" if capture_output else (stdout or "discarded"),
             "captured" if capture_output else (stderr or DEFAULT_STDERR_LOG_FILE),
         )

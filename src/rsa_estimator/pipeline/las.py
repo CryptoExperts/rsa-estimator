@@ -15,13 +15,24 @@ from .one_sided_las import run_one_sided_las_on_block
 LOGGER = logging.getLogger(__name__)
 
 
-
 def run_las_on_block(
-    configs_holder, path_polynomial, path_factor_base, path_output_las, q0, q1, t=None, n_samples=None, with_dup_removal=False, path_hint_table=None, memory_margin=55
+    configs_holder,
+    path_polynomial,
+    path_factor_base,
+    path_output_las,
+    q0,
+    q1,
+    t=None,
+    n_samples=None,
+    with_dup_removal=False,
+    path_hint_table=None,
+    memory_margin=55,
 ):
-    LOGGER.info(f"Running Las for polynomial {path_polynomial}. Storing results in {path_output_las}")
+    LOGGER.info(
+        f"Running Las for polynomial {path_polynomial}. Storing results in {path_output_las}"
+    )
 
-    args_las =   configs_holder.config_las.compile_command_las(
+    args_las = configs_holder.config_las.compile_command_las(
         path_polynomial,
         path_factor_base,
         path_output_las,
@@ -31,29 +42,26 @@ def run_las_on_block(
         t=t,
         with_dup_removal=with_dup_removal,
         path_hint_table=path_hint_table,
-        memory_margin=memory_margin
+        memory_margin=memory_margin,
     )
 
-    timings_rusage = las(
-        args_las
-    )
+    timings_rusage = las(args_las)
     return timings_rusage
-
 
 
 def parse_and_export_results_las(path_relations):
     relations = parse_log_las(path_relations)
     avg_relations = mean(relations["relations"])
     return {
-            "total_relations": sum(relations["relations"]),
-            "n_special_q" : len(relations["relations"]),
-            "avg_relations": avg_relations,
-            "relations_details": relations
-        }
+        "total_relations": sum(relations["relations"]),
+        "n_special_q": len(relations["relations"]),
+        "avg_relations": avg_relations,
+        "relations_details": relations,
+    }
+
 
 def parse_and_export_results_las_main():
     print(parse_and_export_results_las(sys.argv[1]))
-
 
 
 @logged_step("05_las_forged_poly", baseline=False)
@@ -78,7 +86,6 @@ def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
     else:
         path_hint_table = None
 
-
     ############################ For now we don't do duplicate removal##############################
 
     # # Do a first run of LAS: the goal of this one is just to estimate the number
@@ -95,28 +102,33 @@ def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
         t=config.n_threads,
         n_samples=config.n_special_q,
         with_dup_removal=True,
-        path_hint_table=path_hint_table
+        path_hint_table=path_hint_table,
     )
 
     # We count the number of special-q and average them. We store the results in the manifest
-    data = parse_and_export_results_las(f"{config.path_forged_relations_unique}_{qmin}_{qmax}")
-    update_manifest(config, "las", files=[
-        config.path_factor_base,
-        config.path_forged_relations_unique,
-    ], dict=data)
+    data = parse_and_export_results_las(
+        f"{config.path_forged_relations_unique}_{qmin}_{qmax}"
+    )
+    update_manifest(
+        config,
+        "las",
+        files=[
+            config.path_factor_base,
+            config.path_forged_relations_unique,
+        ],
+        dict=data,
+    )
 
     #################################################################
 
-
-
     if bound_large_sq <= 0:
-        qmax_small_sq = qmax # 1-sided sieving has been disabled
+        qmax_small_sq = qmax  # 1-sided sieving has been disabled
         one_sided_sieving_needed = False
     elif bound_large_sq < qmax:
-        qmax_small_sq = bound_large_sq   # Both 2-sided and 1-sided sieving must be used
+        qmax_small_sq = bound_large_sq  # Both 2-sided and 1-sided sieving must be used
         one_sided_sieving_needed = True
     else:
-        qmax_small_sq = qmax  #Only 2-sided sieving for this size
+        qmax_small_sq = qmax  # Only 2-sided sieving for this size
         one_sided_sieving_needed = False
 
     # # We want to estimate the timings "in production". To do so, we first launch a fake run with n_samples = 0 to load the cached factor path_factor_base
@@ -131,7 +143,7 @@ def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
         n_samples=0,
         with_dup_removal=False,
         path_hint_table=path_hint_table,
-        memory_margin=config.memory_margin if hasattr(config, "memory_margin") else 55
+        memory_margin=config.memory_margin if hasattr(config, "memory_margin") else 55,
     )
 
     # # Then we launch it for real. We remove dup removal and the hint file
@@ -146,18 +158,20 @@ def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
         n_samples=config.n_special_q,
         with_dup_removal=False,
         path_hint_table=path_hint_table,
-        memory_margin=config.memory_margin if hasattr(config, "memory_margin") else 55
+        memory_margin=config.memory_margin if hasattr(config, "memory_margin") else 55,
     )
 
-    data = parse_and_export_results_las(f"{config.path_forged_relations}_{qmin}_{qmax_small_sq}")
+    data = parse_and_export_results_las(
+        f"{config.path_forged_relations}_{qmin}_{qmax_small_sq}"
+    )
     update_manifest(
         config,
         "las",
-        files=[f"{config.path_forged_relations}_{qmin}_{qmax_small_sq}", config.path_factor_base],
-        dict={
-            "timings_rusage_small_sq":timings_rusage,
-            "relations_small_sq": data
-        }
+        files=[
+            f"{config.path_forged_relations}_{qmin}_{qmax_small_sq}",
+            config.path_factor_base,
+        ],
+        dict={"timings_rusage_small_sq": timings_rusage, "relations_small_sq": data},
     )
 
     if not one_sided_sieving_needed:
@@ -179,9 +193,9 @@ def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
         n_samples=0,
         with_dup_removal=False,
         path_hint_table=path_hint_table,
-        memory_margin=config.memory_margin if hasattr(config, "memory_margin") else 55
+        memory_margin=config.memory_margin if hasattr(config, "memory_margin") else 55,
     )
 
     run_one_sided_las_on_block(config, qmin_large_sq, qmax_large_sq)
 
-    #TODO: parsing
+    # TODO: parsing

@@ -24,6 +24,7 @@ def compile_command_from_dict_for_perl(dict):
             args += [f"{key}"]
     return args
 
+
 class Config:
     def __init__(self, data):
         for key, value in data.items():
@@ -40,8 +41,6 @@ class ConfigPolySelect(Config):
     def compile_command_polyselect(self, t):
         self.t = t
         return self.compile_cmd()
-
-
 
 
 class ConfigRopt(Config):
@@ -87,7 +86,8 @@ class ConfigLas(Config):
         }
         return compile_command_from_dict(args_dict)
 
-    def common_dict_las(self,
+    def common_dict_las(
+        self,
         poly_file,
         fb_file,
         out_file,
@@ -109,7 +109,7 @@ class ConfigLas(Config):
             "mfb0": self.mfb0,
             "mfb1": self.mfb1,
             "random-sample": n_sample,
-            "t": "auto",    # always do las in auto
+            "t": "auto",  # always do las in auto
             "q0": q0,
             "q1": q1,
             "out": f"{out_file}_{q0}_{q1}",
@@ -120,14 +120,13 @@ class ConfigLas(Config):
             "fbc": f"/tmp/{self.lim1}_{q0}_{q1}.fbc",
         }
         if hasattr(self, "A"):
-            args_dict.update({"A" : self.A})
-        elif hasattr(self, "I"):    # never put A and I at the sane time
-            args_dict.update({"I" : self.I})
+            args_dict.update({"A": self.A})
+        elif hasattr(self, "I"):  # never put A and I at the sane time
+            args_dict.update({"I": self.I})
         for optional in ["lambda0", "lambda1", "bkmult", "bkthresh1", "bkthresh2"]:
             if hasattr(self, optional):
                 args_dict[optional] = getattr(self, optional)
         return args_dict
-
 
     def compile_command_las(
         self,
@@ -140,29 +139,40 @@ class ConfigLas(Config):
         t=None,
         memory_margin=55,
         with_dup_removal=False,
-        path_hint_table=None
+        path_hint_table=None,
     ):
 
-        args_dict = self.common_dict_las(poly_file,fb_file,out_file, q0, q1, n_sample=n_sample, t=t, memory_margin=memory_margin)
+        args_dict = self.common_dict_las(
+            poly_file,
+            fb_file,
+            out_file,
+            q0,
+            q1,
+            n_sample=n_sample,
+            t=t,
+            memory_margin=memory_margin,
+        )
 
         if with_dup_removal:
-            args_dict.update({
-                "dup": True,
-                "-dup-qmin": f"0,{self.qmin}",  # same than "q0",
-            })
+            args_dict.update(
+                {
+                    "dup": True,
+                    "-dup-qmin": f"0,{self.qmin}",  # same than "q0",
+                }
+            )
 
         if path_hint_table:
-            args_dict.update({
-                "hint-table": path_hint_table
-            })
+            args_dict.update({"hint-table": path_hint_table})
 
         return compile_command_from_dict(args_dict)
 
-
-
     def one_sided_config(self):
         """Inherit LAS settings without mutating the two-sided configuration."""
-        data = {key: value for key, value in vars(self).items() if key != "onesided_overrides"}
+        data = {
+            key: value
+            for key, value in vars(self).items()
+            if key != "onesided_overrides"
+        }
         overrides = getattr(self, "onesided_overrides", {})
         # A and I describe the same area; an override must replace the old choice.
         if "I" in overrides:
@@ -171,15 +181,31 @@ class ConfigLas(Config):
             data.pop("I", None)
         data.update(overrides)
         data["lim0"] = 0
-        required = ("lim1", "lpb0", "lpb1", "mfb0", "mfb1",
-                    "batchlpb0", "batchlpb1", "batchmfb0", "batchmfb1")
+        required = (
+            "lim1",
+            "lpb0",
+            "lpb1",
+            "mfb0",
+            "mfb1",
+            "batchlpb0",
+            "batchlpb1",
+            "batchmfb0",
+            "batchmfb1",
+        )
         missing = [key for key in required if key not in data]
         if missing:
             raise ValueError("Missing one-sided parameters: " + ", ".join(missing))
         for key in required:
             value = data[key]
-            if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0 or int(value) != value:
-                raise ValueError(f"One-sided parameter {key} must be a positive integer")
+            if (
+                not isinstance(value, (int, float))
+                or isinstance(value, bool)
+                or value <= 0
+                or int(value) != value
+            ):
+                raise ValueError(
+                    f"One-sided parameter {key} must be a positive integer"
+                )
             data[key] = int(value)
         if not any(key in data for key in ("A", "I")):
             raise ValueError("Missing one-sided sieve area: A or I")
@@ -202,14 +228,27 @@ class ConfigLas(Config):
             args["ncurves0"] = self.ncurves0
         return compile_command_from_dict(args)
 
-    def compile_command_one_sided_las(self, poly_file, fb_file, cache_file,
-                                     survivors, q0, q1, n_samples, memory_margin, batch_print_survivors_filesize,                                    warmup=False):
-        args = self.common_dict_las(poly_file, fb_file, "", q0, q1,
-                                   memory_margin, n_sample=n_samples)
+    def compile_command_one_sided_las(
+        self,
+        poly_file,
+        fb_file,
+        cache_file,
+        survivors,
+        q0,
+        q1,
+        n_samples,
+        memory_margin,
+        batch_print_survivors_filesize,
+        warmup=False,
+    ):
+        args = self.common_dict_las(
+            poly_file, fb_file, "", q0, q1, memory_margin, n_sample=n_samples
+        )
         args.pop("out")  # The coordinator captures stdout, including per-q stats.
         args.pop("memory_margin")
-        args.update({"memory-margin": memory_margin, "fbc": cache_file,
-                     "production": True})
+        args.update(
+            {"memory-margin": memory_margin, "fbc": cache_file, "production": True}
+        )
         if hasattr(self, "seed"):
             args["seed"] = self.seed
         if warmup:
@@ -233,8 +272,10 @@ class ConfigLas(Config):
     @classmethod
     def generate_output_files_las(cls, config, counter):
         q0 = config.cado_configs.config_las.qmin
-        return [f"{config.path_forged_relations}_{i * q0}_{(i+1)*q0}" for i in range(1, counter)]
-
+        return [
+            f"{config.path_forged_relations}_{i * q0}_{(i + 1) * q0}"
+            for i in range(1, counter)
+        ]
 
 
 # A table of correspondence between the parameter anmes in the the config files of Cado and the actual arguments required by the cado binaries
@@ -247,7 +288,7 @@ def clean_polyselect_config(config_dict):
     logging.getLogger(__name__).debug("CADO configuration: %s", config_dict)
 
     new_elements = {}
-    keys_to_remove = ["adrange"] #remove adrange
+    keys_to_remove = ["adrange"]  # remove adrange
     for key, value in config_dict.items():
         if key in LUT_ARGUMENTS_POLYSELECT:
             new_elements[LUT_ARGUMENTS_POLYSELECT[key]] = value
@@ -332,9 +373,7 @@ class ConfigsHolder:
 
 
 class ConfigFilter(Config):
-    def compile_purge_command(
-        self, path_purged_file, path_relations, t
-    ):
+    def compile_purge_command(self, path_purged_file, path_relations, t):
         purge = {
             "out": path_purged_file,
             "keep": self.keep,
@@ -357,8 +396,12 @@ class ConfigFilter(Config):
         nprimes=`echo "(2*2^$lpb0/l(2^$lpb0) + 2*2^$lpb1/l(2^$lpb1))/$shrink_factor" | bc -l | cut -d "." -f 1`
         """
         return (
-            5 * (2 * 2 ** int(self.lpb0) / log(2 ** int(self.lpb0))
-            + 2 * 2 ** int(self.lpb1) / log(2 ** int(self.lpb1))) / shrink_factor
+            5
+            * (
+                2 * 2 ** int(self.lpb0) / log(2 ** int(self.lpb0))
+                + 2 * 2 ** int(self.lpb1) / log(2 ** int(self.lpb1))
+            )
+            / shrink_factor
         )
 
     def compile_replay_command(
@@ -400,7 +443,13 @@ class ConfigLinalg(Config):
         return compile_command_from_dict(krylov)
 
     def compile_random_matrix_command(self, nrows, ncols, density, path_random_matrix):
-        args = {"nrows": nrows, "ncols":ncols, "d": round(density), "o": path_random_matrix, "-binary": True}
+        args = {
+            "nrows": nrows,
+            "ncols": ncols,
+            "d": round(density),
+            "o": path_random_matrix,
+            "-binary": True,
+        }
         return compile_command_from_dict(args)
 
     def compile_mfscan2_command(self, path_random_matrix):

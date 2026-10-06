@@ -1,6 +1,6 @@
 import re
 
-_RE_KV = re.compile(r'^\s*([A-Za-z0-9_.-]+)\s*[:=]\s*(.*?)\s*$')
+_RE_KV = re.compile(r"^\s*([A-Za-z0-9_.-]+)\s*[:=]\s*(.*?)\s*$")
 _RE_QUOTED_STRING = re.compile(r'^"((?:[^"\\]|\\.)*)"$')
 _RE_INT = re.compile(r"^[+-]?\d+$")
 _RE_FLOAT = re.compile(r"^[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?$")
@@ -16,6 +16,7 @@ def _coerce_value(value: str):
     if _RE_FLOAT.fullmatch(value):
         return float(value)
     return value
+
 
 def _strip_inline_comment(s: str) -> str:
     # Comments start at the first '#' that is not inside double quotes.
@@ -50,7 +51,13 @@ def parse_polyselect_params_from_path(path: str):
     Values are raw strings (unquoted, comments stripped).
     Later occurrences override earlier ones.
     """
-    params = {"polyselect": {}, "las": {}, "filter": {}, "linalg": {}, "las_onesided": {}}
+    params = {
+        "polyselect": {},
+        "las": {},
+        "filter": {},
+        "linalg": {},
+        "las_onesided": {},
+    }
 
     with open(path, "r") as f:
         for raw_line in f:

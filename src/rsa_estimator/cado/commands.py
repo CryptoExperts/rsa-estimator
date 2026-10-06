@@ -14,15 +14,25 @@ def polyselect_ropt(args, stdout=None):
 
 
 def score(inputfile, echo_cmd=True, *extra_args):
-    output, _ = run_cado("polyselect/score", inputfile,"full",  *extra_args, capture_output=True, echo_cmd=echo_cmd)
+    output, _ = run_cado(
+        "polyselect/score",
+        inputfile,
+        "full",
+        *extra_args,
+        capture_output=True,
+        echo_cmd=echo_cmd,
+    )
     return output.stdout
+
 
 def makefb(args_makefb):
     run_cado("sieve/makefb", *args_makefb)
 
+
 def las(args_las):
     _, timings = run_cado("sieve/las", *args_las)
     return timings
+
 
 def freerel(args):
     run_cado("sieve/freerel", *args)
@@ -33,11 +43,11 @@ def fake_rels(outfile, args_fake_rels):
 
 
 class PurgeError(Exception):
-    """Raised when the purge binary returns the code 2 (so there is likely a zero or negative excess) """
+    """Raised when the purge binary returns the code 2 (so there is likely a zero or negative excess)"""
+
     def __init__(self, subprocess_error):
         self.subprocess_error = subprocess_error
         super().__init__(f"Error during purge: {subprocess_error}")
-
 
 
 def purge(path_log_file, args):
@@ -52,8 +62,6 @@ def purge(path_log_file, args):
             f.write(e.stderr)
         assert e.returncode == 2, f"Unhandled execption occured when running purge: {e}"
         raise PurgeError(e)
-
-
 
 
 def merge(args):
@@ -79,7 +87,6 @@ def random_matrix(args):
 
 def mf_scan2(args):
     run_cado("linalg/bwc/mf_scan2", *args)
-
 
 
 def bwc_pl(args, stdout):

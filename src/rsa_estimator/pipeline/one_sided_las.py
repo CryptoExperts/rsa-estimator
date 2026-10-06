@@ -189,7 +189,7 @@ def run_one_sided_las_on_block(config, q0, q1):
         ("nb_finishbatch", workers),
         ("finishbatch_threads", threads),
         ("n_special_q", samples),
-        ("batch_print_survivors_filesize", filesize)
+        ("batch_print_survivors_filesize", filesize),
     ):
         if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
             raise ValueError(f"{name} must be a positive integer")
@@ -225,7 +225,16 @@ def run_one_sided_las_on_block(config, q0, q1):
             stderr=cache / "makefb.err",
         )
         warmup = settings.compile_command_one_sided_las(
-            config.path_forged_poly, fb, fbc, None, q0, q1, samples, margin, filesize, warmup=True
+            config.path_forged_poly,
+            fb,
+            fbc,
+            None,
+            q0,
+            q1,
+            samples,
+            margin,
+            filesize,
+            warmup=True,
         )
         run_cado(
             "sieve/las",
@@ -251,7 +260,7 @@ def run_one_sided_las_on_block(config, q0, q1):
         q1,
         samples,
         margin,
-        filesize
+        filesize,
     )
 
     def finish_args(input_file):

@@ -23,14 +23,11 @@ def runner_score(num_digits=None, path_workdir=None):
     config = load_config_for_runners(num_digits, path_workdir)
     polynomial = import_from_cado_file(config.path_cado_polynomial)
     polynomial.compute_score()
-    with open(config.path_manifest_score, 'w') as f:
-        json.dump({
-            "lognorm": polynomial.stats.lognorm,
-            "alpha": polynomial.stats.alpha
-        }, f)
+    with open(config.path_manifest_score, "w") as f:
+        json.dump(
+            {"lognorm": polynomial.stats.lognorm, "alpha": polynomial.stats.alpha}, f
+        )
     LOGGER.info("Score stored at %s", config.path_manifest_score)
-
-
 
 
 @logged_step("02_baseline_las", baseline=True)
@@ -44,7 +41,6 @@ def runner_las(num_digits=None, path_workdir=None):
         )
         makefb(args_makefb)
 
-
     # Preheating
     run_las_on_block(
         config.cado_configs,
@@ -52,11 +48,10 @@ def runner_las(num_digits=None, path_workdir=None):
         config.path_factor_base,
         config.path_relations,
         q0=config.cado_configs.config_las.qmin,
-        q1=config.bound_large_sq,    # for now, sieve only the small sq
+        q1=config.bound_large_sq,  # for now, sieve only the small sq
         t=config.n_threads,
-        n_samples=0
+        n_samples=0,
     )
-
 
     timings_rusage = run_las_on_block(
         config.cado_configs,
@@ -64,24 +59,26 @@ def runner_las(num_digits=None, path_workdir=None):
         config.path_factor_base,
         config.path_relations,
         q0=config.cado_configs.config_las.qmin,
-        q1=config.bound_large_sq,    # for now, sieve only the small sq
+        q1=config.bound_large_sq,  # for now, sieve only the small sq
         t=config.n_threads,
-        n_samples=config.n_special_q
+        n_samples=config.n_special_q,
     )
-    update_manifest(config, "las", dict={
-        "timings_rusage": timings_rusage
-    })
-
+    update_manifest(config, "las", dict={"timings_rusage": timings_rusage})
 
     qmin = config.cado_configs.config_las.qmin
-    data = parse_and_export_results_las(str(config.path_relations) + f"_{qmin}_{config.bound_large_sq}")
+    data = parse_and_export_results_las(
+        str(config.path_relations) + f"_{qmin}_{config.bound_large_sq}"
+    )
 
-
-    update_manifest(config, "las", files=[
-        config.path_factor_base,
-        config.path_relations,
-    ], dict=data)
-
+    update_manifest(
+        config,
+        "las",
+        files=[
+            config.path_factor_base,
+            config.path_relations,
+        ],
+        dict=data,
+    )
 
 
 def compute_nrels(path_manifest):
@@ -100,12 +97,9 @@ def runner_filtering(num_digits=None, path_workdir=None):
     run_replay(config)
 
 
-
-
-
 def generate_random_matrix(config_baseline, shape, density):
     args = config_baseline.cado_configs.config_linalg.compile_random_matrix_command(
-    shape[0], shape[1], density, config_baseline.path_random_matrix
+        shape[0], shape[1], density, config_baseline.path_random_matrix
     )
     random_matrix(args)
     # now generate the companiion fils (.cw.bin and .rw.bin)
@@ -121,7 +115,10 @@ def runner_linalg_baseline(num_digits=None, path_workdir=None):
 
     # retrieve the expected size of the matrix
     config_pipeline = load_config_pipeline(num_digits, path_workdir)
-    shape, density = Manifest.load("linalg", config_pipeline.path_manifest_linalg).dict["shape"], Manifest.load("linalg", config_pipeline.path_manifest_linalg).dict["density"]
+    shape, density = (
+        Manifest.load("linalg", config_pipeline.path_manifest_linalg).dict["shape"],
+        Manifest.load("linalg", config_pipeline.path_manifest_linalg).dict["density"],
+    )
     LOGGER.info(f"Shape read: {shape}")
 
     # generate a random matrix of the appropriate size
@@ -129,5 +126,7 @@ def runner_linalg_baseline(num_digits=None, path_workdir=None):
     LOGGER.info(f"Matrix stored at {config.path_random_matrix}")
 
     # run the bwc.pl script
-    args_bwc = config.cado_configs.config_linalg.compile_bwc_pl_command(config.grid_thread, config.path_random_matrix, config.path_workdir_linalg)
+    args_bwc = config.cado_configs.config_linalg.compile_bwc_pl_command(
+        config.grid_thread, config.path_random_matrix, config.path_workdir_linalg
+    )
     bwc_pl(args_bwc, stdout=config.path_log_bwc)

@@ -235,9 +235,7 @@ def finalize_rows_ropt(
 
     rows: list[dict[str, Any]] = []
 
-    def fill_poly(
-        row: dict[str, Any], prefix: str, blk: PolynomialRopt | None
-    ) -> None:
+    def fill_poly(row: dict[str, Any], prefix: str, blk: PolynomialRopt | None) -> None:
         row[f"{prefix}_Y0"] = blk.Y0 if blk else None
         row[f"{prefix}_Y1"] = blk.Y1 if blk else None
 

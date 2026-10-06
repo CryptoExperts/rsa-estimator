@@ -9,6 +9,7 @@ from rsa_estimator.logging import logged_step
 
 LOGGER = logging.getLogger(__name__)
 
+
 @logged_step("00_setup_baseline", baseline=True)
 def setup_baseline(num_digits, path_workdir_root_override=None):
     # Lookup the pipeline config
@@ -19,7 +20,9 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
 
     path_config_baseline = pathlib.Path(path_config_baseline)
     if not path_config_baseline.exists():
-        raise FileNotFoundError(f"File {path_config_baseline} (set in PATH_CONFIG_BASELINE) does not exists")
+        raise FileNotFoundError(
+            f"File {path_config_baseline} (set in PATH_CONFIG_BASELINE) does not exists"
+        )
     config = ConfigBaseline.load_from_file(path_config_baseline)
 
     config.num_digits = num_digits
@@ -31,7 +34,9 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
         raise OSError("Environment Variable PATH_CONFIG_PIPELINE is not set")
     path_cado_build = pathlib.Path(path_cado)
     if not path_cado_build.exists():
-        raise FileNotFoundError(f"Folder {path_cado_build} (set in CADO_BUILD_DIR) does not exists")
+        raise FileNotFoundError(
+            f"Folder {path_cado_build} (set in CADO_BUILD_DIR) does not exists"
+        )
     config.set_path_cado(path_cado_build)
 
     if path_workdir_root_override is None:
@@ -53,20 +58,25 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
         raise OSError("Environment Variable PATH_CADO_POLYNOMIALS is not set")
     path_cado_polynomial = pathlib.Path(path_cado_polynomial) / f"c{num_digits}.poly"
     if not path_cado_polynomial.exists():
-        raise FileNotFoundError(f"The polynomial at {path_cado_polynomial} does not exists")
+        raise FileNotFoundError(
+            f"The polynomial at {path_cado_polynomial} does not exists"
+        )
     config.path_cado_polynomial = path_cado_polynomial
-
 
     # Set the path of cado parameters. If not specified, fall back onn the one in Cado
     try:
         path_cado_parameters = os.environ["PATH_CADO_PARAMETERS"]
     except KeyError:
         path_cado_parameters = path_cado_build.parent / "parameters/factor"
-        LOGGER.warning(f"PATH_CADO_PARAMETERS was not specified in the environment. Falling back on the parameters available in Cado at {path_cado_parameters}")
+        LOGGER.warning(
+            f"PATH_CADO_PARAMETERS was not specified in the environment. Falling back on the parameters available in Cado at {path_cado_parameters}"
+        )
 
     path_cado_parameters = pathlib.Path(path_cado_parameters) / f"params.c{num_digits}"
     if not path_cado_parameters.exists():
-        raise FileNotFoundError(f"The parameters file at {path_cado_parameters} does not exists")
+        raise FileNotFoundError(
+            f"The parameters file at {path_cado_parameters} does not exists"
+        )
     config.path_cado_parameters = path_cado_parameters
     config.cado_configs = load_config_from_cado_parameter_file(path_cado_parameters)
 

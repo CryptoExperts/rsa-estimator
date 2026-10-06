@@ -12,44 +12,35 @@ def parse_results_digits(num_digits):
 
     # Parse the estimations and the score
     config = ConfigPipeline.unserialize(path_workdir_root / f"{num_digits}")
-    with open(config.path_estimation_lognorm, 'r') as f:
+    with open(config.path_estimation_lognorm, "r") as f:
         estimated_lognorm = json.load(f)["estimation_lognorm"]
 
-    with open(config.path_estimation_alpha, 'r') as f:
+    with open(config.path_estimation_alpha, "r") as f:
         estimated_alpha = json.load(f)["estimation_alpha"]
-
 
     # Parse the real score
     config = ConfigBaseline.unserialize(path_workdir_root / f"{num_digits}_baseline")
-    with open(config.path_manifest_score, 'r') as f:
+    with open(config.path_manifest_score, "r") as f:
         score = json.load(f)
         real_lognorm = score["lognorm"]
         real_alpha = score["alpha"]
 
     return {
-        "estimator": {
-            "lognorm": estimated_lognorm,
-            "alpha": estimated_alpha
-        },
-        "cado": {
-            "lognorm": real_lognorm,
-            "alpha": real_alpha
-        }
+        "estimator": {"lognorm": estimated_lognorm, "alpha": estimated_alpha},
+        "cado": {"lognorm": real_lognorm, "alpha": real_alpha},
     }
-
-
 
 
 def collect_all_data():
     path_manifest = pathlib.Path(__file__).parent / "data" / "sizes.manifest"
-    with open(path_manifest, 'r') as f:
+    with open(path_manifest, "r") as f:
         sizes = json.load(f)["sizes"]
 
     data = {
         "estimated_lognorm": [],
-        "estimated_alpha" : [],
+        "estimated_alpha": [],
         "real_lognorm": [],
-        "real_alpha" : [],
+        "real_alpha": [],
     }
     for num_digits in sizes:
         data_digit = parse_results_digits(num_digits)

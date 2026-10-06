@@ -16,6 +16,7 @@ from rsa_estimator.pipeline.rotation_gain import runner_alpha_estimation
 
 LOGGER = logging.getLogger(__name__)
 
+
 def wrapper_runners_steps(num_digits):
     path_workdir_root = pathlib.Path(__file__).parent / "data"
 
@@ -38,13 +39,11 @@ def wrapper_runners_steps(num_digits):
     runner_linalg(num_digits, path_workdir_root)
 
 
-
-
 def collect_all_data():
     configure_logging(file=pathlib.Path(__file__).parent / "small_moduli.log")
 
     path_manifest = pathlib.Path(__file__).parent / "data" / "sizes.manifest"
-    with open(path_manifest, 'r') as f:
+    with open(path_manifest, "r") as f:
         sizes = json.load(f)["sizes"]
 
     for num_digits in sizes:

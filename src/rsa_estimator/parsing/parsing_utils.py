@@ -22,7 +22,6 @@ def parse_score(text: str) -> dict:
 
     number = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
 
-
     new_format = re.search(
         rf"exp_E\s+({number}),\s*"
         rf"lognorm\s+({number}),\s*"
@@ -33,12 +32,11 @@ def parse_score(text: str) -> dict:
         score_line,
     )
 
-
-    if  new_format:
+    if new_format:
         stats = {
             "E": float(new_format.group(1)),
             "lognorm": float(new_format.group(2)),
-            "alpha" : float(new_format.group(3)),
+            "alpha": float(new_format.group(3)),
             "proj_alpha": float(new_format.group(4)),
             "real_roots": int(new_format.group(6)),
         }
@@ -53,12 +51,14 @@ def parse_score(text: str) -> dict:
     if not murphy:
         raise ValueError(f"Unable to parse MurphyE line: {murphy_line!r}")
 
-    stats.update({
-        "MurphyE": float(murphy.group(4)),
-        "murphy_parameters": {
-            "Bf": float(murphy.group(1)),
-            "Bg": float(murphy.group(2)),
-            "area": float(murphy.group(3)),
-        },
-    })
+    stats.update(
+        {
+            "MurphyE": float(murphy.group(4)),
+            "murphy_parameters": {
+                "Bf": float(murphy.group(1)),
+                "Bg": float(murphy.group(2)),
+                "area": float(murphy.group(3)),
+            },
+        }
+    )
     return stats

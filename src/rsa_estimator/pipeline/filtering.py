@@ -20,18 +20,18 @@ LOGGER = logging.getLogger(__name__)
 
 def fake_rels_on_block(config, q0, q1):
     args_fake_rels = config.cado_configs.compile_command_fake_rels(
-            config.path_forged_poly,
-            config.path_renumber_file,
-            config.path_forged_relations_unique,
-            config.n_threads,
-            config.shrink_factor,
-            q0,
-            q1
-        )
-
+        config.path_forged_poly,
+        config.path_renumber_file,
+        config.path_forged_relations_unique,
+        config.n_threads,
+        config.shrink_factor,
+        q0,
+        q1,
+    )
 
     fake_rels(
-        pathlib.Path(f"{config.path_fake_relations}_{q0}_{q1}"), args_fake_rels=args_fake_rels
+        pathlib.Path(f"{config.path_fake_relations}_{q0}_{q1}"),
+        args_fake_rels=args_fake_rels,
     )
     # count the total number of fake relations we got
     with open(f"{config.path_fake_relations}_{q0}_{q1}") as f:
@@ -58,10 +58,12 @@ def build_fake_rels(config):
     nrels = fake_rels_on_block(config, q0, q1)
     files_fake_rels.append(f"{config.path_fake_relations}_{q0}_{q1}")
 
-    update_manifest(config, "filtering", files=[
-        config.path_renumber_file,
-        f"{config.path_fake_relations}_{q0}_{q1}"
-    ], dict={"nrels":nrels})
+    update_manifest(
+        config,
+        "filtering",
+        files=[config.path_renumber_file, f"{config.path_fake_relations}_{q0}_{q1}"],
+        dict={"nrels": nrels},
+    )
 
     return nrels
 
@@ -83,14 +85,19 @@ def run_purge(
     try:
         purge(config.path_log_purge, args_purge)
     except PurgeError:
-        LOGGER.warning("Purge returned the 2 error code: there is probably something wrong with the excess")
+        LOGGER.warning(
+            "Purge returned the 2 error code: there is probably something wrong with the excess"
+        )
 
     sizes = parse_excess_purge(config.path_log_purge)
-    update_manifest(config, "filtering", [
-        config.path_purged_file, config.path_log_purge
-    ], dict=sizes)
+    update_manifest(
+        config,
+        "filtering",
+        [config.path_purged_file, config.path_log_purge],
+        dict=sizes,
+    )
     if sizes["excess"] < 0:
-        LOGGER.error(f"Negative excess({sizes["excess"]}): no way to build a matrix")
+        LOGGER.error(f"Negative excess({sizes['excess']}): no way to build a matrix")
         raise NegativeExcess
 
 
@@ -103,9 +110,7 @@ def run_merge(config):
     )
 
     merge(args_merge)
-    update_manifest(config, "filtering", [
-        config.path_purged_file
-    ])
+    update_manifest(config, "filtering", [config.path_purged_file])
 
 
 def run_replay(config):
@@ -116,17 +121,20 @@ def run_replay(config):
         config.path_index_file,
     )
     replay(args_replay)
-    update_manifest(config, "filtering", [
-        config.path_merged_file,
-        config.path_matrix_bin,
-        config.path_index_file,
-    ])
+    update_manifest(
+        config,
+        "filtering",
+        [
+            config.path_merged_file,
+            config.path_matrix_bin,
+            config.path_index_file,
+        ],
+    )
 
 
 @logged_step("07_filtering", baseline=False)
 def runner_filtering(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
-
 
     # create the fake relations and filter them to create the matrix
     nrels = build_fake_rels(config)

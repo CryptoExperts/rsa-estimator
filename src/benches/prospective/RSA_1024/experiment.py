@@ -10,13 +10,13 @@ configure_logging(console=True, file=pathlib.Path(__file__).parent / "records.lo
 LOGGER = logging.getLogger(__name__)
 
 
-
 def estimate_rsa_1024():
-    num_digits = 310    # actually it should be 308 but that's all we have
+    num_digits = 310  # actually it should be 308 but that's all we have
     path_workdir_root = pathlib.Path(__file__).parent / "data"
 
-
-    setup_pipeline(num_digits, path_workdir_root_override=path_workdir_root, load_cado_poly=False)
+    setup_pipeline(
+        num_digits, path_workdir_root_override=path_workdir_root, load_cado_poly=False
+    )
     # runner_reduced_polyselect(num_digits, path_workdir_root)
     # runner_estimation(num_digits, path_workdir_root)
     # runner_alpha_estimation(num_digits, path_workdir_root)
