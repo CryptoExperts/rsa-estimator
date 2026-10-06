@@ -44,7 +44,6 @@ def run_cado(
     ]
 
     full_cmd = [executable, *command_args]
-    timing_path: Path | None = None
 
 
     if echo_cmd:
@@ -140,7 +139,3 @@ def run_cado(
             "captured" if capture_output else (stderr or DEFAULT_STDERR_LOG_FILE),
         )
         raise
-
-    finally:
-        if timing_path is not None:
-            timing_path.unlink(missing_ok=True)

@@ -5,10 +5,10 @@ import pathlib
 LOGGER = logging.getLogger(__name__)
 
 class Manifest:
-    def __init__(self, label, path, dict={}):
+    def __init__(self, label, path, dict=None):
         self.label = label
         self.path = path
-        self.dict = dict
+        self.dict = {} if dict is None else dict
 
     @classmethod
     def load(cls, label, path):
@@ -28,11 +28,10 @@ class Manifest:
         self.dict.update(dict)
 
     def add_created_files(self, files):
-        if "created_files" not in self.dict:
-            self.dict["created_files"] = set(files)
-        else:
-            for file in files:
-                set(self.dict["created_files"]).add(file)
+        paths = {pathlib.Path(path) for path in self.dict.get("created_files", ())}
+        paths.update(pathlib.Path(path) for path in files)
+        self.dict["created_files"] = paths
+
 
 
 
