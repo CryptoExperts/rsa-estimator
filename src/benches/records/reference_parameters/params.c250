@@ -41,6 +41,12 @@ tasks.sieve.bkthresh1 = 80000000
 # the paper says "sieve area 2^33", where the sieve area is 2^{2I-1}
 tasks.I = 17
 
+
+tasks.sieve.onesided.batchlpb0 = 31
+tasks.sieve.onesided.batchlpb1 = 30
+tasks.sieve.onesided.batchmfb0 = 72
+tasks.sieve.onesided.batchmfb1 = 74
+
 # qrange is also required
 # KeyError: 'Required parameter qrange not found under path tasks.sieve'
 tasks.sieve.qrange = 10000
