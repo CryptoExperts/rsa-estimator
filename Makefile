@@ -20,6 +20,7 @@ PIPELINE_TARGETS := \
 	las_cado_poly \
 	filtering \
 	linalg \
+	estimations \
 	pipeline \
 	setup_baseline \
 	baseline_score\
@@ -75,6 +76,7 @@ BASELINE_LINALG_STAMP               := $(DATA_BASELINE_DIR)/linalg/linalg.manife
 	test \
 	run_notebooks_server \
 	run_notebooks_client \
+	estimations \
 	pipeline \
 	setup_pipeline \
 	reduced_polyselect \
@@ -123,6 +125,8 @@ run_notebooks_client:
 # ----------------------------------------------------------------------
 
 pipeline: linalg
+
+estimations: las_duplicate_removal las_2_sided las_1_sided linalg
 
 setup_pipeline: $(SETUP_PIPELINE_STAMP)
 

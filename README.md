@@ -54,6 +54,10 @@ the one-sided benchmark. The timing benchmarks use the large-q interval only
 when `0 < bound_large_sq < config_las.qmax`. `las_forged_poly` remains an alias
 for `las_2_sided`; filtering depends on the two-sided step only.
 
+`make estimations NUM_DIGITS=155` runs the complete non-baseline workflow:
+setup, polynomial selection and estimations, forging, duplicate removal,
+two-sided and one-sided LAS, filtering, and linear algebra.
+
 Configure `tasks.sieve.onesided.*` entries in your CADO parameter file
 (`PATH_CADO_PARAMETERS/params.c<NUM_DIGITS>`). This section inherits ordinary LAS
 settings, with isolated overrides, and always sets `lim0=0`. Define
