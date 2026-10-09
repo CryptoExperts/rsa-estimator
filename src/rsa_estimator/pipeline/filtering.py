@@ -132,7 +132,7 @@ def run_replay(config):
     )
 
 
-@logged_step("07_filtering", baseline=False)
+@logged_step("08_filtering", baseline=False)
 def runner_filtering(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
 

@@ -90,7 +90,7 @@ def run_one_iteration_of_krylov_on_one_block(config):
     update_manifest(config, "linalg", files=[config.path_log_krylov], dict=data)
 
 
-@logged_step("08_linalg", baseline=False)
+@logged_step("09_linalg", baseline=False)
 def runner_linalg(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
     # assert config.path_matrix_bin.exists()

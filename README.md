@@ -15,8 +15,8 @@ Each execution of a pipeline or baseline step writes a separate plain-text log:
 Logs include start and completion markers, elapsed time, progress, diagnostics,
 and failure tracebacks. Setup uses the `00_` prefix. Pipeline step prefixes are
 `01_reduced_polyselect`, `02_estimation_lognorm`, `03_estimation_alpha`,
-`04_forging`, `05_las_forged_poly`, `07_filtering`, and `08_linalg`.
-The `06_` prefix is reserved for `las_cado_poly`, whose runner is currently absent.
+`04_forging`, `05_las_duplicate_removal`, `06_las_two_sided`,
+`07_las_one_sided`, `08_filtering`, and `09_linalg`.
 Baseline prefixes are `00_setup_baseline`, `01_baseline_score`,
 `02_baseline_las`, `03_baseline_filtering`, and `04_baseline_linalg`.
 Existing output directories are unchanged. Direct `uv run` commands and calls to
@@ -47,10 +47,12 @@ commands and benchmark-specific logging configuration are outside this policy.
 
 ## One-sided sieving benchmark
 
-`las_forged_poly` also benchmarks one-sided sieving after saving its large-q
-**two-sided** measurement. Both large-q measurements run only when
-`0 < bound_large_sq < config_las.qmax`, over that same interval. The existing
-small-q and duplicate-removal measurements remain available.
+`make las_duplicate_removal NUM_DIGITS=155` measures unique relations with
+CADO duplicate removal. `make las_2_sided NUM_DIGITS=155` runs only the small-q
+and large-q two-sided timing work. `make las_1_sided NUM_DIGITS=155` runs only
+the one-sided benchmark. The timing benchmarks use the large-q interval only
+when `0 < bound_large_sq < config_las.qmax`. `las_forged_poly` remains an alias
+for `las_2_sided`; filtering depends on the two-sided step only.
 
 Configure `tasks.sieve.onesided.*` entries in your CADO parameter file
 (`PATH_CADO_PARAMETERS/params.c<NUM_DIGITS>`). This section inherits ordinary LAS
@@ -71,7 +73,9 @@ manifest up to date:
 
 ```bash
 uv run --env-file .env setup 155
-uv run --env-file .env las_forged_poly 155
+make las_duplicate_removal NUM_DIGITS=155
+make las_2_sided NUM_DIGITS=155
+make las_1_sided NUM_DIGITS=155
 ```
 
 The pipeline config accepts `nb_finishbatch` (default 6) and

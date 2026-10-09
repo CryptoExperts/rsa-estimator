@@ -13,6 +13,9 @@ PIPELINE_TARGETS := \
 	estimation_lognorm \
 	estimation_alpha \
 	forging \
+	las_duplicate_removal \
+	las_2_sided \
+	las_1_sided \
 	las_forged_poly \
 	las_cado_poly \
 	filtering \
@@ -52,7 +55,9 @@ REDUCED_POLYSELECT_STAMP   := $(DATA_DIR_POLYSELECT)/polyselect.manifest
 ESTIMATION_LOGNORM_STAMP   := $(DATA_DIR_ESTIMATIONS)/estimate_lognorm.json
 ESTIMATION_ALPHA_STAMP     := $(DATA_DIR_ESTIMATIONS)/estimate_alpha.json
 FORGING_STAMP              := $(DATA_DIR_FORGING)/forging.manifest
-LAS_FORGED_POLY_STAMP      := $(DATA_DIR_LAS)/las.manifest
+LAS_DUPLICATE_REMOVAL_STAMP := $(DATA_DIR_LAS)/las_duplicate_removal.stamp
+LAS_TWO_SIDED_STAMP        := $(DATA_DIR_LAS)/las_two_sided.stamp
+LAS_ONE_SIDED_STAMP        := $(DATA_DIR_LAS)/las_one_sided.stamp
 LAS_CADO_POLY_STAMP        := $(DATA_DIR_LAS)/real_relations.las
 FILTERING_STAMP            := $(DATA_DIR_FILTERING)/filtering.manifest
 LINALG_STAMP               := $(DATA_DIR_LINALG)/linalg.manifest
@@ -76,6 +81,9 @@ BASELINE_LINALG_STAMP               := $(DATA_BASELINE_DIR)/linalg/linalg.manife
 	estimation_lognorm \
 	estimation_alpha \
 	forging \
+	las_duplicate_removal \
+	las_2_sided \
+	las_1_sided \
 	las_forged_poly \
 	las_cado_poly \
 	filtering \
@@ -126,7 +134,13 @@ estimation_alpha: $(ESTIMATION_ALPHA_STAMP)
 
 forging: $(FORGING_STAMP)
 
-las_forged_poly: $(LAS_FORGED_POLY_STAMP)
+las_duplicate_removal: $(LAS_DUPLICATE_REMOVAL_STAMP)
+
+las_2_sided: $(LAS_TWO_SIDED_STAMP)
+
+las_1_sided: $(LAS_ONE_SIDED_STAMP)
+
+las_forged_poly: las_2_sided
 
 las_cado_poly: $(LAS_CADO_POLY_STAMP)
 
@@ -177,9 +191,19 @@ $(FORGING_STAMP): \
 	$(UV_RUN) forging $(NUM_DIGITS)
 
 
-$(LAS_FORGED_POLY_STAMP): \
+$(LAS_DUPLICATE_REMOVAL_STAMP): \
 		$(FORGING_STAMP)
-	$(UV_RUN) las_forged_poly $(NUM_DIGITS)
+	$(UV_RUN) las_duplicate_removal $(NUM_DIGITS)
+
+
+$(LAS_TWO_SIDED_STAMP): \
+		$(FORGING_STAMP)
+	$(UV_RUN) las_2_sided $(NUM_DIGITS)
+
+
+$(LAS_ONE_SIDED_STAMP): \
+		$(FORGING_STAMP)
+	$(UV_RUN) las_1_sided $(NUM_DIGITS)
 
 
 $(LAS_CADO_POLY_STAMP): $(SETUP_PIPELINE_STAMP)
@@ -188,7 +212,7 @@ $(LAS_CADO_POLY_STAMP): $(SETUP_PIPELINE_STAMP)
 
 
 $(FILTERING_STAMP): \
-		$(LAS_FORGED_POLY_STAMP)
+		$(LAS_TWO_SIDED_STAMP)
 	$(UV_RUN) filtering $(NUM_DIGITS)
 
 
