@@ -1,0 +1,80 @@
+###########################################################################
+#     Parameter file for Cado-NFS
+###########################################################################
+# See params/params.c90 for an example which contains some documentation.
+
+###########################################################################
+# General parameters
+###########################################################################
+
+name = c270
+
+###########################################################################
+# Polynomial selection
+###########################################################################
+
+tasks.polyselect.degree = 6
+
+# These weren't specified in https://saweis.net/posts/rsa-896.html so I took the same as RSA-260
+tasks.polyselect.P = 30000000
+tasks.polyselect.admax = 3.14e+12
+tasks.polyselect.adrange = 1108800
+tasks.polyselect.incr = 1108800
+tasks.polyselect.nq = 1296
+tasks.polyselect.sopteffort = 20
+tasks.polyselect.ropteffort = 10
+tasks.polyselect.nrkeep = 100
+###########################################################################
+# Sieve
+###########################################################################
+
+tasks.lim0 = 4294967295
+tasks.lim1 = 4294967295
+tasks.lpb0 = 37
+tasks.lpb1 = 40
+tasks.sieve.mfb0 = 74
+tasks.sieve.mfb1 = 120
+tasks.sieve.lambda0 = 2.0
+tasks.sieve.lambda1 = 3.2
+tasks.sieve.ncurves0 = 100
+tasks.sieve.ncurves1 = 35
+
+tasks.sieve.bkmult = "1,1l:1.15,1s:1.4,2s:1.1"
+tasks.sieve.bkthresh1 = 90000000
+
+tasks.A = 33
+
+tasks.sieve.sqside = 1
+tasks.qmin = 6000000000
+tasks.sieve.qmax = 45000000000 #slightly reduced
+
+
+
+# ONLY TWO SIDED HAS BEEN USED BY https://saweis.net/posts/rsa-896.html
+#tasks.sieve.onesided.batchlpb0 = 31
+#tasks.sieve.onesided.batchlpb1 = 30
+#tasks.sieve.onesided.batchmfb0 = 72
+#tasks.sieve.onesided.batchmfb1 = 74
+
+tasks.sieve.qrange = 500000
+
+###########################################################################
+# Filtering
+###########################################################################
+
+tasks.filter.purge.keep = 160
+tasks.filter.target_density = 200.0
+
+###########################################################################
+# Linear algebra
+###########################################################################
+
+tasks.linalg.bwc.interleaving = 0
+tasks.linalg.m = 3584
+tasks.linalg.n = 3584
+
+###########################################################################
+# Characters
+###########################################################################
+
+tasks.linalg.characters.nchar = 50
