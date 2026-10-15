@@ -14,7 +14,7 @@ if __name__ == "__main__":
     g5k_auth = ("nbon", password)
 
     site_id = "nancy"
-    cluster = "grvingt"
+    cluster = "grdix"
 
     api_job_url = f"https://api.grid5000.fr/stable/sites/{site_id}/jobs"
 
