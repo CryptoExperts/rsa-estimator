@@ -24,5 +24,6 @@ gzip -dc -- "$IMAGE_ARCHIVE" | docker load
 docker run --rm \
     --user "$(id -u):$(id -g)" \
     --env "NUM_DIGITS=$NUM_DIGITS" \
+    --env "UV_CACHE_DIR=/tmp/uv-cache-$(id -u)" \
     -v "$WORKDIR_GRID5K:/home/estimator/rsa_estimator/workdir/" \
     "$NAME_IMAGE" make estimations
