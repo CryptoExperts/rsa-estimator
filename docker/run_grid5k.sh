@@ -21,7 +21,7 @@ fi
 g5k-setup-docker -t
 gzip -dc -- "$IMAGE_ARCHIVE" | docker load
 
-docker run --rm -it \
+docker run --rm \
     --user "$(id -u):$(id -g)" \
     --env "NUM_DIGITS=$NUM_DIGITS" \
     -v "$WORKDIR_GRID5K:/home/estimator/rsa_estimator/workdir/" \
