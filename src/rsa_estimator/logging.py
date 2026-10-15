@@ -5,6 +5,7 @@ import inspect
 import logging
 import os
 import sys
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from functools import wraps
 from logging.handlers import SocketHandler
@@ -14,6 +15,15 @@ from uuid import uuid4
 
 FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 LOGGER_NAMES = ("rsa_estimator", "baseline")
+_CADO_LOG_WORKDIR: ContextVar[Path | None] = ContextVar(
+    "cado_log_workdir", default=None
+)
+
+
+def get_cado_log_directories() -> tuple[Path, Path]:
+    """Return the stdout and stderr directories for CADO commands."""
+    workdir = _CADO_LOG_WORKDIR.get() or Path.cwd()
+    return workdir / "logs_cado_stdout", workdir / "logs_cado_stderr"
 
 
 class ConsoleFormatter(logging.Formatter):
@@ -146,6 +156,7 @@ def logged_step(step, *, baseline=False):
                 / "logs"
                 / f"{step}_{timestamp}_{uuid4().hex}.log"
             )
+            cado_log_token = _CADO_LOG_WORKDIR.set(logfile.parent.parent)
             states = []
             for name in LOGGER_NAMES:
                 logger = logging.getLogger(name)
@@ -192,6 +203,7 @@ def logged_step(step, *, baseline=False):
                 )
                 return result
             finally:
+                _CADO_LOG_WORKDIR.reset(cado_log_token)
                 session_handlers = set()
                 for logger, handlers, level, propagate in states:
                     session_handlers.update(logger.handlers)

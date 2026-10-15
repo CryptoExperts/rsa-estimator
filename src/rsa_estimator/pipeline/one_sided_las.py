@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import resource
 import shlex
+import shutil
 import signal
 import subprocess
 from time import perf_counter, sleep
@@ -15,6 +16,7 @@ from uuid import uuid4
 
 from rsa_estimator.cado.paths import get_cado_build_dir
 from rsa_estimator.cado.runner import run_cado
+from rsa_estimator.logging import get_cado_log_directories
 from rsa_estimator.parsing.parse_one_sided_las import parse_one_sided_results
 from .manifest import update_manifest
 
@@ -59,7 +61,18 @@ def _stop_all(processes):
             process.wait()
 
 
-def _check(process, stderr):
+def _archive_cado_output(command, stdout, stderr):
+    """Copy asynchronously produced CADO streams to the step-wide log folders."""
+    stdout_dir, stderr_dir = get_cado_log_directories()
+    stdout_dir.mkdir(parents=True, exist_ok=True)
+    stderr_dir.mkdir(parents=True, exist_ok=True)
+    identifier = f"{Path(command).name}_{uuid4().hex}.log"
+    shutil.copyfile(stdout, stdout_dir / identifier)
+    shutil.copyfile(stderr, stderr_dir / identifier)
+
+
+def _check(process, stdout, stderr):
+    _archive_cado_output(process.args[0], stdout, stderr)
     if process.returncode:
         LOGGER.error(
             "CADO process exited with %s; diagnostics: %s", process.returncode, stderr
@@ -87,13 +100,12 @@ def _measure_pipeline(build, las_args, finish_args, run_dir, workers):
         las_wall = None
         while True:
             las_done = las.poll() is not None
-            if las_done:
-                _check(las, las_stderr)
-                if las_wall is None:
-                    las_wall = perf_counter() - started
+            if las_done and las_wall is None:
+                _check(las, las_stdout, las_stderr)
+                las_wall = perf_counter() - started
             for process, (input_file, output_file, err, begin) in list(active.items()):
                 if process.poll() is not None:
-                    _check(process, err)
+                    _check(process, output_file, err)
                     worker_times.append(
                         {"input": input_file.name, "wct_time": perf_counter() - begin}
                     )

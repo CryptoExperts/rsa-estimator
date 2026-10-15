@@ -204,8 +204,8 @@ def test_cado_diagnostics_and_raw_files(tmp_path, monkeypatch, returncode, check
     )
 
     def mock_run(command, **kwargs):
-        kwargs["stdout"].write("raw stdout\n")
-        kwargs["stderr"].write("raw stderr\n")
+        kwargs["stdout"].write(b"raw stdout\n")
+        kwargs["stderr"].write(b"raw stderr\n")
         if kwargs["check"] and returncode:
             raise subprocess.CalledProcessError(returncode, command)
         return subprocess.CompletedProcess(command, returncode)
@@ -227,11 +227,52 @@ def test_cado_diagnostics_and_raw_files(tmp_path, monkeypatch, returncode, check
         assert times["wct_time"] >= 0
     assert stdout.read_text() == "raw stdout\n"
     assert stderr.read_text() == "raw stderr\n"
+    cado_stdout = list((tmp_path / "155/logs_cado_stdout").glob("*.log"))
+    cado_stderr = list((tmp_path / "155/logs_cado_stderr").glob("*.log"))
+    assert len(cado_stdout) == len(cado_stderr) == 1
+    assert cado_stdout[0].read_text() == "raw stdout\n"
+    assert cado_stderr[0].read_text() == "raw stderr\n"
     content = next((tmp_path / "155/logs").glob("*.log")).read_text()
     assert str(stdout) in content and str(stderr) in content
     assert f"return code {returncode}" in content
     assert "seconds" in content
     assert "raw stdout\n" not in content
+
+
+def test_cado_default_and_captured_output_are_centrally_logged(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        "rsa_estimator.cado.runner.get_cado_build_dir", lambda: tmp_path
+    )
+
+    def mock_run(command, **kwargs):
+        if kwargs.get("capture_output"):
+            return subprocess.CompletedProcess(
+                command, 0, "captured out", "captured err"
+            )
+        kwargs["stdout"].write(b"default out")
+        kwargs["stderr"].write(b"default err")
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(subprocess, "run", mock_run)
+
+    @logged_step("01_cado")
+    def runner(num_digits, path_workdir_root):
+        run_cado("default")
+        return run_cado("captured", capture_output=True)
+
+    result, _ = runner(155, tmp_path)
+    assert result.stdout == "captured out"
+    assert result.stderr == "captured err"
+    stdout_logs = {
+        path.name.split("_")[0]: path.read_text()
+        for path in (tmp_path / "155/logs_cado_stdout").glob("*.log")
+    }
+    stderr_logs = {
+        path.name.split("_")[0]: path.read_text()
+        for path in (tmp_path / "155/logs_cado_stderr").glob("*.log")
+    }
+    assert stdout_logs == {"default": "default out", "captured": "captured out"}
+    assert stderr_logs == {"default": "default err", "captured": "captured err"}
 
 
 @pytest.mark.parametrize("baseline", [False, True])
