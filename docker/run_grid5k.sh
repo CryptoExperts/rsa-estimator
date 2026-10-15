@@ -25,7 +25,9 @@ gzip -dc -- "$IMAGE_ARCHIVE" | docker load
 docker run --rm \
     --user "$RUNTIME_UID:$(id -g)" \
     --env "NUM_DIGITS=$NUM_DIGITS" \
+    --env "HOME=/tmp/rsa-estimator-home-$RUNTIME_UID" \
     --env "UV_CACHE_DIR=/tmp/uv-cache-$RUNTIME_UID" \
+    --env "UV_PYTHON_INSTALL_DIR=/tmp/uv-python-$RUNTIME_UID" \
     --env "UV_PROJECT_ENVIRONMENT=/tmp/rsa-estimator-venv-$RUNTIME_UID" \
     -v "$WORKDIR_GRID5K:/home/estimator/rsa_estimator/workdir/" \
     "$NAME_IMAGE" make estimations
