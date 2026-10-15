@@ -85,8 +85,10 @@ def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=T
     config.cado_configs = load_config_from_cado_parameter_file(path_cado_parameters)
 
     # Set the path to save the figures
-    path_figures = path_workdir_root.parent / "figures"
-    path_figures.mkdir(exist_ok=True)
+    # Runtime jobs may execute with a host UID that cannot write to the
+    # image-owned repository. Keep figures alongside the mounted workdirs.
+    path_figures = path_workdir_root / "figures"
+    path_figures.mkdir(parents=True, exist_ok=True)
     config.path_figures = path_figures
 
     # serialize the config object in the workdir
