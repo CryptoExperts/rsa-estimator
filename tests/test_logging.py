@@ -275,6 +275,43 @@ def test_cado_default_and_captured_output_are_centrally_logged(tmp_path, monkeyp
     assert stderr_logs == {"default": "default err", "captured": "captured err"}
 
 
+def test_cado_can_skip_central_output_logs(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        "rsa_estimator.cado.runner.get_cado_build_dir", lambda: tmp_path
+    )
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda command, **kwargs: subprocess.CompletedProcess(
+            command, 0, "output", "diagnostics"
+        ),
+    )
+
+    @logged_step("01_cado")
+    def runner(num_digits, path_workdir_root):
+        return run_cado("score", capture_output=True, log_output=False)
+
+    result, _ = runner(155, tmp_path)
+    assert result.stdout == "output"
+    assert result.stderr == "diagnostics"
+    assert not (tmp_path / "155/logs_cado_stdout").exists()
+    assert not (tmp_path / "155/logs_cado_stderr").exists()
+
+
+def test_score_disables_central_output_logs(monkeypatch):
+    from rsa_estimator.cado import commands
+
+    calls = []
+
+    def mock_run_cado(*args, **kwargs):
+        calls.append((args, kwargs))
+        return subprocess.CompletedProcess(args, 0, "score output"), {}
+
+    monkeypatch.setattr(commands, "run_cado", mock_run_cado)
+    assert commands.score("input.poly") == "score output"
+    assert calls[0][1]["log_output"] is False
+
+
 @pytest.mark.parametrize("baseline", [False, True])
 def test_actual_setup_creates_log_and_protects_data(tmp_path, monkeypatch, baseline):
     from baseline.setup import setup_baseline

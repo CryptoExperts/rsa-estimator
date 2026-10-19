@@ -58,6 +58,7 @@ def run_cado(
     stderr: Path | None = None,
     capture_output: bool = False,
     append_stdout: bool = False,
+    log_output: bool = True,
 ):
     if capture_output and (stdout is not None or stderr is not None):
         raise ValueError(
@@ -67,15 +68,25 @@ def run_cado(
     bin_dir = get_cado_build_dir()
     executable = str(cmd) if absolute_cmd else str(bin_dir / cmd)
     full_cmd = [executable, *(str(arg) for arg in args)]
-    cado_stdout_log, cado_stderr_log = _command_log_paths(cmd)
+    cado_stdout_log = cado_stderr_log = None
+    if log_output:
+        cado_stdout_log, cado_stderr_log = _command_log_paths(cmd)
 
     if echo_cmd:
         LOGGER.info("Running CADO command: %s", cmd)
         LOGGER.debug("Running: %s", shlex.join(full_cmd))
+    if log_output:
+        stdout_description = (
+            cado_stdout_log if stdout is None else f"{stdout} (copy: {cado_stdout_log})"
+        )
+        stderr_description = (
+            cado_stderr_log if stderr is None else f"{stderr} (copy: {cado_stderr_log})"
+        )
+    else:
+        stdout_description = "captured" if capture_output else (stdout or "discarded")
+        stderr_description = "captured" if capture_output else (stderr or "discarded")
     LOGGER.debug(
-        "CADO output: stdout=%s; stderr=%s",
-        cado_stdout_log if stdout is None else f"{stdout} (copy: {cado_stdout_log})",
-        cado_stderr_log if stderr is None else f"{stderr} (copy: {cado_stderr_log})",
+        "CADO output: stdout=%s; stderr=%s", stdout_description, stderr_description
     )
 
     diagnostic_start = perf_counter()
@@ -97,26 +108,46 @@ def run_cado(
                         env=env,
                     )
                 except subprocess.CalledProcessError as exc:
-                    _write_captured_output(exc.stdout, cado_stdout_log)
-                    _write_captured_output(exc.stderr, cado_stderr_log)
+                    if log_output:
+                        _write_captured_output(exc.stdout, cado_stdout_log)
+                        _write_captured_output(exc.stderr, cado_stderr_log)
                     raise
-                _write_captured_output(completed_process.stdout, cado_stdout_log)
-                _write_captured_output(completed_process.stderr, cado_stderr_log)
+                if log_output:
+                    _write_captured_output(completed_process.stdout, cado_stdout_log)
+                    _write_captured_output(completed_process.stderr, cado_stderr_log)
             else:
-                stdout_target = (
-                    stack.enter_context(cado_stdout_log.open("wb"))
-                    if stdout is None
-                    else stack.enter_context(
-                        tempfile.TemporaryFile(mode="w+b", dir=cado_stdout_log.parent)
+                if log_output:
+                    stdout_target = (
+                        stack.enter_context(cado_stdout_log.open("wb"))
+                        if stdout is None
+                        else stack.enter_context(
+                            tempfile.TemporaryFile(
+                                mode="w+b", dir=cado_stdout_log.parent
+                            )
+                        )
                     )
-                )
-                stderr_target = (
-                    stack.enter_context(cado_stderr_log.open("wb"))
-                    if stderr is None
-                    else stack.enter_context(
-                        tempfile.TemporaryFile(mode="w+b", dir=cado_stderr_log.parent)
+                    stderr_target = (
+                        stack.enter_context(cado_stderr_log.open("wb"))
+                        if stderr is None
+                        else stack.enter_context(
+                            tempfile.TemporaryFile(
+                                mode="w+b", dir=cado_stderr_log.parent
+                            )
+                        )
                     )
-                )
+                else:
+                    stdout_target = (
+                        subprocess.DEVNULL
+                        if stdout is None
+                        else stack.enter_context(
+                            open(stdout, "a" if append_stdout else "w")
+                        )
+                    )
+                    stderr_target = (
+                        subprocess.DEVNULL
+                        if stderr is None
+                        else stack.enter_context(open(stderr, "w"))
+                    )
                 try:
                     completed_process = subprocess.run(
                         full_cmd,
@@ -128,14 +159,14 @@ def run_cado(
                         env=env,
                     )
                 finally:
-                    if stdout is not None:
+                    if log_output and stdout is not None:
                         _copy_file(
                             stdout_target,
                             stdout,
                             "ab" if append_stdout else "wb",
                         )
                         _copy_file(stdout_target, cado_stdout_log)
-                    if stderr is not None:
+                    if log_output and stderr is not None:
                         _copy_file(stderr_target, stderr)
                         _copy_file(stderr_target, cado_stderr_log)
 
@@ -161,8 +192,8 @@ def run_cado(
                 "CADO command %s returned %s; stdout=%s; stderr=%s",
                 cmd,
                 completed_process.returncode,
-                cado_stdout_log,
-                cado_stderr_log,
+                stdout_description,
+                stderr_description,
             )
         return completed_process, times
     except subprocess.CalledProcessError as exc:
@@ -171,7 +202,7 @@ def run_cado(
             cmd,
             exc.returncode,
             perf_counter() - diagnostic_start,
-            cado_stdout_log,
-            cado_stderr_log,
+            stdout_description,
+            stderr_description,
         )
         raise

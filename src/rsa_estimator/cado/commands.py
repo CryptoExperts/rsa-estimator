@@ -21,6 +21,7 @@ def score(inputfile, echo_cmd=True, *extra_args):
         *extra_args,
         capture_output=True,
         echo_cmd=echo_cmd,
+        log_output=False,
     )
     return output.stdout
 
