@@ -40,7 +40,7 @@
 
     // Set the number of special-q the LAS algorithm will consider
     // (best if it is a multiple of n_threads)
-    "n_special_q": 192,
+    "n_special_q": 512,
 
 
     // Parameters for finishbatch in 1-sided sieving
