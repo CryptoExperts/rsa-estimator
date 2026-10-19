@@ -40,7 +40,7 @@ def freerel(args):
 
 
 def fake_rels(outfile, args_fake_rels):
-    run_cado("sieve/fake_rels", *args_fake_rels, stdout=outfile)
+    run_cado("sieve/fake_rels", *args_fake_rels, stdout=outfile, log_output=False)
 
 
 class PurgeError(Exception):
