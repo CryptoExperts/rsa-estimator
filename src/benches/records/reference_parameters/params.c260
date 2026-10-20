@@ -4,7 +4,7 @@
 
 tasks.polyselect.degree = 6
 tasks.polyselect.P = 30000000
-tasks.polyselect.admax = 1.1e16 # write-up of https://cognition.com/blog/factoring-rsa-260 says "above 1.04e16"
+tasks.polyselect.admax = 3.14e+12 # write-up of https://cognition.com/blog/factoring-rsa-260 says "above 1.04e16"
 tasks.polyselect.adrange = 1108800
 tasks.polyselect.incr = 1108800
 tasks.polyselect.nq = 1296
