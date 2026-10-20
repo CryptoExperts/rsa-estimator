@@ -32,7 +32,7 @@ tasks.sieve.ncurves1 = 35
 
 tasks.sieve.sqside = 1
 tasks.qmin = 1000000000
-tasks.sieve.qmax = 12000000000
+tasks.sieve.qmax = 13000000000 #slightly further than the paper to make sure we get enough relations
 
 tasks.sieve.bkmult = "1,1l:1.25975,1s:1.5,2s:1.1"
 tasks.sieve.bkthresh1 = 80000000
