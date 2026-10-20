@@ -298,6 +298,36 @@ def test_cado_can_skip_central_output_logs(tmp_path, monkeypatch):
     assert not (tmp_path / "155/logs_cado_stderr").exists()
 
 
+def test_cado_can_log_only_stderr(tmp_path, monkeypatch):
+    output = tmp_path / "relations"
+    monkeypatch.setattr(
+        "rsa_estimator.cado.runner.get_cado_build_dir", lambda: tmp_path
+    )
+
+    def mock_run(command, **kwargs):
+        kwargs["stdout"].write("relations")
+        kwargs["stderr"].write(b"diagnostics")
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(subprocess, "run", mock_run)
+
+    @logged_step("01_cado")
+    def runner(num_digits, path_workdir_root):
+        run_cado(
+            "fake_rels",
+            stdout=output,
+            log_output=False,
+            log_stderr=True,
+        )
+
+    runner(155, tmp_path)
+    assert output.read_text() == "relations"
+    assert not list((tmp_path / "155/logs_cado_stdout").glob("*.log"))
+    stderr_logs = list((tmp_path / "155/logs_cado_stderr").glob("*.log"))
+    assert len(stderr_logs) == 1
+    assert stderr_logs[0].read_text() == "diagnostics"
+
+
 def test_score_disables_central_output_logs(monkeypatch):
     from rsa_estimator.cado import commands
 
@@ -310,6 +340,20 @@ def test_score_disables_central_output_logs(monkeypatch):
     monkeypatch.setattr(commands, "run_cado", mock_run_cado)
     assert commands.score("input.poly") == "score output"
     assert calls[0][1]["log_output"] is False
+
+
+def test_fake_rels_logs_only_stderr(monkeypatch):
+    from rsa_estimator.cado import commands
+
+    calls = []
+    monkeypatch.setattr(
+        commands,
+        "run_cado",
+        lambda *args, **kwargs: calls.append((args, kwargs)),
+    )
+    commands.fake_rels("relations", ["-poly", "input.poly"])
+    assert calls[0][1]["log_output"] is False
+    assert calls[0][1]["log_stderr"] is True
 
 
 @pytest.mark.parametrize("baseline", [False, True])
