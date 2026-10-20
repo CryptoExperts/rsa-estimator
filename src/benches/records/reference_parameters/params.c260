@@ -4,7 +4,7 @@
 
 tasks.polyselect.degree = 6
 tasks.polyselect.P = 30000000
-tasks.polyselect.admax = 3.14e+12
+tasks.polyselect.admax = 1.1e16 # write-up of https://cognition.com/blog/factoring-rsa-260 says "above 1.04e16"
 tasks.polyselect.adrange = 1108800
 tasks.polyselect.incr = 1108800
 tasks.polyselect.nq = 1296
@@ -18,8 +18,8 @@ tasks.polyselect.nrkeep = 100
 
 tasks.sieve.run = false # don't run the sieving yet
 
-tasks.lim0 = 2147483647
-tasks.lim1 = 2147483647
+tasks.lim0 = 2147483648
+tasks.lim1 = 2147483648
 tasks.lpb0 = 36
 tasks.lpb1 = 37
 
@@ -32,8 +32,7 @@ tasks.sieve.ncurves1 = 35
 
 tasks.sieve.sqside = 1
 tasks.qmin = 1000000000
-tasks.sieve.qmax = 12000000000
-
+tasks.sieve.qmax = 39091320000
 tasks.sieve.bkmult = "1,1l:1.25975,1s:1.5,2s:1.1"
 tasks.sieve.bkthresh1 = 80000000
 # tasks.sieve.adjust-strategy = 2

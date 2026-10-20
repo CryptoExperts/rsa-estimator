@@ -52,12 +52,12 @@
 
 
     // Set the bound for 1-sided sieving (Put 0 if only 2-sided sieving shall be used)
-    "bound_large_sq": 4e9,
+    "bound_large_sq": 0,
 
     // Set the shrink_factor: used in the fake relations generation
     // and in the filtering
     // TODO: This should be dynamically set with respect to the others
-    "shrink_factor": 200,
+    "shrink_factor": 50,
 
     // 1 in estimate_matsize.sh
     "keep_purge": 3,

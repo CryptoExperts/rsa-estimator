@@ -56,7 +56,7 @@
     // Set the shrink_factor: used in the fake relations generation
     // and in the filtering
     // TODO: This should be dynamically set with respect to the others
-    "shrink_factor": 100,
+    "shrink_factor": 50,
 
     // 1 in estimate_matsize.sh
     "keep_purge": 3,
