@@ -1,6 +1,7 @@
 import logging
 import pathlib
 import sys
+from time.estimation_las import estimate_total_unique_relations
 
 from numpy import mean
 
@@ -125,6 +126,12 @@ def runner_las_duplicate_removal(num_digits=None, path_workdir_root=None):
     data = parse_and_export_results_las(
         f"{config.path_forged_relations_unique}_{qmin}_{qmax}"
     )
+
+    # Compute the total estimatesd relations
+    data["total_estimated_unique_relations"] = estimate_total_unique_relations(
+        data["avg_relations"], qmin, qmax
+    )
+
     update_manifest(
         config,
         "las",
