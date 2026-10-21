@@ -16,7 +16,6 @@ PIPELINE_TARGETS := \
 	las_duplicate_removal \
 	las_2_sided \
 	las_1_sided \
-	las_forged_poly \
 	las_cado_poly \
 	filtering \
 	linalg \
@@ -24,8 +23,11 @@ PIPELINE_TARGETS := \
 	pipeline \
 	setup_baseline \
 	baseline_score\
-	baseline_las \
-	baseline_filtering\
+	baseline \
+	baseline_las_duplicate_removal \
+	baseline_las_2_sided \
+	baseline_las_1_sided \
+	baseline_filtering \
 	baseline_linalg\
 	clean_all \
 	clean_polyselect \
@@ -66,8 +68,10 @@ LINALG_STAMP               := $(DATA_DIR_LINALG)/linalg.manifest
 
 SETUP_BASELINE_STAMP := $(DATA_BASELINE_DIR)/config.pickle
 BASELINE_SCORE_STAMP := $(DATA_BASELINE_DIR)/score.manifest
-BASELINE_LAS_STAMP := $(DATA_BASELINE_DIR)/las/cado_relations.las
-BASELINE_FILTERING_STAMP := $(DATA_BASELINE_DIR)/filtering/filtering.manifest
+BASELINE_LAS_DUPLICATE_REMOVAL_STAMP := $(DATA_BASELINE_DIR)/las/las_duplicate_removal.stamp
+BASELINE_LAS_TWO_SIDED_STAMP := $(DATA_BASELINE_DIR)/las/las_two_sided.stamp
+BASELINE_LAS_ONE_SIDED_STAMP := $(DATA_BASELINE_DIR)/las/las_one_sided.stamp
+BASELINE_FILTERING_STAMP := $(DATA_BASELINE_DIR)/filtering/filtering.stamp
 BASELINE_LINALG_STAMP               := $(DATA_BASELINE_DIR)/linalg/linalg.manifest
 
 
@@ -86,7 +90,6 @@ BASELINE_LINALG_STAMP               := $(DATA_BASELINE_DIR)/linalg/linalg.manife
 	las_duplicate_removal \
 	las_2_sided \
 	las_1_sided \
-	las_forged_poly \
 	las_cado_poly \
 	filtering \
 	linalg \
@@ -144,8 +147,6 @@ las_2_sided: $(LAS_TWO_SIDED_STAMP)
 
 las_1_sided: $(LAS_ONE_SIDED_STAMP)
 
-las_forged_poly: las_2_sided
-
 las_cado_poly: $(LAS_CADO_POLY_STAMP)
 
 filtering: $(FILTERING_STAMP)
@@ -156,7 +157,13 @@ setup_baseline: $(SETUP_BASELINE_STAMP)
 
 baseline_score: $(BASELINE_SCORE_STAMP)
 
-baseline_las: $(BASELINE_LAS_STAMP)
+baseline: baseline_score baseline_las_duplicate_removal baseline_las_2_sided baseline_las_1_sided baseline_linalg
+
+baseline_las_duplicate_removal: $(BASELINE_LAS_DUPLICATE_REMOVAL_STAMP)
+
+baseline_las_2_sided: $(BASELINE_LAS_TWO_SIDED_STAMP)
+
+baseline_las_1_sided: $(BASELINE_LAS_ONE_SIDED_STAMP)
 
 baseline_filtering: $(BASELINE_FILTERING_STAMP)
 
@@ -240,16 +247,19 @@ $(BASELINE_SCORE_STAMP):\
 	$(UV_RUN) score_baseline $(NUM_DIGITS)
 
 
-$(BASELINE_LAS_STAMP): \
-	$(BASELINE_SCORE_STAMP)
-	$(UV_RUN) las_baseline $(NUM_DIGITS)
+$(BASELINE_LAS_DUPLICATE_REMOVAL_STAMP): $(SETUP_BASELINE_STAMP)
+	$(UV_RUN) las_duplicate_removal_baseline $(NUM_DIGITS)
 
-$(BASELINE_FILTERING_STAMP): \
-	$(BASELINE_LAS_STAMP)
+$(BASELINE_LAS_TWO_SIDED_STAMP): $(SETUP_BASELINE_STAMP)
+	$(UV_RUN) las_2_sided_baseline $(NUM_DIGITS)
+
+$(BASELINE_LAS_ONE_SIDED_STAMP): $(SETUP_BASELINE_STAMP)
+	$(UV_RUN) las_1_sided_baseline $(NUM_DIGITS)
+
+$(BASELINE_FILTERING_STAMP): $(BASELINE_LAS_DUPLICATE_REMOVAL_STAMP)
 	$(UV_RUN) filtering_baseline $(NUM_DIGITS)
 
-$(BASELINE_LINALG_STAMP): \
-	$(BASELINE_FILTERING_STAMP)
+$(BASELINE_LINALG_STAMP): $(BASELINE_FILTERING_STAMP)
 	$(UV_RUN) linalg_baseline $(NUM_DIGITS)
 
 
@@ -289,3 +299,5 @@ full_runs_small_moduli:
 
 prospective:
 	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/prospective/RSA_1024/.env prospective
+
+.PHONY: baseline_filtering baseline setup_baseline baseline_score baseline_las_duplicate_removal baseline_las_2_sided baseline_las_1_sided baseline_linalg

@@ -1,4 +1,3 @@
-from pathlib import Path
 from types import SimpleNamespace
 
 from rsa_estimator.pipeline import las
@@ -33,7 +32,9 @@ def test_duplicate_removal_is_independent(tmp_path, monkeypatch):
         "run_las_on_block",
         lambda *args, **kwargs: calls.append(kwargs) or {"cpu_time": 1},
     )
-    monkeypatch.setattr(las, "parse_and_export_results_las", lambda _: {})
+    monkeypatch.setattr(
+        las, "parse_and_export_results_las", lambda _: {"avg_relations": 2}
+    )
     monkeypatch.setattr(las, "update_manifest", lambda *args, **kwargs: None)
     monkeypatch.setattr(
         las,
@@ -60,7 +61,9 @@ def test_two_sided_does_not_run_duplicate_removal_or_one_sided(tmp_path, monkeyp
         "run_las_on_block",
         lambda *args, **kwargs: calls.append(kwargs) or {"cpu_time": 1},
     )
-    monkeypatch.setattr(las, "parse_and_export_results_las", lambda _: {})
+    monkeypatch.setattr(
+        las, "parse_and_export_results_las", lambda _: {"avg_relations": 2}
+    )
     monkeypatch.setattr(las, "update_manifest", lambda *args, **kwargs: None)
 
     las.runner_las_two_sided.__wrapped__(155, tmp_path)
@@ -102,12 +105,3 @@ def test_one_sided_skips_without_large_q_interval(tmp_path, monkeypatch):
 
     assert (config.path_folder_las / "las_one_sided.stamp").exists()
 
-
-def test_legacy_runner_delegates_to_two_sided(tmp_path, monkeypatch):
-    calls = []
-    monkeypatch.setattr(
-        las, "runner_las_two_sided", lambda *args: calls.append(args) or "done"
-    )
-
-    assert las.runner_las_forged_poly(155, Path(tmp_path)) == "done"
-    assert calls == [(155, Path(tmp_path))]

@@ -27,7 +27,6 @@ reduced_polyselect = "rsa_estimator.pipeline.lognorm_estimation:runner_reduced_p
 estimation_lognorm = "rsa_estimator.pipeline.lognorm_estimation:runner_estimation"
 estimation_alpha = "rsa_estimator.pipeline.rotation_gain:runner_alpha_estimation"
 forging = "rsa_estimator.pipeline.forging:runner_forge"
-las_forged_poly = "rsa_estimator.pipeline.las:runner_las_forged_poly"
 las_duplicate_removal = "rsa_estimator.pipeline.las:runner_las_duplicate_removal"
 las_2_sided = "rsa_estimator.pipeline.las:runner_las_two_sided"
 las_1_sided = "rsa_estimator.pipeline.las:runner_las_one_sided"
@@ -38,7 +37,9 @@ linalg = "rsa_estimator.pipeline.linalg:runner_linalg"
 # Baseline scripts (to run the full cado steps)
 setup_baseline = "baseline.setup:runner_setup_baseline"
 score_baseline = "baseline.steps:runner_score"
-las_baseline = "baseline.steps:runner_las"
+las_duplicate_removal_baseline = "baseline.steps:runner_las_duplicate_removal"
+las_2_sided_baseline = "baseline.steps:runner_las_two_sided"
+las_1_sided_baseline = "baseline.steps:runner_las_one_sided"
 filtering_baseline = "baseline.steps:runner_filtering"
 linalg_baseline = "baseline.steps:runner_linalg_baseline"
 

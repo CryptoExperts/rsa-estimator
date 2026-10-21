@@ -65,15 +65,6 @@ def parse_and_export_results_las_main():
     print(parse_and_export_results_las(sys.argv[1]))
 
 
-def _load_las_context(num_digits, path_workdir_root):
-    config = load_config_for_runners(num_digits, path_workdir_root)
-    config_las = config.cado_configs.config_las
-    qmin = int(config_las.qmin)
-    qmax = int(config_las.qmax)
-    bound_large_sq = int(getattr(config, "bound_large_sq", 0))
-    return config, config_las, qmin, qmax, bound_large_sq
-
-
 def _large_q_interval(bound_large_sq, qmax):
     if 0 < bound_large_sq < qmax:
         return bound_large_sq, qmax
@@ -84,10 +75,10 @@ def _touch_step_stamp(config, step):
     (config.path_folder_las / f"{step}.stamp").touch()
 
 
-def _ensure_factor_base(config, config_las):
+def _ensure_factor_base(config, config_las, path_polynomial):
     if not config.path_factor_base.exists():
         args_makefb = config_las.compile_command_makefb(
-            config.path_forged_poly, config.path_factor_base
+            path_polynomial, config.path_factor_base
         )
         makefb(args_makefb)
 
@@ -103,29 +94,35 @@ def _path_hint_table(config):
 @logged_step("05_las_duplicate_removal", baseline=False)
 def runner_las_duplicate_removal(num_digits=None, path_workdir_root=None):
     """Measure unique relations with CADO duplicate removal enabled."""
-    config, config_las, qmin, qmax, bound_large_sq = _load_las_context(
-        num_digits, path_workdir_root
+    config = load_config_for_runners(num_digits, path_workdir_root)
+    run_las_duplicate_removal(
+        config, config.path_forged_poly, config.path_forged_relations_unique
     )
-    _ensure_factor_base(config, config_las)
+
+
+def run_las_duplicate_removal(config, path_polynomial, path_relations):
+    config_las = config.cado_configs.config_las
+    qmin, qmax = int(config_las.qmin), int(config_las.qmax)
+
+    _ensure_factor_base(config, config_las, path_polynomial)
     path_hint_table = _path_hint_table(config)
 
     run_las_on_block(
         config.cado_configs,
-        config.path_forged_poly,
+        path_polynomial,
         config.path_factor_base,
-        config.path_forged_relations_unique,
+        path_relations,
         q0=qmin,
         q1=qmax,
         t=config.n_threads,
         n_samples=config.n_special_q,
+        memory_margin=getattr(config, "memory_margin", 55),
         with_dup_removal=True,
         path_hint_table=path_hint_table,
     )
 
     # We count the number of special-q and average them. We store the results in the manifest
-    data = parse_and_export_results_las(
-        f"{config.path_forged_relations_unique}_{qmin}_{qmax}"
-    )
+    data = parse_and_export_results_las(f"{path_relations}_{qmin}_{qmax}")
 
     # Compute the total estimatesd relations
     data["total_estimated_unique_relations"] = estimate_total_unique_relations(
@@ -137,7 +134,7 @@ def runner_las_duplicate_removal(num_digits=None, path_workdir_root=None):
         "las",
         files=[
             config.path_factor_base,
-            config.path_forged_relations_unique,
+            f"{path_relations}_{qmin}_{qmax}",
         ],
         dict=data,
     )
@@ -147,10 +144,16 @@ def runner_las_duplicate_removal(num_digits=None, path_workdir_root=None):
 @logged_step("06_las_two_sided", baseline=False)
 def runner_las_two_sided(num_digits=None, path_workdir_root=None):
     """Run the two-sided LAS timing benchmarks for a forged polynomial."""
-    config, config_las, qmin, qmax, bound_large_sq = _load_las_context(
-        num_digits, path_workdir_root
-    )
-    _ensure_factor_base(config, config_las)
+    config = load_config_for_runners(num_digits, path_workdir_root)
+    run_las_two_sided(config, config.path_forged_poly, config.path_forged_relations)
+
+
+def run_las_two_sided(config, path_polynomial, path_relations):
+    config_las = config.cado_configs.config_las
+    qmin, qmax = int(config_las.qmin), int(config_las.qmax)
+    bound_large_sq = int(getattr(config, "bound_large_sq", 0))
+
+    _ensure_factor_base(config, config_las, path_polynomial)
     path_hint_table = _path_hint_table(config)
 
     large_q_interval = _large_q_interval(bound_large_sq, qmax)
@@ -159,9 +162,9 @@ def runner_las_two_sided(num_digits=None, path_workdir_root=None):
     # # We want to estimate the timings "in production". To do so, we first launch a fake run with n_samples = 0 to load the cached factor path_factor_base
     run_las_on_block(
         config.cado_configs,
-        config.path_forged_poly,
+        path_polynomial,
         config.path_factor_base,
-        config.path_forged_relations,
+        path_relations,
         q0=qmin,
         q1=qmax_small_sq,
         t=config.n_threads,
@@ -174,9 +177,9 @@ def runner_las_two_sided(num_digits=None, path_workdir_root=None):
     # # Then we launch it for real. We remove dup removal and the hint file
     timings_rusage = run_las_on_block(
         config.cado_configs,
-        config.path_forged_poly,
+        path_polynomial,
         config.path_factor_base,
-        config.path_forged_relations,
+        path_relations,
         q0=qmin,
         q1=qmax_small_sq,
         t=config.n_threads,
@@ -186,14 +189,12 @@ def runner_las_two_sided(num_digits=None, path_workdir_root=None):
         memory_margin=config.memory_margin if hasattr(config, "memory_margin") else 55,
     )
 
-    data = parse_and_export_results_las(
-        f"{config.path_forged_relations}_{qmin}_{qmax_small_sq}"
-    )
+    data = parse_and_export_results_las(f"{path_relations}_{qmin}_{qmax_small_sq}")
     update_manifest(
         config,
         "las",
         files=[
-            f"{config.path_forged_relations}_{qmin}_{qmax_small_sq}",
+            f"{path_relations}_{qmin}_{qmax_small_sq}",
             config.path_factor_base,
         ],
         dict={"timings_rusage_small_sq": timings_rusage, "relations_small_sq": data},
@@ -209,9 +210,9 @@ def runner_las_two_sided(num_digits=None, path_workdir_root=None):
     LOGGER.debug("Large special-q range: %s to %s", qmin_large_sq, qmax_large_sq)
     run_las_on_block(
         config.cado_configs,
-        config.path_forged_poly,
+        path_polynomial,
         config.path_factor_base,
-        config.path_forged_relations,
+        path_relations,
         q0=qmin_large_sq,
         q1=qmax_large_sq,
         t=config.n_threads,
@@ -227,19 +228,26 @@ def runner_las_two_sided(num_digits=None, path_workdir_root=None):
 @logged_step("07_las_one_sided", baseline=False)
 def runner_las_one_sided(num_digits=None, path_workdir_root=None):
     """Run the one-sided LAS benchmark independently of two-sided LAS."""
-    config, _, _, qmax, bound_large_sq = _load_las_context(
-        num_digits, path_workdir_root
-    )
+    config = load_config_for_runners(num_digits, path_workdir_root)
+    run_las_one_sided(config)
+
+
+def run_las_one_sided(config, path_polynomial=None):
+    config_las = config.cado_configs.config_las
+    qmax = int(config_las.qmax)
+    bound_large_sq = int(getattr(config, "bound_large_sq", 0))
+
     large_q_interval = _large_q_interval(bound_large_sq, qmax)
     if not large_q_interval:
         LOGGER.info("Skipping one-sided LAS: no enabled large-q interval")
         _touch_step_stamp(config, "las_one_sided")
         return
 
-    run_one_sided_las_on_block(config, *large_q_interval)
+    if path_polynomial is None:
+        run_one_sided_las_on_block(config, *large_q_interval)
+    else:
+        run_one_sided_las_on_block(
+            config, *large_q_interval, path_polynomial=path_polynomial
+        )
     _touch_step_stamp(config, "las_one_sided")
 
-
-def runner_las_forged_poly(num_digits=None, path_workdir_root=None):
-    """Backward-compatible alias for the two-sided LAS runner."""
-    return runner_las_two_sided(num_digits, path_workdir_root)

@@ -22,7 +22,7 @@ class ConfigBaseline:
 
     @classmethod
     def load_from_file(cls, path_file):
-        LOGGER.info(f"Loading the pipeline config from {path_file}")
+        LOGGER.info(f"Loading the baseline config from {path_file}")
 
         with open(path_file, "r") as f:
             data = json.load(f)
@@ -55,7 +55,7 @@ class ConfigBaseline:
 
         self.path_folder_filtering = path_workdir / "filtering"
         self.path_folder_filtering.mkdir(parents=False, exist_ok=True)
-        self.path_renumber_file = self.path_folder_filtering / "renumber"
+        self.path_fake_relations = self.path_folder_filtering / "fake_relations"
         self.path_purged_file = self.path_folder_filtering / "purged.gz"
         self.path_log_purge = self.path_folder_filtering / "purge.log"
         self.path_merged_file = self.path_folder_filtering / "history.gz"
@@ -67,7 +67,6 @@ class ConfigBaseline:
 
         self.path_folder_linalg = path_workdir / "linalg"
         self.path_folder_linalg.mkdir(parents=False, exist_ok=True)
-        self.path_log_krylov = self.path_folder_linalg / "krylov.log"
         self.path_manifest_linalg = self.path_folder_linalg / "linalg.manifest"
         self.path_random_matrix = self.path_folder_linalg / "random_matrix.bin"
         self.path_workdir_linalg = self.path_folder_linalg / "wdir"
@@ -77,7 +76,7 @@ class ConfigBaseline:
     def set_path_cado(self, path_cado):
         if hasattr(self, "path_cado") and self.path_cado != path_cado:
             LOGGER.warning(
-                f"Overriding the Cado-NFS install path in the pipeline config from {self.path_cado} to {path_cado}"
+                f"Overriding the Cado-NFS install path in the baseline config from {self.path_cado} to {path_cado}"
             )
         self.path_cado = pathlib.Path(path_cado)
         if not self.path_cado.exists():

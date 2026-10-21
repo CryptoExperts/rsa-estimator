@@ -184,7 +184,7 @@ def _cache_identity(poly_file, settings, build):
     return digest.hexdigest()
 
 
-def run_one_sided_las_on_block(config, q0, q1):
+def run_one_sided_las_on_block(config, q0, q1, *, path_polynomial=None):
     """Prepare, measure, and append one-sided results to the existing LAS manifest."""
     if int(q0) != q0 or int(q1) != q1:
         raise ValueError("Special-q bounds must be integers")
@@ -192,6 +192,8 @@ def run_one_sided_las_on_block(config, q0, q1):
     if q0 <= 0 or q0 >= q1:
         LOGGER.info("Skipping one-sided benchmark: empty or disabled q interval")
         return None
+    if path_polynomial is None:
+        path_polynomial = config.path_forged_poly
     settings = config.cado_configs.config_las.one_sided_config()
     workers = getattr(config, "nb_finishbatch", 6)
     threads = getattr(config, "finishbatch_threads", 8)
@@ -208,7 +210,7 @@ def run_one_sided_las_on_block(config, q0, q1):
     margin = getattr(config, "memory_margin", 55)
     build = get_cado_build_dir()
     effective = dict(vars(settings))
-    identity = _cache_identity(config.path_forged_poly, effective, build)
+    identity = _cache_identity(path_polynomial, effective, build)
     base = Path(config.path_folder_las) / "one_sided"
     cache = base / "cache" / identity
     cache.mkdir(parents=True, exist_ok=True)
@@ -225,19 +227,19 @@ def run_one_sided_las_on_block(config, q0, q1):
         run_cado(
             "sieve/ecm/precompbatch",
             *settings.compile_command_precompbatch(
-                config.path_forged_poly, batchfiles, threads
+                path_polynomial, batchfiles, threads
             ),
             stdout=cache / "precompbatch.out",
             stderr=cache / "precompbatch.err",
         )
         run_cado(
             "sieve/makefb",
-            *settings.compile_command_makefb(config.path_forged_poly, fb),
+            *settings.compile_command_makefb(path_polynomial, fb),
             stdout=cache / "makefb.out",
             stderr=cache / "makefb.err",
         )
         warmup = settings.compile_command_one_sided_las(
-            config.path_forged_poly,
+            path_polynomial,
             fb,
             fbc,
             None,
@@ -264,7 +266,7 @@ def run_one_sided_las_on_block(config, q0, q1):
     run_dir = base / f"run_{q0}_{q1}_{uuid4().hex}"
     run_dir.mkdir()
     las_args = settings.compile_command_one_sided_las(
-        config.path_forged_poly,
+        path_polynomial,
         fb,
         fbc,
         run_dir / "survivors/surv",
@@ -277,7 +279,7 @@ def run_one_sided_las_on_block(config, q0, q1):
 
     def finish_args(input_file):
         return settings.compile_command_finishbatch(
-            config.path_forged_poly, batchfiles, input_file, threads
+            path_polynomial, batchfiles, input_file, threads
         )
 
     timings, relation_files, phases = _measure_pipeline(

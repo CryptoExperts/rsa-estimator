@@ -99,4 +99,5 @@ def mf_scan2(args):
 def bwc_pl(args, stdout):
     os.putenv("BWC_BINDIR", get_cado_build_dir() / "linalg" / "bwc")
     args = [str(get_cado_build_dir() / "linalg/bwc/bwc.pl"), ":complete"] + args
-    run_cado("/usr/bin/perl", *args, absolute_cmd=True, stdout=stdout)
+    _, timings = run_cado("/usr/bin/perl", *args, absolute_cmd=True, stdout=stdout)
+    return timings

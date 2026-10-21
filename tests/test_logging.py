@@ -392,7 +392,8 @@ def test_actual_setup_creates_log_and_protects_data(tmp_path, monkeypatch, basel
     assert result.num_digits == 155
     assert (result.workdir / "config.pickle").exists()
     content = next((result.workdir / "logs").glob("00_*.log")).read_text()
-    assert "Loading the pipeline config" in content
+    config_kind = "baseline" if baseline else "pipeline"
+    assert f"Loading the {config_kind} config" in content
     assert "Completed" in content
     with pytest.raises(FileExistsError):
         setup(155, path_workdir_root_override=root)

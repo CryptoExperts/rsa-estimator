@@ -16,7 +16,7 @@ def estimate_record(num_digits):
     # # Run the scoring on the cado poly
     # runner_setup_baseline(num_digits, path_workdir_root)
     # runner_score(num_digits, path_workdir_root)
-    # runner_las(num_digits, path_workdir_root)
+    # runner_las_two_sided(num_digits, path_workdir_root)
     # runner_linalg_baseline(num_digits, path_workdir_root)
 
     setup_pipeline(num_digits, path_workdir_root_override=path_workdir_root)
@@ -24,7 +24,7 @@ def estimate_record(num_digits):
     # runner_estimation(num_digits, path_workdir_root)
     # runner_alpha_estimation(num_digits, path_workdir_root)
     runner_forge(num_digits, path_workdir_root)
-    # runner_las_forged_poly(num_digits, path_workdir_root)
+    # runner_las_two_sided(num_digits, path_workdir_root)
     # runner_filtering(num_digits, path_workdir_root)
     # runner_linalg(num_digits, path_workdir_root)
 

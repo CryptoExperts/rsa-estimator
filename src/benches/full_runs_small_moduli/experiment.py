@@ -5,7 +5,7 @@ import pathlib
 from rsa_estimator.logging import configure_logging
 from rsa_estimator.pipeline.filtering import runner_filtering
 from rsa_estimator.pipeline.forging import runner_forge
-from rsa_estimator.pipeline.las import runner_las_forged_poly
+from rsa_estimator.pipeline.las import runner_las_two_sided
 from rsa_estimator.pipeline.linalg import runner_linalg
 from rsa_estimator.pipeline.lognorm_estimation import (
     runner_estimation,
@@ -25,7 +25,7 @@ def wrapper_runners_steps(num_digits):
     # # Run the scoring on the cado poly
     # runner_setup_baseline(num_digits, path_workdir_root)
     # runner_score(num_digits, path_workdir_root)
-    # runner_las(num_digits, path_workdir_root)
+    # runner_las_two_sided(num_digits, path_workdir_root)
     # runner_linalg_baseline(num_digits, path_workdir_root)
 
     # # Run the estimator on the size
@@ -34,7 +34,7 @@ def wrapper_runners_steps(num_digits):
     runner_estimation(num_digits, path_workdir_root)
     runner_alpha_estimation(num_digits, path_workdir_root)
     runner_forge(num_digits, path_workdir_root)
-    runner_las_forged_poly(num_digits, path_workdir_root)
+    runner_las_two_sided(num_digits, path_workdir_root)
     runner_filtering(num_digits, path_workdir_root)
     runner_linalg(num_digits, path_workdir_root)
 

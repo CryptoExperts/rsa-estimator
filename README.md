@@ -22,7 +22,7 @@ Each execution of a pipeline or baseline step writes a separate plain-text log:
 
 ```text
 <PATH_WORKDIR>/155/logs/01_reduced_polyselect_<UTC timestamp>_<unique id>.log
-<PATH_WORKDIR>/155_baseline/logs/04_baseline_linalg_<UTC timestamp>_<unique id>.log
+<PATH_WORKDIR>/155_baseline/logs/06_baseline_linalg_<UTC timestamp>_<unique id>.log
 ```
 
 Logs include start and completion markers, elapsed time, progress, diagnostics,
@@ -31,7 +31,8 @@ and failure tracebacks. Setup uses the `00_` prefix. Pipeline step prefixes are
 `04_forging`, `05_las_duplicate_removal`, `06_las_two_sided`,
 `07_las_one_sided`, `08_filtering`, and `09_linalg`.
 Baseline prefixes are `00_setup_baseline`, `01_baseline_score`,
-`02_baseline_las`, `03_baseline_filtering`, and `04_baseline_linalg`.
+`02_baseline_las_duplicate_removal`, `03_baseline_las_two_sided`,
+`04_baseline_las_one_sided`, `05_baseline_filtering`, and `06_baseline_linalg`.
 Existing output directories are unchanged. Direct `uv run` commands and calls to
 these runner functions use the same logging behavior; setup functions also log
 when called directly. An up-to-date Make target produces no new log.
@@ -64,8 +65,7 @@ commands and benchmark-specific logging configuration are outside this policy.
 CADO duplicate removal. `make las_2_sided NUM_DIGITS=155` runs only the small-q
 and large-q two-sided timing work. `make las_1_sided NUM_DIGITS=155` runs only
 the one-sided benchmark. The timing benchmarks use the large-q interval only
-when `0 < bound_large_sq < config_las.qmax`. `las_forged_poly` remains an alias
-for `las_2_sided`; filtering depends on the two-sided step only.
+when `0 < bound_large_sq < config_las.qmax`. Filtering depends on the duplicate-removal step.
 
 `make estimations NUM_DIGITS=155` runs the complete non-baseline workflow:
 setup, polynomial selection and estimations, forging, duplicate removal,
@@ -126,3 +126,24 @@ workers are not double-counted. This assumes no unrelated child processes are
 reaped by the same Python process during measurement. `one_sided_metadata`
 records the effective parameters, resource settings, q range, cache identity,
 run directory, LAS wall time, and individual batch job wall times.
+
+## Baseline comparisons
+
+`make baseline NUM_DIGITS=250` runs reference-polynomial scoring, duplicate
+removal, two-sided and one-sided LAS benchmarks, fake-relation filtering,
+and full BWC linear algebra.
+The LAS implementations and manifest fields are shared with the pipeline;
+results and logs live under `<PATH_WORKDIR>/<NUM_DIGITS>_baseline`.
+Individual targets are `baseline_score`, `baseline_las_duplicate_removal`,
+`baseline_las_2_sided`, `baseline_las_1_sided`, `baseline_filtering`, and
+`baseline_linalg`.
+
+Baseline filtering uses the same fake_rels → purge → merge → replay workflow
+as the pipeline, with the reference polynomial, baseline settings, and baseline
+duplicate-removal samples. Linear algebra reads the resulting baseline matrix
+shape and density, scales by the baseline shrink factor, generates a full random
+matrix, and runs BWC. No pipeline run is required. Filtering completion is stamped
+only after replay succeeds; the linalg manifest is written after BWC succeeds.
+One-sided baseline runs require the same `tasks.sieve.onesided.*` parameters as
+pipeline runs. After upgrading an existing workdir, rerun `make setup_baseline
+NUM_DIGITS=250 -B` to refresh the saved configuration with the filtering paths.

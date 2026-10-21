@@ -12,7 +12,7 @@ from .manifest import update_manifest
 LOGGER = logging.getLogger(__name__)
 
 
-def read_matrix_properties(config):
+def read_matrix_properties(config, *, export=True):
     size_rows = config.path_matrix_bin_rw.stat().st_size
     num_rows = size_rows // 4  # the weight of each column is stored on a 32-bit integer
 
@@ -33,7 +33,8 @@ def read_matrix_properties(config):
     density /= num_rows
     LOGGER.info(f"Density read: {density} ")
 
-    update_manifest(config, "linalg", dict={"shape": shape, "density": density})
+    if export:
+        update_manifest(config, "linalg", dict={"shape": shape, "density": density})
     return shape, density
 
 
