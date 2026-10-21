@@ -172,11 +172,12 @@ bash run_grid5k.sh 250 baseline timings
 
 | Workflow | Mode | Make targets inside Docker |
 |---|---|---|
-| `pipeline` | `pipeline` | `estimations` (all steps) |
+| `pipeline` | `pipeline` | `linalg` (duplicate removal → filtering → linalg) |
 | `pipeline` | `timings` | `las_2_sided las_1_sided` |
-| `baseline` | `pipeline` | `baseline` (all steps) |
+| `baseline` | `pipeline` | `baseline_linalg` (duplicate removal → filtering → BWC) |
 | `baseline` | `timings` | `baseline_las_2_sided baseline_las_1_sided` |
 
+Mode `pipeline` excludes the two-sided and one-sided timing benchmarks.
 Make builds missing prerequisites for the selected targets. The cluster is chosen
 by the scheduler; the launcher does not need it. `NAME_IMAGE` and
 `WORKDIR_GRID5K` remain configurable through the launcher's environment.

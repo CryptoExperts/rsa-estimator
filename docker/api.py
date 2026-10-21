@@ -27,7 +27,7 @@ def parse_args(argv=None):
         "--mode",
         choices=("pipeline", "timings"),
         required=True,
-        help="pipeline: all steps; timings: two-sided and one-sided LAS",
+        help="pipeline: duplicate removal, filtering, and linalg; timings: two-sided and one-sided LAS",
     )
     parser.add_argument("--cluster", choices=("grdix", "grvingt"), required=True)
     parser.add_argument("--username", default="nbon")

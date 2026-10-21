@@ -9,9 +9,9 @@ fi
 
 NUM_DIGITS=$1
 case "$2:$3" in
-    pipeline:pipeline) targets=(estimations) ;;
+    pipeline:pipeline) targets=(linalg) ;;
     pipeline:timings) targets=(las_2_sided las_1_sided) ;;
-    baseline:pipeline) targets=(baseline) ;;
+    baseline:pipeline) targets=(baseline_linalg) ;;
     baseline:timings) targets=(baseline_las_2_sided baseline_las_1_sided) ;;
     *) echo "Invalid workflow or mode: $2 $3" >&2; exit 1 ;;
 esac

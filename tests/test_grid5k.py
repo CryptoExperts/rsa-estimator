@@ -17,9 +17,9 @@ spec.loader.exec_module(api)
 @pytest.mark.parametrize(
     "workflow,mode,targets",
     [
-        ("pipeline", "pipeline", ["estimations"]),
+        ("pipeline", "pipeline", ["linalg"]),
         ("pipeline", "timings", ["las_2_sided", "las_1_sided"]),
-        ("baseline", "pipeline", ["baseline"]),
+        ("baseline", "pipeline", ["baseline_linalg"]),
         ("baseline", "timings", ["baseline_las_2_sided", "baseline_las_1_sided"]),
     ],
 )
