@@ -1,0 +1,10 @@
+{
+    "allow_erasing_previous_data": true,
+    "n_threads": 512,
+    "n_special_q": 512,
+    "bound_large_sq": 0,
+    "memory_margin": 100,
+    "shrink_factor": 200,
+    "value_skip_merge": 32,
+    "grid_thread": "12x8"
+}

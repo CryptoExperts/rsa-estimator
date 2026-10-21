@@ -1,23 +1,13 @@
 {
-    // erase the prvious results when running the pipeline
     "allow_erasing_previous_data": true,
-
-    // I'm not sure it is a good idea to keeep  a shrink factor here
-    "shrink_factor": 1,
-
-    // This one is used at least for purge.
-    "n_threads": 192,
-
-    // necessary to run the full linalg
-    "grid_thread": "12x8",
-
-    // 32 in estimate_matsize.sh. This one is used in merge
+    "n_threads": 512,
+    "n_special_q": 512,
+    "bound_large_sq": 0,
+    "memory_margin": 100,
+    "nb_finishbatch": 6,
+    "finishbatch_threads": 8,
+    "batch_print_survivors_filesize": 10000000,
+    "shrink_factor": 50,
     "value_skip_merge": 32,
-
-    // Set the number of special-q the LAS algorithm will consider
-    // (best if it is a multiple of n_threads)
-    "n_special_q": 192,
-
-    // Set the bound for 1-sided sieving (Put 0 if only 2-sided sieving shall be used)
-    "bound_large_sq": 2.1e9,
+    "grid_thread": "12x8"
 }
