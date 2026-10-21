@@ -6,8 +6,8 @@ from rsa_estimator.logging import logged_step
 from rsa_estimator.pipeline.filtering import run_filtering
 from rsa_estimator.pipeline.las import (
     run_las_duplicate_removal,
-    run_las_two_sided,
     run_las_one_sided,
+    run_las_two_sided,
 )
 from rsa_estimator.pipeline.linalg import read_matrix_properties, update_manifest
 from rsa_estimator.pipeline.manifest import Manifest
