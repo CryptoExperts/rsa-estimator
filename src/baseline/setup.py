@@ -12,16 +12,16 @@ LOGGER = logging.getLogger(__name__)
 
 @logged_step("00_setup_baseline", baseline=True)
 def setup_baseline(num_digits, path_workdir_root_override=None):
-    # Lookup the pipeline config
+    # Select the baseline config for this digit count.
     try:
-        path_config_baseline = os.environ["PATH_CONFIG_BASELINE"]
+        path_configs = os.environ["PATH_CONFIGS_BASELINE"]
     except KeyError:
-        raise OSError("Environment Variable PATH_CONFIG_BASELINE is not set")
+        raise OSError("Environment Variable PATH_CONFIGS_BASELINE is not set") from None
 
-    path_config_baseline = pathlib.Path(path_config_baseline)
+    path_config_baseline = pathlib.Path(path_configs) / f"{num_digits}.json5"
     if not path_config_baseline.exists():
         raise FileNotFoundError(
-            f"File {path_config_baseline} (set in PATH_CONFIG_BASELINE) does not exists"
+            f"Baseline config {path_config_baseline} (selected from PATH_CONFIGS_BASELINE) does not exist"
         )
     config = ConfigBaseline.load_from_file(path_config_baseline)
 
@@ -31,7 +31,7 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
     try:
         path_cado = os.environ["CADO_BUILD_DIR"]
     except KeyError:
-        raise OSError("Environment Variable PATH_CONFIG_PIPELINE is not set")
+        raise OSError("Environment Variable CADO_BUILD_DIR is not set")
     path_cado_build = pathlib.Path(path_cado)
     if not path_cado_build.exists():
         raise FileNotFoundError(

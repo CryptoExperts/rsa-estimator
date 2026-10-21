@@ -15,14 +15,14 @@ LOGGER = logging.getLogger(__name__)
 def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=True):
     # Lookup the pipeline config
     try:
-        path_config_pipeline = os.environ["PATH_CONFIG_PIPELINE"]
+        path_configs = os.environ["PATH_CONFIGS"]
     except KeyError:
-        raise OSError("Environment Variable PATH_CONFIG_PIPELINE is not set")
+        raise OSError("Environment Variable PATH_CONFIGS is not set") from None
 
-    path_config_pipeline = pathlib.Path(path_config_pipeline)
+    path_config_pipeline = pathlib.Path(path_configs) / f"{num_digits}.json5"
     if not path_config_pipeline.exists():
         raise FileNotFoundError(
-            f"File {path_config_pipeline} (set in PATH_CONFIG_PIPELINE) does not exists"
+            f"Pipeline config {path_config_pipeline} (selected from PATH_CONFIGS) does not exist"
         )
     config = ConfigPipeline.load_from_file(path_config_pipeline)
 
@@ -32,7 +32,7 @@ def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=T
     try:
         path_cado = os.environ["CADO_BUILD_DIR"]
     except KeyError:
-        raise OSError("Environment Variable PATH_CONFIG_PIPELINE is not set")
+        raise OSError("Environment Variable CADO_BUILD_DIR is not set") from None
     path_cado_build = pathlib.Path(path_cado)
     if not path_cado_build.exists():
         raise FileNotFoundError(

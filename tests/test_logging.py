@@ -370,11 +370,13 @@ def test_actual_setup_creates_log_and_protects_data(tmp_path, monkeypatch, basel
     polynomials = tmp_path / "polynomials"
     polynomials.mkdir()
     (polynomials / "c155.poly").write_text("")
-    config = tmp_path / "config.json5"
+    config = tmp_path / "155.json5"
     config.write_text('{"allow_erasing_previous_data": false}')
+    # Selecting the wrong digit count must not accidentally load another config.
+    (tmp_path / "250.json5").write_text("invalid json")
     monkeypatch.setenv("CADO_BUILD_DIR", str(cado))
-    monkeypatch.setenv("PATH_CONFIG_PIPELINE", str(config))
-    monkeypatch.setenv("PATH_CONFIG_BASELINE", str(config))
+    monkeypatch.setenv("PATH_CONFIGS", str(tmp_path))
+    monkeypatch.setenv("PATH_CONFIGS_BASELINE", str(tmp_path))
     monkeypatch.setenv("PATH_CADO_PARAMETERS", str(parameters))
     monkeypatch.setenv("PATH_CADO_POLYNOMIALS", str(polynomials))
     monkeypatch.setattr(
@@ -398,6 +400,19 @@ def test_actual_setup_creates_log_and_protects_data(tmp_path, monkeypatch, basel
     assert any(
         "Failed" in path.read_text() for path in (result.workdir / "logs").glob("*.log")
     )
+
+
+@pytest.mark.parametrize("baseline", [False, True])
+def test_setup_requires_config_for_requested_digits(tmp_path, monkeypatch, baseline):
+    from baseline.setup import setup_baseline
+    from rsa_estimator.pipeline.pipeline import setup_pipeline
+
+    variable = "PATH_CONFIGS_BASELINE" if baseline else "PATH_CONFIGS"
+    monkeypatch.setenv(variable, str(tmp_path))
+    (tmp_path / "240.json5").write_text("{}")
+    setup = setup_baseline if baseline else setup_pipeline
+    with pytest.raises(FileNotFoundError, match="250.json5"):
+        setup(250, path_workdir_root_override=tmp_path / "workdir")
 
 
 def test_invalid_level_restores_handlers(tmp_path, monkeypatch):

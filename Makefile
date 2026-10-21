@@ -169,7 +169,7 @@ baseline_linalg: $(BASELINE_LINALG_STAMP)
 # Add source files and real input files to the prerequisite lists.
 # When possible, replace the stamp target with the real generated output.
 # ----------------------------------------------------------------------
-$(SETUP_PIPELINE_STAMP):$(PATH_CONFIG_PIPELINE)
+$(SETUP_PIPELINE_STAMP):$(PATH_CONFIGS)/$(NUM_DIGITS).json5
 	mkdir -p $(DATA_DIR)
 	$(UV_RUN) setup $(NUM_DIGITS)
 
@@ -231,7 +231,7 @@ $(LINALG_STAMP): \
 # --------------------------
 
 $(SETUP_BASELINE_STAMP):\
-	$(PATH_CONFIG_BASELINE)
+	$(PATH_CONFIGS_BASELINE)/$(NUM_DIGITS).json5
 	mkdir -p $(@D)
 	$(UV_RUN) setup_baseline $(NUM_DIGITS)
 
@@ -287,40 +287,5 @@ full_runs_small_moduli:
 	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/full_runs_small_moduli/.env full_run_small_moduli
 
 
-
-
-reproduce_rsa_240:
-	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/records/.env_240 records_240
-
-
-reproduce_rsa_250:
-	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/records/.env_250 records_250
-
-reproduce_rsa_260:
-	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/records/.env_260 records_260
-
-
-
-build_docker_cado_records:
-	docker build -t buster-cado \
-		-f /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/records/docker/Dockerfile \
-		/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator
-
-
-run_docker_cado_records:
-	docker rm -f buster-cado 2>/dev/null || true
-	docker run -dit --name buster-cado \
-		-v /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator:/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator \
-		-w /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator \
-		buster-cado
-
-
 prospective:
 	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/prospective/RSA_1024/.env prospective
-
-
-# # test-fast:
-# # 	uv run pytest -m "not integration"
-
-# # test-notebooks:
-# # 	uv run pytest --nbmake notebooks/

@@ -1,5 +1,6 @@
 data*/
 configs/
+!src/benches/records/configs/
 .zed
 .venv
 run_notebook_client.sh

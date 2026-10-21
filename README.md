@@ -3,6 +3,19 @@
 Run pipeline steps with `make <step> NUM_DIGITS=155`, using the paths configured
 in `.env`. Make runs a step only when its output is missing or out of date.
 
+Set `PATH_CONFIGS` to the folder containing pipeline configs named
+`<NUM_DIGITS>.json5`. For example, the Docker environment uses
+`PATH_CONFIGS=/home/estimator/rsa_estimator/src/benches/records/configs`, so
+`NUM_DIGITS=250` selects `configs/250.json5`. This replaces the former
+`PATH_CONFIG_PIPELINE` file setting. Baseline setup uses
+`PATH_CONFIGS_BASELINE/<NUM_DIGITS>.json5`, replacing `PATH_CONFIG_BASELINE`.
+The Docker baseline directory is `src/benches/records/baseline_configs` under
+the container's project root. Other benchmark configs must likewise
+be placed in the selected directory under their digit count.
+
+Setup saves the selected configuration in `<PATH_WORKDIR>/<NUM_DIGITS>/config.pickle`;
+subsequent steps load that saved configuration.
+
 ## Step logging
 
 Each execution of a pipeline or baseline step writes a separate plain-text log:

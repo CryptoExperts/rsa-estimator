@@ -17,7 +17,7 @@ def iter_on_cado_polynomials(bounds):
     try:
         path_cado = os.environ["CADO_BUILD_DIR"]
     except KeyError:
-        raise OSError("Environment Variable PATH_CONFIG_PIPELINE is not set")
+        raise OSError("Environment Variable CADO_BUILD_DIR is not set")
     path_cado_build = pathlib.Path(path_cado)
     path_cado = path_cado_build.parent
     if not path_cado.exists():
