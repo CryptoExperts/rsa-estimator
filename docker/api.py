@@ -1,45 +1,101 @@
-import os
+"""Submit a baseline or pipeline job to Grid'5000."""
+
+import argparse
+import getpass
+import json
+import shlex
 import sys
-from time import sleep
 
 import requests
 
-if __name__ == "__main__":
-    num_digits = sys.argv[1]
-    machine = sys.argv[2]
-    if machine not in ["grdix", "grvingt"]:
-        raise ValueError("run should be 'grdix' or 'grvingt'")
 
-    run = sys.argv[3]
-    if run not in ["pipeline", "las"]:
-        raise ValueError("run should be 'pipeline' or 'las'")
+def positive_int(value):
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("must be a positive integer") from None
+    if number <= 0:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return number
 
-    # When querying the API from the frontends, users are already identified.
-    # However, if using this script from outside of Grid'5000, g5k_auth
-    # must be a tuple of strings: (username, password)
-    password = input("Enter Grid5k password:")
-    g5k_auth = ("nbon", password)
 
-    site_id = "nancy"
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("num_digits", type=positive_int)
+    parser.add_argument("--workflow", choices=("pipeline", "baseline"), required=True)
+    parser.add_argument(
+        "--mode",
+        choices=("pipeline", "timings"),
+        required=True,
+        help="pipeline: all steps; timings: two-sided and one-sided LAS",
+    )
+    parser.add_argument("--cluster", choices=("grdix", "grvingt"), required=True)
+    parser.add_argument("--username", default="nbon")
+    parser.add_argument("--directory", help="Remote directory containing run_grid5k.sh")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print the job payload without submitting",
+    )
+    return parser.parse_args(argv)
 
-    api_job_url = f"https://api.grid5000.fr/stable/sites/{site_id}/jobs"
 
-    payload = {
+def build_payload(args):
+    label = f"{args.num_digits}_{args.workflow}_{args.mode}_{args.cluster}"
+    return {
         "resources": "nodes=1,walltime=12:00",
-        "directory": "~/rsa_estimator",
-        "command": f"./run_grid5k.sh {num_digits}"
-        if run == "pipeline"
-        else f"./run_grid5k_las_only.sh {num_digits}",
-        "stderr": f"OAR_logs/OAR.%jobid%_{num_digits}.stderr",
-        "stdout": f"OAR_logs/OAR.%jobid%_{num_digits}.stdout",
-        "properties": f"(cluster='{machine}')",
+        "directory": args.directory or f"/home/{args.username}/rsa_estimator",
+        "command": shlex.join(
+            ["bash", "./run_grid5k.sh", str(args.num_digits), args.workflow, args.mode]
+        ),
+        # Write in the existing job directory: OAR opens logs before the script runs.
+        "stderr": f"OAR.%jobid%_{label}.stderr",
+        "stdout": f"OAR.%jobid%_{label}.stdout",
+        "properties": f"(cluster='{args.cluster}')",
         "project": "cryptanalyse",
-        "name": f"est_{num_digits}_{run}",
+        "name": f"est_{label}",
         "queue": "abaca",
         "notify": "mail:nicolas.bon@cryptoexperts.com",
     }
 
-    job = requests.post(api_job_url, data=payload, auth=g5k_auth).json()
-    job_id = job["uid"]
 
-    print(f"Job submitted ({job_id})")
+def main(argv=None):
+    args = parse_args(argv)
+    payload = build_payload(args)
+    if args.dry_run:
+        print(json.dumps(payload, indent=2))
+        return 0
+
+    password = getpass.getpass("Enter Grid5k password: ")
+    try:
+        response = requests.post(
+            "https://api.grid5000.fr/stable/sites/nancy/jobs",
+            data=payload,
+            auth=(args.username, password),
+            timeout=(10, 60),
+        )
+    except requests.RequestException as exc:
+        print(
+            f"Submission failed: {exc}. Check your Grid'5000 jobs before retrying.",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        response.raise_for_status()
+        job = response.json()
+        if not isinstance(job, dict) or "uid" not in job:
+            raise ValueError("Response has no job uid")
+    except (requests.RequestException, ValueError) as exc:
+        print(
+            f"Unexpected API response (HTTP {response.status_code}): {exc}\n{response.text[:1000]}\nCheck your Grid'5000 jobs before retrying.",
+            file=sys.stderr,
+        )
+        return 1
+    print(
+        f"Job submitted ({job['uid']}): {args.num_digits} digits, {args.workflow}, {args.mode}, {args.cluster}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

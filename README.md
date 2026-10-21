@@ -147,3 +147,36 @@ only after replay succeeds; the linalg manifest is written after BWC succeeds.
 One-sided baseline runs require the same `tasks.sieve.onesided.*` parameters as
 pipeline runs. After upgrading an existing workdir, rerun `make setup_baseline
 NUM_DIGITS=250 -B` to refresh the saved configuration with the filtering paths.
+
+## Grid’5000 submission
+
+Use `docker/api.py` to choose the digit count, workflow, mode, and cluster:
+
+```bash
+python3 docker/api.py 250 --workflow baseline --mode timings --cluster grdix --dry-run
+python3 docker/api.py 250 --workflow baseline --mode timings --cluster grdix
+```
+
+`--dry-run` prints the payload without prompting for a password or submitting.
+Submission uses a hidden password prompt. `--username` defaults to `nbon`;
+`--directory` defaults to `/home/<username>/rsa_estimator` on the remote machine.
+The site remains Nancy. Job stdout/stderr files are written directly in that
+remote directory, with digit count, workflow, mode, cluster, and job ID in their
+names.
+
+Only `run_grid5k.sh` needs to be deployed alongside the Docker image archive:
+
+```bash
+bash run_grid5k.sh 250 baseline timings
+```
+
+| Workflow | Mode | Make targets inside Docker |
+|---|---|---|
+| `pipeline` | `pipeline` | `estimations` (all steps) |
+| `pipeline` | `timings` | `las_2_sided las_1_sided` |
+| `baseline` | `pipeline` | `baseline` (all steps) |
+| `baseline` | `timings` | `baseline_las_2_sided baseline_las_1_sided` |
+
+Make builds missing prerequisites for the selected targets. The cluster is chosen
+by the scheduler; the launcher does not need it. `NAME_IMAGE` and
+`WORKDIR_GRID5K` remain configurable through the launcher's environment.
