@@ -1,7 +1,6 @@
 import logging
 import pathlib
 import sys
-from time.estimation_las import estimate_total_unique_relations
 
 from numpy import mean
 
@@ -9,6 +8,7 @@ from rsa_estimator.cado.commands import las, makefb
 from rsa_estimator.logging import logged_step
 from rsa_estimator.parsing.parse_las import parse_log_las
 from rsa_estimator.pipeline.linalg import update_manifest
+from rsa_estimator.time.estimation_las import estimate_total_unique_relations
 
 from .config_pipeline import load_config_for_runners
 from .one_sided_las import run_one_sided_las_on_block
