@@ -4,7 +4,6 @@ import pathlib
 from rsa_estimator.cado.commands import (
     PurgeError,
     fake_rels,
-    freerel,
     merge,
     purge,
     replay,
@@ -22,7 +21,6 @@ def fake_rels_on_block(config, q0, q1):
     args_fake_rels = config.cado_configs.compile_command_fake_rels(
         config.path_forged_poly,
         config.path_renumber_file,
-        config.path_forged_relations_unique,
         config.n_threads,
         config.shrink_factor,
         q0,
@@ -42,14 +40,6 @@ def fake_rels_on_block(config, q0, q1):
 
 def build_fake_rels(config):
     config_las = config.cado_configs.config_las
-
-    if not config.path_renumber_file.exists():
-        args_freerel = config_las.compile_command_freerel(
-            config.path_forged_poly, config.path_renumber_file, config.n_threads
-        )
-        freerel(args_freerel)
-
-    LOGGER.info(f"Renumber table stored in {config.path_renumber_file}")
 
     q0 = config_las.qmin
     q1 = config_las.qmax

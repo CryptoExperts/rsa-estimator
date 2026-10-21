@@ -35,7 +35,7 @@ RUN make setup
 WORKDIR /home/${USERNAME}/rsa_estimator/cado-nfs
 COPY --chown=${USERNAME}:${USERNAME} ./local.sh .
 
-RUN export NO_PYTHON_CHECK=1 && \
+RUN export NO_PYTHON_CHECK=1 && export CADO_NFS_NIX_FILE=/dev/null && \
     make cmake && \
     make -j"$(nproc)" all fake_rels
 

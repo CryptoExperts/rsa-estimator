@@ -354,7 +354,7 @@ class ConfigsHolder:
         self.config_linalg = config_linalg
 
     def compile_command_fake_rels(
-        self, poly_file, renumber_file, sample_file, t, shrink_factor, qmin, qmax
+        self, poly_file, sample_file, t, shrink_factor, qmin, qmax
     ):
         fake_rels = {
             "poly": poly_file,
@@ -367,7 +367,7 @@ class ConfigsHolder:
             "sample": f"{sample_file}_{qmin}_{qmax}",  # voir si on peut formater mieyx
             "shrink_factor": shrink_factor,
             "t": t,
-            "renumber": renumber_file,
+            "virtual": True,
         }
         return compile_command_from_dict(fake_rels)
 
