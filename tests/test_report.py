@@ -74,3 +74,37 @@ def test_timings_select_latest_success_and_sum_substeps(tmp_path):
 def test_missing_logs_are_not_reported_as_zero(tmp_path):
     timings = load_timings_estimator(SimpleNamespace(workdir=tmp_path))
     assert all(value is None for value in timings.values())
+
+
+def test_baseline_report_uses_own_manifests_and_logs(tmp_path, monkeypatch):
+    import json
+    from baseline import report
+
+    config = SimpleNamespace(workdir=tmp_path)
+    for label, values in {
+        "score": {"lognorm": 10, "alpha": -2},
+        "las": {"avg_relations": 20, "total_estimated_unique_relations": 500},
+        "linalg": {
+            "shape": [100, 90],
+            "density": 12,
+            "timings_rusage": {"wct_time": 40, "cpu_time": 160},
+        },
+    }.items():
+        path = tmp_path / f"{label}.manifest"
+        path.write_text(json.dumps(values))
+        setattr(config, f"path_manifest_{label}", path)
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    (logs / "06_baseline_linalg_20261022_unique.log").write_text(
+        "2026-10-22 12:00:00,000 - rsa_estimator - INFO - "
+        "Completed 06_baseline_linalg in 45.000 seconds\n"
+    )
+    monkeypatch.setattr(report, "load_config_for_runners", lambda *_: config)
+    report.runner_build_report.__wrapped__(250, tmp_path)
+    result = (tmp_path / "report/report.md").read_text()
+    assert "## Reference polynomial properties" in result
+    assert "| Lognorm | 10 |" in result
+    assert "| Wall-clock | 40 |" in result
+    assert "| Linalg (full BWC) | 45.000 |" in result
+    assert "| LAS | N/A |" in result
+    assert "Forged" not in result

@@ -45,6 +45,10 @@ class ConfigBaseline:
                 )
         self.workdir = path_workdir
 
+        self.path_folder_report = path_workdir / "report"
+        self.path_folder_report.mkdir(parents=False, exist_ok=True)
+        self.path_report = self.path_folder_report / "report.md"
+
         self.path_manifest_score = path_workdir / "score.manifest"
 
         self.path_folder_las = path_workdir / "las"

@@ -44,7 +44,7 @@ ESTIMATOR_STEPS = {
 }
 
 
-def load_timings_estimator(config):
+def load_timings_estimator(config, step_groups=None):
     """Read wall-clock seconds from the latest successful log of each substep.
 
     Timestamped filenames determine run order. Failed or unfinished runs are
@@ -52,7 +52,9 @@ def load_timings_estimator(config):
     """
     logs = Path(config.workdir) / "logs"
     timings = {}
-    for label, steps in ESTIMATOR_STEPS.items():
+    for label, steps in (
+        ESTIMATOR_STEPS if step_groups is None else step_groups
+    ).items():
         durations = []
         for step in steps:
             completed = re.compile(
@@ -88,7 +90,7 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
         f.write(report)
 
 
-def compile_report(data, data_timings=None):
+def compile_report(data, data_timings=None, *, baseline=False):
     """Format pipeline results as Markdown headings and tables."""
     timing_rows = "\n".join(
         f"| {step} | {seconds:.3f} |" if seconds is not None else f"| {step} | N/A |"
@@ -96,7 +98,19 @@ def compile_report(data, data_timings=None):
             data_timings if data_timings is not None else dict.fromkeys(ESTIMATOR_STEPS)
         ).items()
     )
-    return f"""## Polynomial properties
+    if baseline:
+        score = data["score"]
+        polynomial = f"""## Reference polynomial properties
+
+| Property | Reference |
+| --- | --- |
+| Lognorm | {score["lognorm"]} |
+| Alpha | {score["alpha"]} |
+| E-score | {score["lognorm"] + score["alpha"]} |
+
+"""
+    else:
+        polynomial = f"""## Polynomial properties
 
 | Property | Estimation | Forged |
 | --- | --- | --- |
@@ -104,7 +118,24 @@ def compile_report(data, data_timings=None):
 | Alpha | {data["estimation"]["estimation_alpha"]} | {data["forging"]["alpha"]} |
 | E-score | {data["estimation"]["estimation_lognorm"] + data["estimation"]["estimation_alpha"]} | {data["forging"]["lognorm"] + data["forging"]["alpha"]} |
 
-## Sieving performance
+"""
+    estimation_note = (
+        "" if baseline else "Estimation sums available lognorm and alpha timings. "
+    )
+    bwc = ""
+    if baseline:
+        timings = data["linalg"].get("timings_rusage", {})
+        bwc = f"""## Full BWC timings
+
+| Metric | Time (seconds) |
+| --- | ---: |
+| Wall-clock | {timings.get("wct_time", "N/A")} |
+| CPU | {timings.get("cpu_time", "N/A")} |
+
+"""
+    return (
+        polynomial
+        + f"""## Sieving performance
 
 | Metric | Value |
 | --- | --- |
@@ -118,10 +149,10 @@ def compile_report(data, data_timings=None):
 | Size (rows × columns) | {data["linalg"]["shape"][0]} × {data["linalg"]["shape"][1]} |
 | Density | {round(data["linalg"]["density"])} |
 
-## Estimator timings
+{bwc}## Estimator timings
 
 Wall-clock seconds from the latest successful execution of each substep.
-Estimation sums available lognorm and alpha timings; LAS sums available
+{estimation_note}LAS sums available
 duplicate-removal, two-sided, and one-sided timings. Failed attempts are excluded.
 N/A means no successful timing was found in the Python step logs.
 
@@ -129,3 +160,4 @@ N/A means no successful timing was found in the Python step logs.
 | --- | ---: |
 {timing_rows}
 """
+    )

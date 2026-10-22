@@ -28,6 +28,8 @@ PIPELINE_TARGETS := \
 	baseline_las_2_sided \
 	baseline_las_1_sided \
 	baseline_filtering \
+	baseline_report \
+	report \
 	baseline_linalg\
 	clean_all \
 	clean_polyselect \
@@ -127,9 +129,10 @@ run_notebooks_client:
 # User-facing pipeline targets
 # ----------------------------------------------------------------------
 
-pipeline: linalg
+pipeline: report
 
 estimations: las_duplicate_removal las_2_sided las_1_sided linalg
+	$(UV_RUN) report $(NUM_DIGITS)
 
 setup_pipeline: $(SETUP_PIPELINE_STAMP)
 
@@ -158,6 +161,7 @@ setup_baseline: $(SETUP_BASELINE_STAMP)
 baseline_score: $(BASELINE_SCORE_STAMP)
 
 baseline: baseline_score baseline_las_duplicate_removal baseline_las_2_sided baseline_las_1_sided baseline_linalg
+	$(UV_RUN) report_baseline $(NUM_DIGITS)
 
 baseline_las_duplicate_removal: $(BASELINE_LAS_DUPLICATE_REMOVAL_STAMP)
 
@@ -301,3 +305,10 @@ prospective:
 	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/prospective/RSA_1024/.env prospective
 
 .PHONY: baseline_filtering baseline setup_baseline baseline_score baseline_las_duplicate_removal baseline_las_2_sided baseline_las_1_sided baseline_linalg
+
+.PHONY: report baseline_report
+report: $(LINALG_STAMP)
+	$(UV_RUN) report $(NUM_DIGITS)
+
+baseline_report: $(BASELINE_SCORE_STAMP) $(BASELINE_LINALG_STAMP)
+	$(UV_RUN) report_baseline $(NUM_DIGITS)

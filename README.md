@@ -172,12 +172,25 @@ bash run_grid5k.sh 250 baseline timings
 
 | Workflow | Mode | Make targets inside Docker |
 |---|---|---|
-| `pipeline` | `pipeline` | `linalg` (duplicate removal → filtering → linalg) |
+| `pipeline` | `pipeline` | `pipeline` (duplicate removal → filtering → linalg → report) |
 | `pipeline` | `timings` | `las_2_sided las_1_sided` |
-| `baseline` | `pipeline` | `baseline_linalg` (duplicate removal → filtering → BWC) |
+| `baseline` | `pipeline` | `baseline_report` (scoring, duplicate removal → filtering → BWC → report) |
 | `baseline` | `timings` | `baseline_las_2_sided baseline_las_1_sided` |
 
 Mode `pipeline` excludes the two-sided and one-sided timing benchmarks.
 Make builds missing prerequisites for the selected targets. The cluster is chosen
 by the scheduler; the launcher does not need it. `NAME_IMAGE` and
 `WORKDIR_GRID5K` remain configurable through the launcher's environment.
+
+Generate reports with `make report NUM_DIGITS=250` or
+`make baseline_report NUM_DIGITS=250`. Make runs missing prerequisites first.
+The baseline report is written to `<PATH_WORKDIR>/250_baseline/report/report.md`
+and includes reference-polynomial statistics, relation estimates, matrix
+properties, full BWC CPU/wall-clock timings, and Python step timings.
+It uses only baseline results. The direct command
+`uv run --env-file .env report_baseline 250` reports existing results without
+running computation steps.
+
+`make pipeline`, `make estimations`, and `make baseline` generate their report
+after all requested computations finish. Grid’5000 mode `pipeline` also finishes
+with a report for either workflow, without running LAS timing benchmarks.
