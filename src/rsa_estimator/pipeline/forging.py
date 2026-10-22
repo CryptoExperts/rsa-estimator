@@ -221,4 +221,16 @@ def runner_forge(num_digits=None, path_workdir_root=None, with_target_MurphyE=Tr
 
     LOGGER.info(f"The forging produced {n_candidates} candidates")
 
-    update_manifest(config, "forging", dict={"n_candidates": n_candidates})
+    forged_poly = import_from_cado_file(config.path_forged_poly)
+    forged_poly.compute_score()
+
+    update_manifest(
+        config,
+        "forging",
+        dict={
+            "n_candidates": n_candidates,
+            "lognorm": forged_poly.stats.lognorm,
+            "alpha": forged_poly.stats.alpha,
+            "E-score": forged_poly.stats.E,
+        },
+    )

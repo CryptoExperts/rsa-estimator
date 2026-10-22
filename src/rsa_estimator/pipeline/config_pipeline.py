@@ -113,6 +113,10 @@ class ConfigPipeline:
         self.path_log_krylov = self.path_folder_linalg / "krylov.log"
         self.path_manifest_linalg = self.path_folder_linalg / "linalg.manifest"
 
+        self.path_folder_report = path_workdir / "07_report"
+        self.path_folder_report.mkdir(parents=False, exist_ok=True)
+        self.path_report = self.path_folder_report / "report.md"
+
     def set_path_cado(self, path_cado):
         if hasattr(self, "path_cado") and self.path_cado != path_cado:
             LOGGER.warning(

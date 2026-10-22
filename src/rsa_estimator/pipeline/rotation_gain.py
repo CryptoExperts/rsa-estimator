@@ -186,7 +186,11 @@ def runner_alpha_estimation(
     )
     computed_proj_alpha = projective_alpha(head_coeff)
     estimation_alpha = computed_proj_alpha + rotation_gain
-    with open(config.path_estimation_alpha, "w") as f:
-        json.dump({"estimation_alpha": estimation_alpha}, f)
 
-    update_manifest(config, "estimation", files=[config.path_estimation_alpha])
+    estimations = {"estimation_alpha": estimation_alpha}
+    with open(config.path_estimation_alpha, "w") as f:
+        json.dump(estimations, f)
+
+    update_manifest(
+        config, "estimation", files=[config.path_estimation_alpha], dict=estimations
+    )

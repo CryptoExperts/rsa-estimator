@@ -191,7 +191,10 @@ def runner_estimation(num_digits=None, path_workdir_root=None):
         config, df, increased_incr, original_incr, increased_nq
     )
 
+    estimation = {"estimation_lognorm": predicted_minimal_lognorm}
     with open(config.path_estimation_lognorm, "w") as f:
-        json.dump({"estimation_lognorm": predicted_minimal_lognorm}, f)
+        json.dump(estimation, f)
 
-    update_manifest(config, "estimation", files=[config.path_estimation_lognorm])
+    update_manifest(
+        config, "estimation", files=[config.path_estimation_lognorm], dict=estimation
+    )

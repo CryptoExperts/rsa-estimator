@@ -16,9 +16,7 @@ class Manifest:
         with open(path, "r") as f:
             dict = json.load(f)
         if "created_files" in dict:
-            dict["created_files"] = set(
-                [pathlib.Path(x) for x in dict["created_files"]]
-            )
+            dict["created_files"] = {pathlib.Path(x) for x in dict["created_files"]}
         return Manifest(label, path, dict)
 
     def dump(self):
@@ -37,7 +35,11 @@ class Manifest:
         self.dict["created_files"] = paths
 
 
-def update_manifest(config, label, files=[], dict={}):
+def update_manifest(config, label, files=None, dict=None):
+    if files is None:
+        files = []
+    if dict is None:
+        dict = {}
     attr = f"path_manifest_{label}"
     assert hasattr(config, attr)
     if getattr(config, attr).exists():
