@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from rsa_estimator.logging import logged_step
+from rsa_estimator.theory_data import load_theory_data
 from rsa_estimator.pipeline.report import (
     compile_report,
     load_manifest,
@@ -23,15 +24,27 @@ BASELINE_STEPS = {
 }
 
 
+def load_data_from_manifests(config):
+    return {step: load_manifest(config, step) for step in ("score", "las", "linalg")}
+
+
 @logged_step("07_baseline_report", baseline=True)
 def runner_build_report(num_digits=None, path_workdir_root=None):
     """Write a baseline report without requiring pipeline results."""
     config = load_config_for_runners(num_digits, path_workdir_root)
-    data = {step: load_manifest(config, step) for step in ("score", "las", "linalg")}
+    data = load_data_from_manifests(config)
     timings = load_timings_estimator(config, BASELINE_STEPS)
     # Support saved configurations created before report paths were introduced.
     path = Path(
         getattr(config, "path_report", Path(config.workdir) / "report/report.md")
     )
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(compile_report(data, timings, baseline=True), encoding="utf-8")
+    path.write_text(
+        compile_report(
+            data,
+            timings,
+            baseline=True,
+            theory=load_theory_data(getattr(config, "num_digits", num_digits)),
+        ),
+        encoding="utf-8",
+    )

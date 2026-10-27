@@ -35,6 +35,7 @@ filtering = "rsa_estimator.pipeline.filtering:runner_filtering"
 linalg = "rsa_estimator.pipeline.linalg:runner_linalg"
 report = "rsa_estimator.pipeline.report:runner_build_report"
 report_baseline = "baseline.report:runner_build_report"
+report_comparison = "rsa_estimator.report_comparison:runner_build_report"
 
 # Baseline scripts (to run the full cado steps)
 setup_baseline = "baseline.setup:runner_setup_baseline"

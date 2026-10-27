@@ -108,3 +108,100 @@ def test_baseline_report_uses_own_manifests_and_logs(tmp_path, monkeypatch):
     assert "| Linalg (full BWC) | 45.000 |" in result
     assert "| LAS | N/A |" in result
     assert "Forged" not in result
+
+
+def test_comparison_loads_both_workdirs(tmp_path, monkeypatch):
+    import json
+    from rsa_estimator import report_comparison as comparison
+
+    pipeline = SimpleNamespace(workdir=tmp_path / "250", num_digits=250)
+    baseline = SimpleNamespace(workdir=tmp_path / "250_baseline", num_digits=250)
+    for config, manifests in (
+        (
+            pipeline,
+            {
+                "polyselect": {},
+                "estimation": {"estimation_lognorm": 9, "estimation_alpha": -1},
+                "forging": {"lognorm": 10, "alpha": -2},
+                "filtering": {},
+                "las": {"avg_relations": 50, "total_estimated_unique_relations": 1000},
+                "linalg": {"shape": [100, 90], "density": 12},
+            },
+        ),
+        (
+            baseline,
+            {
+                "score": {"lognorm": 11, "alpha": -3},
+                "las": {"avg_relations": 40, "total_estimated_unique_relations": 800},
+                "linalg": {
+                    "shape": [110, 95],
+                    "density": 13,
+                    "timings_rusage": {"wct_time": 100, "cpu_time": 400},
+                },
+            },
+        ),
+    ):
+        config.workdir.mkdir()
+        for label, data in manifests.items():
+            path = config.workdir / f"{label}.manifest"
+            path.write_text(json.dumps(data))
+            setattr(config, f"path_manifest_{label}", path)
+    monkeypatch.setattr(
+        comparison.pipeline_report, "load_config_for_runners", lambda *_: pipeline
+    )
+
+    def load_baseline(digits, root):
+        assert digits == 250
+        assert root == tmp_path
+        return baseline
+
+    monkeypatch.setattr(
+        comparison.baseline_report, "load_config_for_runners", load_baseline
+    )
+    comparison.runner_build_report.__wrapped__(250, tmp_path)
+    report = (tmp_path / "250_comparison/report.md").read_text()
+    assert "| Relations per special-q | 50 | 40 |" in report
+    assert "| Matrix rows | 100 | 110 |" in report
+    assert "| Linalg | N/A | N/A |" in report
+    assert "## Pipeline details" in report
+    assert "## Baseline details" in report
+    assert "### Full BWC timings" in report
+    assert "different workloads" in report
+
+
+def test_optional_published_results(tmp_path, monkeypatch):
+    import json
+    from rsa_estimator.theory_data import load_theory_data
+    from rsa_estimator.report_comparison import compile_comparison
+
+    monkeypatch.setenv("PATH_THEORY_DATA", str(tmp_path))
+    assert load_theory_data(250) is None
+    theory = {
+        "lognorm": 66.18,
+        "alpha": -8.48,
+        "E-score": 57.71,
+        "nrels_nodup/sq": 19.6,
+        "total nrels_nodup": 6011911051,
+        "nrows": 282000000,
+        "density": 200,
+    }
+    (tmp_path / "250.json").write_text(json.dumps(theory))
+    assert load_theory_data(250) == theory
+    assert load_theory_data(251) is None
+    pipeline = {
+        "estimation": {"estimation_lognorm": 10, "estimation_alpha": -2},
+        "forging": {"lognorm": 11, "alpha": -3},
+        "las": {"avg_relations": 50, "total_estimated_unique_relations": 1000},
+        "linalg": {"shape": [100, 90], "density": 12},
+    }
+    baseline = {**pipeline, "score": {"lognorm": 12, "alpha": -4}}
+    assert "Published" not in compile_report(pipeline)
+    assert "Published" not in compile_comparison(251, pipeline, baseline, {}, {})
+    for data, is_baseline in ((pipeline, False), (baseline, True)):
+        report = compile_report(data, baseline=is_baseline, theory=theory)
+        assert "| E-score | 8 | 57.71 |" in report
+        assert "| Matrix columns | 90 | N/A |" in report
+        assert "| Relations per special-q | 50 | 19.6 |" in report
+    comparison = compile_comparison(250, pipeline, baseline, {}, {}, theory=theory)
+    assert "| E-score | 8 | 8 | 57.71 |" in comparison
+    assert "| Matrix columns | 90 | 90 | N/A |" in comparison

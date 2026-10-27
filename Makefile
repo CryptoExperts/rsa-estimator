@@ -30,6 +30,7 @@ PIPELINE_TARGETS := \
 	baseline_filtering \
 	baseline_report \
 	report \
+	report_comparison \
 	baseline_linalg\
 	clean_all \
 	clean_polyselect \
@@ -312,3 +313,7 @@ report: $(LINALG_STAMP)
 
 baseline_report: $(BASELINE_SCORE_STAMP) $(BASELINE_LINALG_STAMP)
 	$(UV_RUN) report_baseline $(NUM_DIGITS)
+
+.PHONY: report_comparison
+report_comparison: report baseline_report
+	$(UV_RUN) report_comparison $(NUM_DIGITS)

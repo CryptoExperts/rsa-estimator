@@ -194,3 +194,23 @@ running computation steps.
 `make pipeline`, `make estimations`, and `make baseline` generate their report
 after all requested computations finish. Grid’5000 mode `pipeline` also finishes
 with a report for either workflow, without running LAS timing benchmarks.
+
+Compare both workflows for the same digit count with:
+
+```bash
+make report_comparison NUM_DIGITS=250
+```
+
+This first runs `make report` and `make baseline_report` (including their missing
+prerequisites), then writes `<PATH_WORKDIR>/250_comparison/report.md`. It includes
+side-by-side results and Python step timings, followed by both detailed reports.
+Pipeline block-benchmark and baseline full-BWC timings are labeled as different
+workloads. To aggregate existing manifests and logs without running prerequisites,
+use `uv run --env-file .env report_comparison 250`.
+
+Reports automatically include published reference values when
+`src/benches/records/theory_data/<NUM_DIGITS>.json` is available. Pipeline and
+baseline reports add a published-results comparison; the combined report adds
+a Published column. Missing files omit these additions, and missing individual
+metrics display `N/A`. Supplied values, including rounded E-scores, are preserved.
+Set `PATH_THEORY_DATA` to use another directory with the same filename convention.

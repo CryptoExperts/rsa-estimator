@@ -2,6 +2,7 @@ import re
 from pathlib import Path
 
 from rsa_estimator.logging import logged_step
+from rsa_estimator.theory_data import load_theory_data, published_comparison
 
 from .config_pipeline import load_config_for_runners
 from .manifest import Manifest
@@ -84,13 +85,15 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
 
     data_timings = load_timings_estimator(config)
 
-    report = compile_report(data, data_timings)
+    report = compile_report(
+        data, data_timings, theory=load_theory_data(config.num_digits)
+    )
 
     with open(config.path_report, "w") as f:
         f.write(report)
 
 
-def compile_report(data, data_timings=None, *, baseline=False):
+def compile_report(data, data_timings=None, *, baseline=False, theory=None):
     """Format pipeline results as Markdown headings and tables."""
     timing_rows = "\n".join(
         f"| {step} | {seconds:.3f} |" if seconds is not None else f"| {step} | N/A |"
@@ -159,5 +162,5 @@ N/A means no successful timing was found in the Python step logs.
 | Step | Time (seconds) |
 | --- | ---: |
 {timing_rows}
-"""
+{published_comparison(data, theory, baseline=baseline)}"""
     )
