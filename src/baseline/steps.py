@@ -86,7 +86,7 @@ def runner_linalg_baseline(num_digits=None, path_workdir=None):
     config = load_config_for_runners(num_digits, path_workdir)
 
     # Reconstruct the full matrix size from this baseline's filtered fake relations.
-    shape, density = read_matrix_properties(config, export=False)
+    shape, density = read_matrix_properties(config, export=True)
     LOGGER.info(f"Shape read: {shape}")
 
     # generate a random matrix of the appropriate size

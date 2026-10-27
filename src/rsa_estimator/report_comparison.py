@@ -87,7 +87,7 @@ def compile_comparison(
             for line in report.splitlines()
         )
         details.append(f"## {title}\n\n{report}\n")
-    return f"""# Pipeline / baseline comparison — {num_digits} digits
+    return f"""# Pipeline / baseline comparison - {num_digits} digits
 
 ## Results
 
