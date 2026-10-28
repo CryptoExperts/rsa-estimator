@@ -17,16 +17,16 @@ spec.loader.exec_module(api)
 @pytest.mark.parametrize(
     "workflow,mode,targets",
     [
-        ("pipeline", "pipeline", ["pipeline"]),
-        ("pipeline", "timings", ["las_2_sided", "las_1_sided"]),
-        ("baseline", "pipeline", ["baseline_report"]),
+        ("estimation", "sizes", ["pipeline"]),
+        ("estimation", "timings", ["las_2_sided", "las_1_sided"]),
+        ("baseline", "sizes", ["baseline_report"]),
         ("baseline", "timings", ["baseline_las_2_sided", "baseline_las_1_sided"]),
     ],
 )
 @pytest.mark.parametrize("extra", [[], ["5", "highest"]])
 def test_launcher_routes_inside_docker(tmp_path, workflow, mode, targets, extra):
-    if extra and (workflow, mode) != ("pipeline", "pipeline"):
-        pytest.skip("Multi-candidate runs only apply to the full pipeline")
+    if extra and (workflow, mode) != ("estimation", "sizes"):
+        pytest.skip("Multi-candidate runs only apply to estimation/sizes")
     launcher = tmp_path / "run_grid5k.sh"
     launcher.write_text((ROOT / "docker/run_grid5k.sh").read_text())
     (tmp_path / "rsa-estimator.tar.gz").touch()
@@ -115,9 +115,9 @@ def test_api_reports_bad_responses(monkeypatch, capsys, response):
             [
                 "250",
                 "--workflow",
-                "pipeline",
+                "estimation",
                 "--mode",
-                "pipeline",
+                "sizes",
                 "--cluster",
                 "grdix",
             ]
@@ -132,9 +132,9 @@ def test_candidate_api_payload():
         [
             "250",
             "--workflow",
-            "pipeline",
+            "estimation",
             "--mode",
-            "pipeline",
+            "sizes",
             "--cluster",
             "grdix",
             "--n-candidates",
@@ -144,18 +144,18 @@ def test_candidate_api_payload():
         ]
     )
     payload = api.build_payload(args)
-    assert payload["command"] == "bash ./run_grid5k.sh 250 pipeline pipeline 5 highest"
+    assert payload["command"] == "bash ./run_grid5k.sh 250 estimation sizes 5 highest"
     assert "top5_highest" in payload["name"]
 
 
 @pytest.mark.parametrize(
     "workflow,mode,count,ranking",
     [
-        ("baseline", "pipeline", "5", "reference"),
-        ("pipeline", "timings", "5", "reference"),
-        ("pipeline", "pipeline", "0", "reference"),
-        ("pipeline", "pipeline", "1", "highest"),
-        ("pipeline", "pipeline", "5", "invalid"),
+        ("baseline", "sizes", "5", "reference"),
+        ("estimation", "timings", "5", "reference"),
+        ("estimation", "sizes", "0", "reference"),
+        ("estimation", "sizes", "1", "highest"),
+        ("estimation", "sizes", "5", "invalid"),
     ],
 )
 def test_invalid_candidate_options(workflow, mode, count, ranking):

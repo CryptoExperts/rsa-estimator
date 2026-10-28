@@ -3,7 +3,7 @@
 set -euo pipefail
 
 if [[ $# -lt 3 || $# -gt 5 || ! $1 =~ ^[0-9]*[1-9][0-9]*$ ]]; then
-    echo "Usage: $0 NUM_DIGITS {pipeline|baseline} {pipeline|timings} [N_CANDIDATES [reference|highest]]" >&2
+    echo "Usage: $0 NUM_DIGITS {estimation|baseline} {sizes|timings} [N_CANDIDATES [reference|highest]]" >&2
     exit 1
 fi
 
@@ -18,8 +18,8 @@ if [[ $CANDIDATE_ORDER != reference && $CANDIDATE_ORDER != highest ]]; then
     echo "Candidate ranking must be reference or highest" >&2
     exit 1
 fi
-if [[ $CANDIDATE_COUNT != 1 && $2:$3 != pipeline:pipeline ]]; then
-    echo "Multiple candidates require workflow pipeline and mode pipeline" >&2
+if [[ $CANDIDATE_COUNT != 1 && $2:$3 != estimation:sizes ]]; then
+    echo "Multiple candidates require workflow estimation and mode sizes" >&2
     exit 1
 fi
 if [[ $CANDIDATE_COUNT == 1 && $CANDIDATE_ORDER != reference ]]; then
@@ -27,9 +27,9 @@ if [[ $CANDIDATE_COUNT == 1 && $CANDIDATE_ORDER != reference ]]; then
     exit 1
 fi
 case "$2:$3" in
-    pipeline:pipeline) targets=(pipeline) ;;
-    pipeline:timings) targets=(las_2_sided las_1_sided) ;;
-    baseline:pipeline) targets=(baseline_report) ;;
+    estimation:sizes) targets=(pipeline) ;;
+    estimation:timings) targets=(las_2_sided las_1_sided) ;;
+    baseline:sizes) targets=(baseline_report) ;;
     baseline:timings) targets=(baseline_las_2_sided baseline_las_1_sided) ;;
     *) echo "Invalid workflow or mode: $2 $3" >&2; exit 1 ;;
 esac

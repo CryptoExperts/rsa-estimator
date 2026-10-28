@@ -172,12 +172,12 @@ bash run_grid5k.sh 250 baseline timings
 
 | Workflow | Mode | Make targets inside Docker |
 |---|---|---|
-| `pipeline` | `pipeline` | `pipeline` (duplicate removal → filtering → linalg → report) |
-| `pipeline` | `timings` | `las_2_sided las_1_sided` |
-| `baseline` | `pipeline` | `baseline_report` (scoring, duplicate removal → filtering → BWC → report) |
+| `estimation` | `sizes` | `pipeline` (duplicate removal → filtering → linalg → report) |
+| `estimation` | `timings` | `las_2_sided las_1_sided` |
+| `baseline` | `sizes` | `baseline_report` (scoring, duplicate removal → filtering → BWC → report) |
 | `baseline` | `timings` | `baseline_las_2_sided baseline_las_1_sided` |
 
-Mode `pipeline` excludes the two-sided and one-sided timing benchmarks.
+Mode `sizes` excludes the two-sided and one-sided timing benchmarks.
 Make builds missing prerequisites for the selected targets. The cluster is chosen
 by the scheduler; the launcher does not need it. `NAME_IMAGE` and
 `WORKDIR_GRID5K` remain configurable through the launcher's environment.
@@ -192,7 +192,7 @@ It uses only baseline results. The direct command
 running computation steps.
 
 `make pipeline`, `make estimations`, and `make baseline` generate their report
-after all requested computations finish. Grid’5000 mode `pipeline` also finishes
+after all requested computations finish. Grid’5000 mode `sizes` also finishes
 with a report for either workflow, without running LAS timing benchmarks.
 
 Compare both workflows for the same digit count with:
@@ -247,15 +247,15 @@ the most recently saved candidate selection without computations; set
 Grid’5000 supports the same candidate options:
 
 ```bash
-python3 docker/api.py 250 --workflow pipeline --mode pipeline --cluster grdix \
+python3 docker/api.py 250 --workflow estimation --mode sizes --cluster grdix \
   --n-candidates 5 --candidate-ranking highest --dry-run
 # Remove --dry-run to submit.
 ```
 
-The API invokes `bash run_grid5k.sh 250 pipeline pipeline 5 highest`. The last
+The API invokes `bash run_grid5k.sh 250 estimation sizes 5 highest`. The last
 two launcher arguments are optional (defaults: `1 reference`), preserving existing
 three-argument calls. Both options are passed as Make command-line variables
-inside Docker. Multiple candidates require workflow `pipeline` and mode
-`pipeline`; baseline and timings modes reject that option. Ranking `reference`
+inside Docker. Multiple candidates require workflow `estimation` and mode
+`sizes`; baseline and timings modes reject that option. Ranking `reference`
 selects candidates closest to the reference Murphy E. Deploy the updated launcher
 and an image containing the multi-candidate implementation before submitting.

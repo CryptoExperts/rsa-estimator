@@ -1,4 +1,4 @@
-"""Submit a baseline or pipeline job to Grid'5000."""
+"""Submit a baseline or estimation job to Grid'5000."""
 
 import argparse
 import getpass
@@ -22,19 +22,19 @@ def positive_int(value):
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("num_digits", type=positive_int)
-    parser.add_argument("--workflow", choices=("pipeline", "baseline"), required=True)
+    parser.add_argument("--workflow", choices=("estimation", "baseline"), required=True)
     parser.add_argument(
         "--mode",
-        choices=("pipeline", "timings"),
+        choices=("sizes", "timings"),
         required=True,
-        help="pipeline: duplicate removal, filtering, and linalg; timings: two-sided and one-sided LAS",
+        help="sizes: duplicate removal, filtering, and linalg; timings: two-sided and one-sided LAS",
     )
     parser.add_argument("--cluster", choices=("grdix", "grvingt"), required=True)
     parser.add_argument(
         "--n-candidates",
         type=positive_int,
         default=1,
-        help="Number of forged candidates (pipeline workflow and mode only)",
+        help="Number of forged candidates (estimation workflow, sizes mode only)",
     )
     parser.add_argument(
         "--candidate-ranking",
@@ -51,10 +51,10 @@ def parse_args(argv=None):
     )
     args = parser.parse_args(argv)
     if args.n_candidates != 1 and (args.workflow, args.mode) != (
-        "pipeline",
-        "pipeline",
+        "estimation",
+        "sizes",
     ):
-        parser.error("--n-candidates requires --workflow pipeline --mode pipeline")
+        parser.error("--n-candidates requires --workflow estimation --mode sizes")
     if args.candidate_ranking != "reference" and args.n_candidates == 1:
         parser.error("--candidate-ranking requires --n-candidates greater than 1")
     return args
