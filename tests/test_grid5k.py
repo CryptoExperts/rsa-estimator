@@ -23,7 +23,10 @@ spec.loader.exec_module(api)
         ("baseline", "timings", ["baseline_las_2_sided", "baseline_las_1_sided"]),
     ],
 )
-def test_launcher_routes_inside_docker(tmp_path, workflow, mode, targets):
+@pytest.mark.parametrize("extra", [[], ["5", "highest"]])
+def test_launcher_routes_inside_docker(tmp_path, workflow, mode, targets, extra):
+    if extra and (workflow, mode) != ("pipeline", "pipeline"):
+        pytest.skip("Multi-candidate runs only apply to the full pipeline")
     launcher = tmp_path / "run_grid5k.sh"
     launcher.write_text((ROOT / "docker/run_grid5k.sh").read_text())
     (tmp_path / "rsa-estimator.tar.gz").touch()
@@ -44,9 +47,14 @@ def test_launcher_routes_inside_docker(tmp_path, workflow, mode, targets):
         ARG_LOG=str(log),
         NAME_IMAGE="rsa-estimator",
     )
-    subprocess.run(["bash", str(launcher), "250", workflow, mode], env=env, check=True)
+    subprocess.run(
+        ["bash", str(launcher), "250", workflow, mode, *extra], env=env, check=True
+    )
     args = log.read_text().splitlines()
-    assert args[args.index("make") + 1 :] == targets
+    assert args[args.index("make") + 1 :] == targets + [
+        f"N_CANDIDATES={extra[0] if extra else '1'}",
+        f"CANDIDATE_RANKING={extra[1] if extra else 'reference'}",
+    ]
     assert "NUM_DIGITS=250" in args
 
 
@@ -117,3 +125,68 @@ def test_api_reports_bad_responses(monkeypatch, capsys, response):
         == 1
     )
     assert "Unexpected API response" in capsys.readouterr().err
+
+
+def test_candidate_api_payload():
+    args = api.parse_args(
+        [
+            "250",
+            "--workflow",
+            "pipeline",
+            "--mode",
+            "pipeline",
+            "--cluster",
+            "grdix",
+            "--n-candidates",
+            "5",
+            "--candidate-ranking",
+            "highest",
+        ]
+    )
+    payload = api.build_payload(args)
+    assert payload["command"] == "bash ./run_grid5k.sh 250 pipeline pipeline 5 highest"
+    assert "top5_highest" in payload["name"]
+
+
+@pytest.mark.parametrize(
+    "workflow,mode,count,ranking",
+    [
+        ("baseline", "pipeline", "5", "reference"),
+        ("pipeline", "timings", "5", "reference"),
+        ("pipeline", "pipeline", "0", "reference"),
+        ("pipeline", "pipeline", "1", "highest"),
+        ("pipeline", "pipeline", "5", "invalid"),
+    ],
+)
+def test_invalid_candidate_options(workflow, mode, count, ranking):
+    with pytest.raises(SystemExit):
+        api.parse_args(
+            [
+                "250",
+                "--workflow",
+                workflow,
+                "--mode",
+                mode,
+                "--cluster",
+                "grdix",
+                "--n-candidates",
+                count,
+                "--candidate-ranking",
+                ranking,
+            ]
+        )
+    result = subprocess.run(
+        [
+            "bash",
+            str(ROOT / "docker/run_grid5k.sh"),
+            "250",
+            workflow,
+            mode,
+            count,
+            ranking,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode != 0
+    assert "archive" not in result.stderr  # Validation happens before Docker setup.

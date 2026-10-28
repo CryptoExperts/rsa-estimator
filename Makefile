@@ -1,4 +1,6 @@
 UV_RUN := uv run --env-file .env
+N_CANDIDATES ?= 1
+CANDIDATE_RANKING ?= reference
 
 
 ifneq (,$(wildcard ./.env))
@@ -133,7 +135,7 @@ run_notebooks_client:
 pipeline: report
 
 estimations: las_duplicate_removal las_2_sided las_1_sided linalg
-	$(UV_RUN) report $(NUM_DIGITS)
+	N_CANDIDATES=$(N_CANDIDATES) $(UV_RUN) report $(NUM_DIGITS)
 
 setup_pipeline: $(SETUP_PIPELINE_STAMP)
 
@@ -308,12 +310,17 @@ prospective:
 .PHONY: baseline_filtering baseline setup_baseline baseline_score baseline_las_duplicate_removal baseline_las_2_sided baseline_las_1_sided baseline_linalg
 
 .PHONY: report baseline_report
+ifeq ($(N_CANDIDATES),1)
 report: $(LINALG_STAMP)
-	$(UV_RUN) report $(NUM_DIGITS)
+	N_CANDIDATES=$(N_CANDIDATES) $(UV_RUN) report $(NUM_DIGITS)
+else
+report: $(FORGING_STAMP)
+	N_CANDIDATES=$(N_CANDIDATES) CANDIDATE_RANKING=$(CANDIDATE_RANKING) $(UV_RUN) pipeline_candidates $(NUM_DIGITS)
+endif
 
 baseline_report: $(BASELINE_SCORE_STAMP) $(BASELINE_LINALG_STAMP)
 	$(UV_RUN) report_baseline $(NUM_DIGITS)
 
 .PHONY: report_comparison
 report_comparison: report baseline_report
-	$(UV_RUN) report_comparison $(NUM_DIGITS)
+	N_CANDIDATES=$(N_CANDIDATES) $(UV_RUN) report_comparison $(NUM_DIGITS)

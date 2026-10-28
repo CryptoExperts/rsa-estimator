@@ -1,6 +1,5 @@
 import json
 import logging
-import pathlib
 
 LOGGER = logging.getLogger(__name__)
 
@@ -15,29 +14,19 @@ class Manifest:
     def load(cls, label, path):
         with open(path, "r") as f:
             dict = json.load(f)
-        if "created_files" in dict:
-            dict["created_files"] = {pathlib.Path(x) for x in dict["created_files"]}
+        dict.pop("created_files", None)
         return Manifest(label, path, dict)
 
     def dump(self):
-        self.dict["created_files"] = [
-            str(x) for x in self.dict["created_files"]
-        ]  # to have JSON-seriazibility
+        self.dict.pop("created_files", None)
         with open(self.path, "w") as f:
             json.dump(self.dict, f, indent=4)
 
     def add(self, dict):
         self.dict.update(dict)
 
-    def add_created_files(self, files):
-        paths = {pathlib.Path(path) for path in self.dict.get("created_files", ())}
-        paths.update(pathlib.Path(path) for path in files)
-        self.dict["created_files"] = paths
 
-
-def update_manifest(config, label, files=None, dict=None):
-    if files is None:
-        files = []
+def update_manifest(config, label, dict=None):
     if dict is None:
         dict = {}
     attr = f"path_manifest_{label}"
@@ -48,6 +37,5 @@ def update_manifest(config, label, files=None, dict=None):
     else:
         LOGGER.debug(f"Creating the manifest for {label} step")
         manifest = Manifest(label, getattr(config, attr))
-    manifest.add_created_files(files)
     manifest.add(dict)
     manifest.dump()

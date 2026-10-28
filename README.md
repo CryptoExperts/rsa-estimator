@@ -214,3 +214,48 @@ baseline reports add a published-results comparison; the combined report adds
 a Published column. Missing files omit these additions, and missing individual
 metrics display `N/A`. Supplied values, including rounded E-scores, are preserved.
 Set `PATH_THEORY_DATA` to use another directory with the same filename convention.
+
+### Comparing forged candidates
+
+```bash
+make pipeline NUM_DIGITS=250 N_CANDIDATES=5
+# Alternatively, rank by largest Murphy E:
+make pipeline NUM_DIGITS=250 N_CANDIDATES=5 CANDIDATE_RANKING=highest
+```
+
+The default ranking, `reference`, selects candidates whose Murphy E is closest
+to that of the reference polynomial, matching the existing selection rule.
+Selection and estimation run once. Each selected candidate then runs duplicate
+removal, fake-relation filtering, and the linalg block benchmark sequentially.
+LAS timing benchmarks are not included. Asking for more candidates than forging
+produced fails explicitly; increase the forging generation settings if needed.
+
+Candidate outputs and logs are isolated under
+`<PATH_WORKDIR>/<NUM_DIGITS>/candidate_runs/`. Successful runs can be reused;
+changed saved settings or candidate contents select a different directory.
+The report at `<PATH_WORKDIR>/<NUM_DIGITS>/07_report/report.md` compares the
+candidates and includes their detailed results, timings, and optional published
+values. Shared preparation timings are listed separately.
+
+Use `make report_comparison NUM_DIGITS=250 N_CANDIDATES=5` to compare each
+selected candidate with the baseline and published results as well.
+The default `N_CANDIDATES=1` retains the single-polynomial Make workflow.
+Direct `uv run --env-file .env report 250` and `report_comparison 250` regenerate
+the most recently saved candidate selection without computations; set
+`N_CANDIDATES=1` in the environment to report the original single run instead.
+
+Grid’5000 supports the same candidate options:
+
+```bash
+python3 docker/api.py 250 --workflow pipeline --mode pipeline --cluster grdix \
+  --n-candidates 5 --candidate-ranking highest --dry-run
+# Remove --dry-run to submit.
+```
+
+The API invokes `bash run_grid5k.sh 250 pipeline pipeline 5 highest`. The last
+two launcher arguments are optional (defaults: `1 reference`), preserving existing
+three-argument calls. Both options are passed as Make command-line variables
+inside Docker. Multiple candidates require workflow `pipeline` and mode
+`pipeline`; baseline and timings modes reject that option. Ranking `reference`
+selects candidates closest to the reference Murphy E. Deploy the updated launcher
+and an image containing the multi-candidate implementation before submitting.

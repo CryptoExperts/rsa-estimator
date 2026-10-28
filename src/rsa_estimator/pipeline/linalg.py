@@ -67,15 +67,7 @@ def generate_random_block(config, shape_block, density_block):
         config.path_random_matrix
     )
     mf_scan2(args_mfscan)
-    update_manifest(
-        config,
-        "linalg",
-        files=[
-            config.path_random_matrix,
-            config.path_random_matrix_rw,
-            config.path_random_matrix_cw,
-        ],
-    )
+    update_manifest(config, "linalg")
 
 
 def run_one_iteration_of_krylov_on_one_block(config):
@@ -88,7 +80,7 @@ def run_one_iteration_of_krylov_on_one_block(config):
     except ValueError:
         LOGGER.error(f"Cannot parse the log file at {config.path_log_krylov}")
     LOGGER.info(f"One iteration of Krylov took {data['total_time']} seconds")
-    update_manifest(config, "linalg", files=[config.path_log_krylov], dict=data)
+    update_manifest(config, "linalg", dict=data)
 
 
 @logged_step("09_linalg", baseline=False)

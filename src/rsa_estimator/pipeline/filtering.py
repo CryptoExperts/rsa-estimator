@@ -52,12 +52,7 @@ def build_fake_rels(config, *, path_polynomial=None, path_sample=None):
         config, q0, q1, path_polynomial=path_polynomial, path_sample=path_sample
     )
 
-    update_manifest(
-        config,
-        "filtering",
-        files=[f"{config.path_fake_relations}_{q0}_{q1}"],
-        dict={"nrels": nrels},
-    )
+    update_manifest(config, "filtering", dict={"nrels": nrels})
 
     return nrels
 
@@ -84,12 +79,7 @@ def run_purge(
         )
 
     sizes = parse_excess_purge(config.path_log_purge)
-    update_manifest(
-        config,
-        "filtering",
-        [config.path_purged_file, config.path_log_purge],
-        dict=sizes,
-    )
+    update_manifest(config, "filtering", dict=sizes)
     if sizes["excess"] < 0:
         LOGGER.error(f"Negative excess({sizes['excess']}): no way to build a matrix")
         raise NegativeExcess
@@ -104,7 +94,7 @@ def run_merge(config):
     )
 
     merge(args_merge)
-    update_manifest(config, "filtering", [config.path_purged_file])
+    update_manifest(config, "filtering")
 
 
 def run_replay(config):
@@ -115,15 +105,7 @@ def run_replay(config):
         config.path_index_file,
     )
     replay(args_replay)
-    update_manifest(
-        config,
-        "filtering",
-        [
-            config.path_merged_file,
-            config.path_matrix_bin,
-            config.path_index_file,
-        ],
-    )
+    update_manifest(config, "filtering")
 
 
 @logged_step("08_filtering", baseline=False)

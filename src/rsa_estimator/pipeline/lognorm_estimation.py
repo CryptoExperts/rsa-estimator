@@ -138,12 +138,7 @@ def runner_reduced_polyselect(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
 
     _, increased_incr, original_incr, increased_nq, timings = reduced_polyselect(config)
-    update_manifest(
-        config,
-        "polyselect",
-        files=[config.path_polyselect_output, config.path_polyselect_csv],
-        dict=timings,
-    )
+    update_manifest(config, "polyselect", dict=timings)
     update_manifest(
         config,
         "polyselect",
@@ -195,6 +190,4 @@ def runner_estimation(num_digits=None, path_workdir_root=None):
     with open(config.path_estimation_lognorm, "w") as f:
         json.dump(estimation, f)
 
-    update_manifest(
-        config, "estimation", files=[config.path_estimation_lognorm], dict=estimation
-    )
+    update_manifest(config, "estimation", dict=estimation)

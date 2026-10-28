@@ -1,3 +1,4 @@
+import os
 import re
 from pathlib import Path
 
@@ -80,6 +81,15 @@ def load_timings_estimator(config, step_groups=None):
 def runner_build_report(num_digits=None, path_workdir_root=None):
     """Build a Markdown report from the pipeline manifests."""
     config = load_config_for_runners(num_digits, path_workdir_root)
+
+    candidate_index = Path(config.workdir) / "candidate_comparison.json"
+    if candidate_index.exists() and os.environ.get("N_CANDIDATES") != "1":
+        import json
+        from .candidates import write_candidate_report
+
+        selection = json.loads(candidate_index.read_text())
+        write_candidate_report(config, selection["candidates"], selection["ranking"])
+        return
 
     data = load_data_from_manifests(config)
 

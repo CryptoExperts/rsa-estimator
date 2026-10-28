@@ -129,15 +129,7 @@ def run_las_duplicate_removal(config, path_polynomial, path_relations):
         data["avg_relations"], qmin, qmax
     )
 
-    update_manifest(
-        config,
-        "las",
-        files=[
-            config.path_factor_base,
-            f"{path_relations}_{qmin}_{qmax}",
-        ],
-        dict=data,
-    )
+    update_manifest(config, "las", dict=data)
     _touch_step_stamp(config, "las_duplicate_removal")
 
 
@@ -193,10 +185,6 @@ def run_las_two_sided(config, path_polynomial, path_relations):
     update_manifest(
         config,
         "las",
-        files=[
-            f"{path_relations}_{qmin}_{qmax_small_sq}",
-            config.path_factor_base,
-        ],
         dict={"timings_rusage_small_sq": timings_rusage, "relations_small_sq": data},
     )
 
@@ -250,4 +238,3 @@ def run_las_one_sided(config, path_polynomial=None):
             config, *large_q_interval, path_polynomial=path_polynomial
         )
     _touch_step_stamp(config, "las_one_sided")
-

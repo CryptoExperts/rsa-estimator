@@ -34,6 +34,7 @@ las_cado_poly = "rsa_estimator.pipeline.las:runner_las_cado_poly"
 filtering = "rsa_estimator.pipeline.filtering:runner_filtering"
 linalg = "rsa_estimator.pipeline.linalg:runner_linalg"
 report = "rsa_estimator.pipeline.report:runner_build_report"
+pipeline_candidates = "rsa_estimator.pipeline.candidates:runner_candidates"
 report_baseline = "baseline.report:runner_build_report"
 report_comparison = "rsa_estimator.report_comparison:runner_build_report"
 

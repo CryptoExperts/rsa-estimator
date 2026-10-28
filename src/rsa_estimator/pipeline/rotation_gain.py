@@ -191,6 +191,4 @@ def runner_alpha_estimation(
     with open(config.path_estimation_alpha, "w") as f:
         json.dump(estimations, f)
 
-    update_manifest(
-        config, "estimation", files=[config.path_estimation_alpha], dict=estimations
-    )
+    update_manifest(config, "estimation", dict=estimations)

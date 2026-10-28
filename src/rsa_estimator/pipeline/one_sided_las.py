@@ -298,16 +298,9 @@ def run_one_sided_las_on_block(config, q0, q1, *, path_polynomial=None):
         "run_directory": str(run_dir),
         **phases,
     }
-    files = [
-        path
-        for directory in (cache, run_dir)
-        for path in directory.rglob("*")
-        if path.is_file()
-    ]
     update_manifest(
         config,
         "las",
-        files=files,
         dict={
             "timings_rusage_one_sided": timings,
             "relations_one_sided": data,

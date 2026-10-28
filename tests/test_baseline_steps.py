@@ -46,10 +46,7 @@ def test_baseline_uses_reference_polynomial(tmp_path, monkeypatch, step):
         manifest = json.loads(config.path_manifest_las.read_text())
         if step == "duplicate_removal":
             assert "total_estimated_unique_relations" in manifest
-            assert (
-                str(config.path_folder_las / "cado_relations_unique.las_100_200")
-                in manifest["created_files"]
-            )
+            assert "created_files" not in manifest
         else:
             assert manifest["timings_rusage_small_sq"] == {"cpu_time": 1}
             assert "relations_small_sq" in manifest

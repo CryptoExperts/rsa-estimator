@@ -117,7 +117,7 @@ class ConfigLas(Config):
             "adjust-strategy": 2,  # choice made in the records doc
             "sqside": 1,  # "algebraic side",
             "v": True,
-            "fbc": f"/tmp/{self.lim1}_{q0}_{q1}.fbc",
+            "fbc": f"{fb_file}_{self.lim1}_{q0}_{q1}.fbc",
         }
         if hasattr(self, "A"):
             args_dict.update({"A": self.A})

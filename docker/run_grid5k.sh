@@ -2,12 +2,30 @@
 
 set -euo pipefail
 
-if [[ $# -ne 3 || ! $1 =~ ^[0-9]*[1-9][0-9]*$ ]]; then
-    echo "Usage: $0 NUM_DIGITS {pipeline|baseline} {pipeline|timings}" >&2
+if [[ $# -lt 3 || $# -gt 5 || ! $1 =~ ^[0-9]*[1-9][0-9]*$ ]]; then
+    echo "Usage: $0 NUM_DIGITS {pipeline|baseline} {pipeline|timings} [N_CANDIDATES [reference|highest]]" >&2
     exit 1
 fi
 
 NUM_DIGITS=$1
+CANDIDATE_COUNT=${4:-1}
+CANDIDATE_ORDER=${5:-reference}
+if [[ ! $CANDIDATE_COUNT =~ ^[1-9][0-9]*$ ]]; then
+    echo "N_CANDIDATES must be a positive integer" >&2
+    exit 1
+fi
+if [[ $CANDIDATE_ORDER != reference && $CANDIDATE_ORDER != highest ]]; then
+    echo "Candidate ranking must be reference or highest" >&2
+    exit 1
+fi
+if [[ $CANDIDATE_COUNT != 1 && $2:$3 != pipeline:pipeline ]]; then
+    echo "Multiple candidates require workflow pipeline and mode pipeline" >&2
+    exit 1
+fi
+if [[ $CANDIDATE_COUNT == 1 && $CANDIDATE_ORDER != reference ]]; then
+    echo "Candidate ranking requires N_CANDIDATES greater than 1" >&2
+    exit 1
+fi
 case "$2:$3" in
     pipeline:pipeline) targets=(pipeline) ;;
     pipeline:timings) targets=(las_2_sided las_1_sided) ;;
@@ -38,4 +56,5 @@ docker run --rm \
     --env "UV_PYTHON_INSTALL_DIR=/tmp/uv-python-$RUNTIME_UID" \
     --env "UV_PROJECT_ENVIRONMENT=/tmp/rsa-estimator-venv-$RUNTIME_UID" \
     -v "$WORKDIR_GRID5K:/home/estimator/rsa_estimator/workdir/" \
-    "$NAME_IMAGE" make "${targets[@]}"
+    "$NAME_IMAGE" make "${targets[@]}" \
+    "N_CANDIDATES=$CANDIDATE_COUNT" "CANDIDATE_RANKING=$CANDIDATE_ORDER"

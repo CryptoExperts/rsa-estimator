@@ -30,6 +30,18 @@ def parse_args(argv=None):
         help="pipeline: duplicate removal, filtering, and linalg; timings: two-sided and one-sided LAS",
     )
     parser.add_argument("--cluster", choices=("grdix", "grvingt"), required=True)
+    parser.add_argument(
+        "--n-candidates",
+        type=positive_int,
+        default=1,
+        help="Number of forged candidates (pipeline workflow and mode only)",
+    )
+    parser.add_argument(
+        "--candidate-ranking",
+        choices=("reference", "highest"),
+        default="reference",
+        help="Ranking for multi-candidate runs",
+    )
     parser.add_argument("--username", default="nbon")
     parser.add_argument("--directory", help="Remote directory containing run_grid5k.sh")
     parser.add_argument(
@@ -37,17 +49,33 @@ def parse_args(argv=None):
         action="store_true",
         help="Print the job payload without submitting",
     )
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.n_candidates != 1 and (args.workflow, args.mode) != (
+        "pipeline",
+        "pipeline",
+    ):
+        parser.error("--n-candidates requires --workflow pipeline --mode pipeline")
+    if args.candidate_ranking != "reference" and args.n_candidates == 1:
+        parser.error("--candidate-ranking requires --n-candidates greater than 1")
+    return args
 
 
 def build_payload(args):
     label = f"{args.num_digits}_{args.workflow}_{args.mode}_{args.cluster}"
+    command = [
+        "bash",
+        "./run_grid5k.sh",
+        str(args.num_digits),
+        args.workflow,
+        args.mode,
+    ]
+    if args.n_candidates > 1:
+        command += [str(args.n_candidates), args.candidate_ranking]
+        label += f"_top{args.n_candidates}_{args.candidate_ranking}"
     return {
         "resources": "nodes=1,walltime=12:00",
         "directory": args.directory or f"/home/{args.username}/rsa_estimator",
-        "command": shlex.join(
-            ["bash", "./run_grid5k.sh", str(args.num_digits), args.workflow, args.mode]
-        ),
+        "command": shlex.join(command),
         # Write in the existing job directory: OAR opens logs before the script runs.
         "stderr": f"OAR.%jobid%_{label}.stderr",
         "stdout": f"OAR.%jobid%_{label}.stdout",

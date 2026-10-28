@@ -1,5 +1,7 @@
 """Compare pipeline estimates and reference-polynomial baseline results."""
 
+import json
+import os
 from pathlib import Path
 
 from baseline import report as baseline_report
@@ -121,16 +123,42 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
     digits = pipeline.num_digits
     root = Path(pipeline.workdir).parent
     baseline = baseline_report.load_config_for_runners(digits, root)
-    result = compile_comparison(
-        digits,
-        pipeline_report.load_data_from_manifests(pipeline),
-        baseline_report.load_data_from_manifests(baseline),
-        pipeline_report.load_timings_estimator(pipeline),
-        baseline_report.load_timings_estimator(
-            baseline, baseline_report.BASELINE_STEPS
-        ),
-        theory=load_theory_data(digits),
-    )
+    index = Path(pipeline.workdir) / "candidate_comparison.json"
+    if index.exists() and os.environ.get("N_CANDIDATES") != "1":
+        selection = json.loads(index.read_text())
+        sections = []
+        for rank, record in enumerate(selection["candidates"], 1):
+            candidate = type(pipeline).unserialize(Path(record["root"]) / str(digits))
+            section = compile_comparison(
+                digits,
+                pipeline_report.load_data_from_manifests(candidate),
+                baseline_report.load_data_from_manifests(baseline),
+                pipeline_report.load_timings_estimator(candidate),
+                baseline_report.load_timings_estimator(
+                    baseline, baseline_report.BASELINE_STEPS
+                ),
+                theory=load_theory_data(digits),
+            )
+            section = "\n".join(
+                "##" + line if line.startswith("#") else line
+                for line in section.splitlines()
+            )
+            sections.append(f"## Candidate {record['id']} (rank {rank})\n\n{section}")
+        result = (
+            f"# Candidates / baseline comparison — {digits} digits\n\n"
+            + "\n\n".join(sections)
+        )
+    else:
+        result = compile_comparison(
+            digits,
+            pipeline_report.load_data_from_manifests(pipeline),
+            baseline_report.load_data_from_manifests(baseline),
+            pipeline_report.load_timings_estimator(pipeline),
+            baseline_report.load_timings_estimator(
+                baseline, baseline_report.BASELINE_STEPS
+            ),
+            theory=load_theory_data(digits),
+        )
     path = root / f"{digits}_comparison" / "report.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(result, encoding="utf-8")

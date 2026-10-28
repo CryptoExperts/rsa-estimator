@@ -101,7 +101,6 @@ def runner_linalg_baseline(num_digits=None, path_workdir=None):
     update_manifest(
         config,
         "linalg",
-        files=[config.path_random_matrix, config.path_log_bwc],
         dict={
             "shape": shape,
             "density": density,
