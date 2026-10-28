@@ -259,3 +259,35 @@ inside Docker. Multiple candidates require workflow `estimation` and mode
 `sizes`; baseline and timings modes reject that option. Ranking `reference`
 selects candidates closest to the reference Murphy E. Deploy the updated launcher
 and an image containing the multi-candidate implementation before submitting.
+
+### Prospective RSA-1024 study
+
+```bash
+make prospective
+make prospective N_CANDIDATES=5
+```
+
+These run the estimation pipeline through its report, using the 308-digit workdir
+and `src/benches/prospective/RSA_1024/configs/308.json5`. The explicit
+`modulus_bits=1024` generates an exactly 1024-bit sample modulus. The supplied
+experimental c310 parameters are retained numerically and renamed `params.c308`;
+they have not been retuned or validated as published results.
+
+`load_reference_polynomial=false` skips reference-polynomial loading. Forging and
+candidate selection use highest Murphy E. No baseline, reference polynomial, or
+published data is required. `PATH_WORKDIR` and `CADO_BUILD_DIR` still come from your
+usual environment or `.env`; the prospective target selects its own config and
+parameter directories. The old `uv run --env-file .env prospective` entry point
+now delegates to this Make workflow.
+
+Grid’5000 uses the same route automatically for 308 digits:
+
+```bash
+python3 docker/api.py 308 --workflow estimation --mode sizes --cluster grdix \
+  --n-candidates 5 --dry-run
+```
+
+Remove `--dry-run` to submit. Ranking defaults to `highest` for this study.
+Baseline and timings modes are unavailable for 308: there is no reference
+polynomial and the supplied parameters do not define the one-sided batch settings.
+Deploy the updated launcher and rebuild the image with the prospective files.

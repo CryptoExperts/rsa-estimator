@@ -24,7 +24,12 @@ spec.loader.exec_module(api)
     ],
 )
 @pytest.mark.parametrize("extra", [[], ["5", "highest"]])
-def test_launcher_routes_inside_docker(tmp_path, workflow, mode, targets, extra):
+@pytest.mark.parametrize("digits", [250, 308])
+def test_launcher_routes_inside_docker(
+    tmp_path, workflow, mode, targets, extra, digits
+):
+    if digits == 308 and (workflow, mode) != ("estimation", "sizes"):
+        pytest.skip("Prospective supports only estimation/sizes")
     if extra and (workflow, mode) != ("estimation", "sizes"):
         pytest.skip("Multi-candidate runs only apply to estimation/sizes")
     launcher = tmp_path / "run_grid5k.sh"
@@ -48,14 +53,18 @@ def test_launcher_routes_inside_docker(tmp_path, workflow, mode, targets, extra)
         NAME_IMAGE="rsa-estimator",
     )
     subprocess.run(
-        ["bash", str(launcher), "250", workflow, mode, *extra], env=env, check=True
+        ["bash", str(launcher), str(digits), workflow, mode, *extra],
+        env=env,
+        check=True,
     )
     args = log.read_text().splitlines()
-    assert args[args.index("make") + 1 :] == targets + [
+    assert args[args.index("make") + 1 :] == (
+        ["prospective"] if digits == 308 else targets
+    ) + [
         f"N_CANDIDATES={extra[0] if extra else '1'}",
-        f"CANDIDATE_RANKING={extra[1] if extra else 'reference'}",
+        f"CANDIDATE_RANKING={extra[1] if extra else ('highest' if digits == 308 else 'reference')}",
     ]
-    assert "NUM_DIGITS=250" in args
+    assert f"NUM_DIGITS={digits}" in args
 
 
 def test_api_dry_run_never_submits(monkeypatch, capsys):
@@ -190,3 +199,24 @@ def test_invalid_candidate_options(workflow, mode, count, ranking):
     )
     assert result.returncode != 0
     assert "archive" not in result.stderr  # Validation happens before Docker setup.
+
+
+def test_prospective_api_defaults_to_highest():
+    args = api.parse_args(
+        [
+            "308",
+            "--workflow",
+            "estimation",
+            "--mode",
+            "sizes",
+            "--cluster",
+            "grdix",
+            "--n-candidates",
+            "5",
+        ]
+    )
+    assert args.candidate_ranking == "highest"
+    assert (
+        api.build_payload(args)["command"]
+        == "bash ./run_grid5k.sh 308 estimation sizes 5 highest"
+    )

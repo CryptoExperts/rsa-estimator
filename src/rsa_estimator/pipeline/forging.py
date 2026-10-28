@@ -154,13 +154,15 @@ def smallest_factor_resultant(polynomial_file):
 
 
 @logged_step("04_forging", baseline=False)
-def runner_forge(num_digits=None, path_workdir_root=None, with_target_MurphyE=True):
+def runner_forge(num_digits=None, path_workdir_root=None, with_target_MurphyE=None):
     config = load_config_for_runners(
         num_digits,
         path_workdir_root,
     )
 
-    # Added this for the ranking version where we use the MurphyE
+    if with_target_MurphyE is None:
+        with_target_MurphyE = hasattr(config, "path_cado_polynomial")
+
     if with_target_MurphyE:
         cado_poly = import_from_cado_file(config.path_cado_polynomial)
         cado_poly.compute_score()

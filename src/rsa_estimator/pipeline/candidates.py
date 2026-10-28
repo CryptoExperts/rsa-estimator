@@ -30,6 +30,10 @@ def rank_candidates(config, ranking):
     )
     target = None
     if ranking == "reference":
+        if not hasattr(config, "path_cado_polynomial"):
+            raise ValueError(
+                "Reference ranking requires a reference polynomial; use CANDIDATE_RANKING=highest"
+            )
         reference = import_from_cado_file(config.path_cado_polynomial)
         reference.compute_score()
         target = reference.stats.MurphyE
@@ -162,7 +166,10 @@ def runner_candidates(
     )
     if count < 1:
         raise ValueError("N_CANDIDATES must be a positive integer")
-    ranking = ranking or os.environ.get("CANDIDATE_RANKING", "reference")
+    ranking = ranking or os.environ.get(
+        "CANDIDATE_RANKING",
+        "reference" if hasattr(config, "path_cado_polynomial") else "highest",
+    )
     candidates = rank_candidates(config, ranking)
     if count > len(candidates):
         raise ValueError(

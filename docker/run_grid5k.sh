@@ -9,7 +9,19 @@ fi
 
 NUM_DIGITS=$1
 CANDIDATE_COUNT=${4:-1}
-CANDIDATE_ORDER=${5:-reference}
+DEFAULT_CANDIDATE_ORDER=reference
+if [[ $NUM_DIGITS == 308 ]]; then
+    if [[ $2:$3 != estimation:sizes ]]; then
+        echo "308-digit prospective runs support only estimation sizes" >&2
+        exit 1
+    fi
+    DEFAULT_CANDIDATE_ORDER=highest
+fi
+CANDIDATE_ORDER=${5:-$DEFAULT_CANDIDATE_ORDER}
+if [[ $NUM_DIGITS == 308 && $CANDIDATE_ORDER != highest ]]; then
+    echo "Prospective runs have no reference polynomial; use highest ranking" >&2
+    exit 1
+fi
 if [[ ! $CANDIDATE_COUNT =~ ^[1-9][0-9]*$ ]]; then
     echo "N_CANDIDATES must be a positive integer" >&2
     exit 1
@@ -22,7 +34,7 @@ if [[ $CANDIDATE_COUNT != 1 && $2:$3 != estimation:sizes ]]; then
     echo "Multiple candidates require workflow estimation and mode sizes" >&2
     exit 1
 fi
-if [[ $CANDIDATE_COUNT == 1 && $CANDIDATE_ORDER != reference ]]; then
+if [[ $CANDIDATE_COUNT == 1 && $CANDIDATE_ORDER != reference && $NUM_DIGITS != 308 ]]; then
     echo "Candidate ranking requires N_CANDIDATES greater than 1" >&2
     exit 1
 fi
@@ -33,6 +45,9 @@ case "$2:$3" in
     baseline:timings) targets=(baseline_las_2_sided baseline_las_1_sided) ;;
     *) echo "Invalid workflow or mode: $2 $3" >&2; exit 1 ;;
 esac
+if [[ $NUM_DIGITS == 308 ]]; then
+    targets=(prospective)
+fi
 
 NAME_IMAGE=${NAME_IMAGE:-rsa-estimator}
 WORKDIR_GRID5K=${WORKDIR_GRID5K:-/srv/storage/grdix1@storage6.nancy.grid5000.fr/nbon/workdir/}

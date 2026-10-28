@@ -12,7 +12,7 @@ LOGGER = logging.getLogger(__name__)
 
 
 @logged_step("00_setup_pipeline", baseline=False)
-def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=True):
+def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=None):
     # Lookup the pipeline config
     try:
         path_configs = os.environ["PATH_CONFIGS"]
@@ -53,6 +53,8 @@ def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=T
     config.set_workdir(path_workdir)
 
     # # Set the path of the reference polynomial from cado (useful if we do some comparisons)
+    if load_cado_poly is None:
+        load_cado_poly = getattr(config, "load_reference_polynomial", True)
     if load_cado_poly:
         try:
             path_cado_polynomials = os.environ["PATH_CADO_POLYNOMIALS"]

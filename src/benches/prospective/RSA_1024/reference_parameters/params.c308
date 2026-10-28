@@ -1,4 +1,5 @@
-# those parameters are experimental
+# Experimental parameters originally supplied for c310; reused for the 1024-bit
+# prospective study indexed as 308 digits. These are not published measurements.
 
 ###########################################################################
 #     Parameter file for Cado-NFS
@@ -9,7 +10,7 @@
 # General parameters
 ###########################################################################
 
-name = c310
+name = c308
 
 ###########################################################################
 # Polynomial selection

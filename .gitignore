@@ -1,6 +1,7 @@
 data*/
 configs/
 !src/benches/records/configs/
+!src/benches/prospective/RSA_1024/configs/
 .zed
 .venv
 run_notebook_client.sh

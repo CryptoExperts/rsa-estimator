@@ -304,8 +304,11 @@ full_runs_small_moduli:
 	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/full_runs_small_moduli/.env full_run_small_moduli
 
 
+PROSPECTIVE_DIR := $(abspath src/benches/prospective/RSA_1024)
+.PHONY: prospective
 prospective:
-	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/prospective/RSA_1024/.env prospective
+	$(MAKE) pipeline NUM_DIGITS=308 PATH_CONFIGS="$(PROSPECTIVE_DIR)/configs" PATH_CADO_PARAMETERS="$(PROSPECTIVE_DIR)/reference_parameters" CANDIDATE_RANKING=highest
+
 
 .PHONY: baseline_filtering baseline setup_baseline baseline_score baseline_las_duplicate_removal baseline_las_2_sided baseline_las_1_sided baseline_linalg
 

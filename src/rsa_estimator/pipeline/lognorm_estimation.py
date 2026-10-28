@@ -56,9 +56,12 @@ def reduced_polyselect(config):
     config.cado_configs.config_polyselect.__setattr__("incr", increased_incr)
 
     # Sample a random RSA modulus of the right size
-    random_modulus = create_random_rsa_modulus(
-        round(config.num_digits * log(10) / log(2))
-    )
+    if hasattr(config, "modulus_bits"):
+        random_modulus = create_random_rsa_modulus(config.modulus_bits, exact_bits=True)
+    else:
+        random_modulus = create_random_rsa_modulus(
+            round(config.num_digits * log(10) / log(2))
+        )
     config.cado_configs.config_polyselect.__setattr__("n", random_modulus)
     LOGGER.info(f"Random modulusm sampled for reduced polyselect: {random_modulus}")
 

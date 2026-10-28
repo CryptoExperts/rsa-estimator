@@ -39,8 +39,8 @@ def parse_args(argv=None):
     parser.add_argument(
         "--candidate-ranking",
         choices=("reference", "highest"),
-        default="reference",
-        help="Ranking for multi-candidate runs",
+        default=None,
+        help="Ranking for multi-candidate runs (highest for 308-digit prospective runs; reference otherwise)",
     )
     parser.add_argument("--username", default="nbon")
     parser.add_argument("--directory", help="Remote directory containing run_grid5k.sh")
@@ -50,12 +50,27 @@ def parse_args(argv=None):
         help="Print the job payload without submitting",
     )
     args = parser.parse_args(argv)
+    prospective = args.num_digits == 308
+    if prospective and (args.workflow, args.mode) != ("estimation", "sizes"):
+        parser.error(
+            "308-digit prospective runs support only --workflow estimation --mode sizes"
+        )
+    if prospective and args.candidate_ranking == "reference":
+        parser.error(
+            "Prospective runs have no reference polynomial; use highest ranking"
+        )
+    if args.candidate_ranking is None:
+        args.candidate_ranking = "highest" if prospective else "reference"
     if args.n_candidates != 1 and (args.workflow, args.mode) != (
         "estimation",
         "sizes",
     ):
         parser.error("--n-candidates requires --workflow estimation --mode sizes")
-    if args.candidate_ranking != "reference" and args.n_candidates == 1:
+    if (
+        args.candidate_ranking != "reference"
+        and args.n_candidates == 1
+        and not prospective
+    ):
         parser.error("--candidate-ranking requires --n-candidates greater than 1")
     return args
 
