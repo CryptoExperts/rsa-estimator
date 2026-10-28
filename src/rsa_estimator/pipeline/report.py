@@ -1,4 +1,4 @@
-import os
+import logging
 import re
 from pathlib import Path
 
@@ -7,6 +7,8 @@ from rsa_estimator.theory_data import load_theory_data, published_comparison
 
 from .config_pipeline import load_config_for_runners
 from .manifest import Manifest
+
+LOGGER = logging.getLogger(__name__)
 
 
 def path_manifest(config, label):
@@ -81,13 +83,18 @@ def load_timings_estimator(config, step_groups=None):
 def runner_build_report(num_digits=None, path_workdir_root=None):
     """Build a Markdown report from the pipeline manifests."""
     config = load_config_for_runners(num_digits, path_workdir_root)
+    LOGGER.info("Building estimation report for %s digits", config.num_digits)
+    LOGGER.info("Reading results from %s", config.workdir)
 
     candidate_index = Path(config.workdir) / "candidate_comparison.json"
-    if candidate_index.exists() and os.environ.get("N_CANDIDATES") != "1":
+    if candidate_index.exists():
         import json
         from .candidates import write_candidate_report
 
         selection = json.loads(candidate_index.read_text())
+        LOGGER.info(
+            "Using saved selection: %d candidates", len(selection["candidates"])
+        )
         write_candidate_report(config, selection["candidates"], selection["ranking"])
         return
 
@@ -95,12 +102,16 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
 
     data_timings = load_timings_estimator(config)
 
-    report = compile_report(
-        data, data_timings, theory=load_theory_data(config.num_digits)
+    theory = load_theory_data(config.num_digits)
+    LOGGER.info(
+        "Published results: %s",
+        "included" if theory is not None else "not available for this digit count",
     )
+    report = compile_report(data, data_timings, theory=theory)
 
     with open(config.path_report, "w") as f:
         f.write(report)
+    LOGGER.info("Report saved to %s", config.path_report)
 
 
 def compile_report(data, data_timings=None, *, baseline=False, theory=None):

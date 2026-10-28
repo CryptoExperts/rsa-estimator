@@ -3,6 +3,7 @@
 import copy
 import hashlib
 import json
+import logging
 import math
 import os
 import pickle
@@ -19,6 +20,8 @@ from .las import runner_las_duplicate_removal
 from .linalg import runner_linalg
 from .manifest import Manifest, update_manifest
 from .report import compile_report, load_data_from_manifests, load_timings_estimator
+
+LOGGER = logging.getLogger(__name__)
 
 
 def rank_candidates(config, ranking):
@@ -104,7 +107,12 @@ def prepare_candidate(config, candidate, root):
 def compile_candidate_report(config, records, ranking):
     rows, details = [], []
     theory = load_theory_data(config.num_digits)
+    LOGGER.info(
+        "Published results: %s",
+        "included" if theory is not None else "not available for this digit count",
+    )
     for rank, record in enumerate(records, 1):
+        LOGGER.info("Loading candidate %s (%d/%d)", record["id"], rank, len(records))
         candidate_config = type(config).unserialize(
             Path(record["root"]) / str(config.num_digits)
         )
@@ -152,6 +160,7 @@ def write_candidate_report(config, records, ranking):
     path.write_text(
         compile_candidate_report(config, records, ranking), encoding="utf-8"
     )
+    LOGGER.info("Candidate report saved to %s", path)
 
 
 @logged_step("10_candidate_comparison", baseline=False)

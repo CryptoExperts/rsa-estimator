@@ -1,13 +1,15 @@
 """Compare pipeline estimates and reference-polynomial baseline results."""
 
 import json
-import os
+import logging
 from pathlib import Path
 
 from baseline import report as baseline_report
 from rsa_estimator.logging import logged_step
 from rsa_estimator.pipeline import report as pipeline_report
-from rsa_estimator.theory_data import THEORY_KEYS, load_theory_data
+from rsa_estimator.theory_data import THEORY_KEYS, load_theory_data, report_metrics
+
+LOGGER = logging.getLogger(__name__)
 
 
 def compile_comparison(
@@ -116,6 +118,55 @@ def format_seconds(value):
     return "N/A" if value is None else f"{value:.3f}"
 
 
+def compile_candidates_comparison(
+    digits, candidates, baseline, baseline_timings, theory, ranking
+):
+    """Compare all selected candidates in one table, followed by their details."""
+    if not candidates:
+        raise ValueError("The saved candidate selection is empty")
+    columns = [
+        f"Candidate {record['id']} (rank {rank})"
+        for rank, (record, _, _) in enumerate(candidates, 1)
+    ]
+    metrics = [report_metrics(data) for _, data, _ in candidates]
+    metrics.append(report_metrics(baseline, baseline=True))
+    columns.append("Baseline (reference polynomial)")
+    if theory is not None:
+        columns.append("Published")
+    header = "| Metric | " + " | ".join(columns) + " |"
+    separator = "| --- |" + " ---: |" * len(columns)
+    rows = []
+    for label in THEORY_KEYS:
+        values = [result[label] for result in metrics]
+        if theory is not None:
+            values.append(theory.get(THEORY_KEYS[label]))
+        rows.append(
+            f"| {label} | "
+            + " | ".join("N/A" if value is None else str(value) for value in values)
+            + " |"
+        )
+    rule = (
+        "highest Murphy E"
+        if ranking == "highest"
+        else "closest Murphy E to the reference polynomial"
+    )
+    sections = [
+        f"# Candidates / baseline comparison — {digits} digits\n\n"
+        f"Ranking: {rule}. Comparing {len(candidates)} saved candidates.\n\n"
+        "## All candidates\n\n" + "\n".join([header, separator, *rows]) + "\n"
+    ]
+    for rank, (record, data, timings) in enumerate(candidates, 1):
+        section = compile_comparison(
+            digits, data, baseline, timings, baseline_timings, theory=theory
+        )
+        section = "\n".join(
+            "##" + line if line.startswith("#") else line
+            for line in section.splitlines()
+        )
+        sections.append(f"## Candidate {record['id']} (rank {rank})\n\n{section}")
+    return "\n\n".join(sections) + "\n"
+
+
 @logged_step("10_report_comparison", baseline=False)
 def runner_build_report(num_digits=None, path_workdir_root=None):
     pipeline = pipeline_report.load_config_for_runners(num_digits, path_workdir_root)
@@ -123,42 +174,58 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
     digits = pipeline.num_digits
     root = Path(pipeline.workdir).parent
     baseline = baseline_report.load_config_for_runners(digits, root)
+    LOGGER.info("Building comparison report for %s digits", digits)
+    baseline_data = baseline_report.load_data_from_manifests(baseline)
+    baseline_timings = baseline_report.load_timings_estimator(
+        baseline, baseline_report.BASELINE_STEPS
+    )
+    theory = load_theory_data(digits)
+    LOGGER.info(
+        "Published results: %s",
+        "included" if theory is not None else "not available for this digit count",
+    )
     index = Path(pipeline.workdir) / "candidate_comparison.json"
-    if index.exists() and os.environ.get("N_CANDIDATES") != "1":
+    if index.exists():
         selection = json.loads(index.read_text())
-        sections = []
+        candidates = []
+        LOGGER.info(
+            "Comparing all %d saved candidates with the baseline",
+            len(selection["candidates"]),
+        )
         for rank, record in enumerate(selection["candidates"], 1):
+            LOGGER.info(
+                "Loading candidate %s (%d/%d)",
+                record["id"],
+                rank,
+                len(selection["candidates"]),
+            )
             candidate = type(pipeline).unserialize(Path(record["root"]) / str(digits))
-            section = compile_comparison(
-                digits,
-                pipeline_report.load_data_from_manifests(candidate),
-                baseline_report.load_data_from_manifests(baseline),
-                pipeline_report.load_timings_estimator(candidate),
-                baseline_report.load_timings_estimator(
-                    baseline, baseline_report.BASELINE_STEPS
-                ),
-                theory=load_theory_data(digits),
+            candidates.append(
+                (
+                    record,
+                    pipeline_report.load_data_from_manifests(candidate),
+                    pipeline_report.load_timings_estimator(candidate),
+                )
             )
-            section = "\n".join(
-                "##" + line if line.startswith("#") else line
-                for line in section.splitlines()
-            )
-            sections.append(f"## Candidate {record['id']} (rank {rank})\n\n{section}")
-        result = (
-            f"# Candidates / baseline comparison — {digits} digits\n\n"
-            + "\n\n".join(sections)
+        result = compile_candidates_comparison(
+            digits,
+            candidates,
+            baseline_data,
+            baseline_timings,
+            theory,
+            selection["ranking"],
         )
     else:
+        LOGGER.info("Comparing the single pipeline result with the baseline")
         result = compile_comparison(
             digits,
             pipeline_report.load_data_from_manifests(pipeline),
-            baseline_report.load_data_from_manifests(baseline),
+            baseline_data,
             pipeline_report.load_timings_estimator(pipeline),
-            baseline_report.load_timings_estimator(
-                baseline, baseline_report.BASELINE_STEPS
-            ),
-            theory=load_theory_data(digits),
+            baseline_timings,
+            theory=theory,
         )
     path = root / f"{digits}_comparison" / "report.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(result, encoding="utf-8")
+    LOGGER.info("Comparison report saved to %s", path)

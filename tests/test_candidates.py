@@ -102,7 +102,7 @@ def test_run_resume_and_report(tmp_path, monkeypatch):
     from rsa_estimator.pipeline import report as pipeline_report
     from rsa_estimator import report_comparison
 
-    monkeypatch.delenv("N_CANDIDATES", raising=False)
+    monkeypatch.setenv("N_CANDIDATES", "1")
     monkeypatch.setattr(pipeline_report, "load_config_for_runners", lambda *_: config)
     pipeline_report.runner_build_report.__wrapped__(250, tmp_path)
     assert "Candidate comparison" in config.path_report.read_text()
@@ -121,11 +121,38 @@ def test_run_resume_and_report(tmp_path, monkeypatch):
         "load_config_for_runners",
         lambda *_: baseline,
     )
+    theory_dir = tmp_path / "theory"
+    theory_dir.mkdir()
+    (theory_dir / "250.json").write_text(
+        json.dumps(
+            {
+                "lognorm": 12,
+                "alpha": -4,
+                "E-score": 8,
+                "nrels_nodup/sq": 9,
+                "nrows": 120,
+            }
+        )
+    )
+    monkeypatch.setenv("PATH_THEORY_DATA", str(theory_dir))
     report_comparison.runner_build_report.__wrapped__(250, tmp_path)
     comparison = (tmp_path / "250_comparison/report.md").read_text()
     assert "Candidate 2 (rank 1)" in comparison
     assert "Candidate 1 (rank 2)" in comparison
     assert "Baseline (reference polynomial)" in comparison
+    assert (
+        "| Metric | Candidate 2 (rank 1) | Candidate 1 (rank 2) | Baseline (reference polynomial) | Published |"
+        in comparison
+    )
+    assert "| Relations per special-q | 5 | 5 | 4 | 9 |" in comparison
+    assert "| Matrix columns | 90 | 90 | 95 | N/A |" in comparison
+    assert "| Matrix rows | 100 | 100 | 110 | 120 |" in comparison
+    (theory_dir / "250.json").unlink()
+    report_comparison.runner_build_report.__wrapped__(250, tmp_path)
+    without_theory = (tmp_path / "250_comparison/report.md").read_text()
+    assert "Candidate 2 (rank 1)" in without_theory
+    assert "Candidate 1 (rank 2)" in without_theory
+    assert "Published" not in without_theory
     assert [
         x["id"]
         for x in json.loads((config.workdir / "candidate_comparison.json").read_text())[

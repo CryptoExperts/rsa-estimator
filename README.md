@@ -237,12 +237,17 @@ The report at `<PATH_WORKDIR>/<NUM_DIGITS>/07_report/report.md` compares the
 candidates and includes their detailed results, timings, and optional published
 values. Shared preparation timings are listed separately.
 
-Use `make report_comparison NUM_DIGITS=250 N_CANDIDATES=5` to compare each
-selected candidate with the baseline and published results as well.
-The default `N_CANDIDATES=1` retains the single-polynomial Make workflow.
-Direct `uv run --env-file .env report 250` and `report_comparison 250` regenerate
-the most recently saved candidate selection without computations; set
-`N_CANDIDATES=1` in the environment to report the original single run instead.
+After a multi-candidate run, `make report_comparison NUM_DIGITS=250` automatically
+uses **all candidates in the saved selection**, regardless of the default
+`N_CANDIDATES=1`. It regenerates both individual reports, then writes an overview
+table with every candidate, the baseline, and optional published results, followed
+by detailed comparisons. It does not rerun the single-polynomial pipeline when
+that saved selection exists. Missing baseline prerequisites can still be built.
+
+Pass `N_CANDIDATES=5` to explicitly select/run five candidates before reporting.
+With no saved candidate selection, the default retains the single-polynomial
+workflow. Direct `uv run --env-file .env report 250` and `report_comparison 250`
+regenerate the most recently saved selection without running computations.
 
 Grid’5000 supports the same candidate options:
 

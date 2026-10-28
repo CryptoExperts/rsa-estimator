@@ -205,3 +205,56 @@ def test_optional_published_results(tmp_path, monkeypatch):
     comparison = compile_comparison(250, pipeline, baseline, {}, {}, theory=theory)
     assert "| E-score | 8 | 8 | 57.71 |" in comparison
     assert "| Matrix columns | 90 | 90 | N/A |" in comparison
+
+
+def test_make_comparison_uses_saved_candidates_without_running_single_pipeline(
+    tmp_path,
+):
+    import subprocess
+    from pathlib import Path
+
+    project = Path(__file__).resolve().parents[1]
+    work = tmp_path / "work"
+    (work / "250").mkdir(parents=True)
+    (work / "250/candidate_comparison.json").write_text(
+        '{"ranking":"highest","candidates":[]}'
+    )
+    configs = tmp_path / "configs"
+    configs.mkdir()
+    (configs / "250.json5").write_text("{}")
+    baseline = work / "250_baseline"
+    (baseline / "las").mkdir(parents=True)
+    (baseline / "filtering").mkdir()
+    (baseline / "linalg").mkdir()
+    for name in (
+        "config.pickle",
+        "score.manifest",
+        "las/las_duplicate_removal.stamp",
+        "filtering/filtering.stamp",
+        "linalg/linalg.manifest",
+    ):
+        (baseline / name).touch()
+    result = subprocess.run(
+        [
+            "make",
+            "--no-print-directory",
+            "-n",
+            "-f",
+            str(project / "Makefile"),
+            "report_comparison",
+            "NUM_DIGITS=250",
+            "N_CANDIDATES=1",
+            f"PATH_WORKDIR={work}",
+            f"PATH_CONFIGS_BASELINE={configs}",
+            "UV_RUN=uv run",
+        ],
+        cwd=tmp_path,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    commands = result.stdout.splitlines()
+    assert len(commands) == 3
+    assert commands[0] == "uv run report 250"
+    assert commands[1] == "uv run report_baseline 250"
+    assert commands[2] == "N_CANDIDATES=1 uv run report_comparison 250"

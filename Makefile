@@ -314,8 +314,13 @@ prospective:
 
 .PHONY: report baseline_report
 ifeq ($(N_CANDIDATES),1)
+ifneq ($(wildcard $(DATA_DIR)/candidate_comparison.json),)
+report:
+	$(UV_RUN) report $(NUM_DIGITS)
+else
 report: $(LINALG_STAMP)
 	N_CANDIDATES=$(N_CANDIDATES) $(UV_RUN) report $(NUM_DIGITS)
+endif
 else
 report: $(FORGING_STAMP)
 	N_CANDIDATES=$(N_CANDIDATES) CANDIDATE_RANKING=$(CANDIDATE_RANKING) $(UV_RUN) pipeline_candidates $(NUM_DIGITS)
