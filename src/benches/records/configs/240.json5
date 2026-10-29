@@ -23,7 +23,7 @@
     "bound_p_alpha": 300,
 
     // Set the number of paths that the forging algorithm will consider
-    "n_paths": 20
+    "n_paths": 20,
 
     "n_max_candidates_per_path": 50,
 
