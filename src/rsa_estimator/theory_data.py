@@ -41,17 +41,19 @@ def load_theory_data(num_digits):
 
 def report_metrics(data, *, baseline=False):
     polynomial = data["score" if baseline else "forging"]
+    matrix = data.get("linalg", {})
+    las = data.get("las", {})
     return {
         "Lognorm": polynomial["lognorm"],
         "Alpha": polynomial["alpha"],
         "E-score": polynomial.get(
             "E-score", polynomial["lognorm"] + polynomial["alpha"]
         ),
-        "Relations per special-q": data["las"]["avg_relations"],
-        "Estimated unique relations": data["las"]["total_estimated_unique_relations"],
-        "Matrix rows": data["linalg"]["shape"][0],
-        "Matrix columns": data["linalg"]["shape"][1],
-        "Matrix density": data["linalg"]["density"],
+        "Relations per special-q": las.get("avg_relations"),
+        "Estimated unique relations": las.get("total_estimated_unique_relations"),
+        "Matrix rows": matrix.get("shape", [None, None])[0],
+        "Matrix columns": matrix.get("shape", [None, None])[1],
+        "Matrix density": matrix.get("density"),
     }
 
 
@@ -62,7 +64,7 @@ def published_comparison(data, theory, *, baseline=False):
     for label, value in report_metrics(data, baseline=baseline).items():
         published = theory.get(THEORY_KEYS[label])
         rows.append(
-            f"| {label} | {value} | {published if published is not None else 'N/A'} |"
+            f"| {label} | {value if value is not None else 'N/A'} | {published if published is not None else 'N/A'} |"
         )
     measured = (
         "Baseline (reference polynomial)"

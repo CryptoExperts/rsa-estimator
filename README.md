@@ -232,7 +232,7 @@ LAS timing benchmarks are not included. Asking for more candidates than forging
 produced fails explicitly; increase the forging generation settings if needed.
 
 Candidate outputs and logs are isolated under
-`<PATH_WORKDIR>/<NUM_DIGITS>/candidate_runs/`. Successful runs can be reused;
+`<PATH_WORKDIR>/<NUM_DIGITS>/run_candidates/`. Successful runs can be reused;
 changed saved settings or candidate contents select a different directory.
 The report at `<PATH_WORKDIR>/<NUM_DIGITS>/07_report/report.md` compares the
 candidates and includes their detailed results, timings, and optional published
@@ -333,3 +333,68 @@ To benchmark five winners, configure `n_paths` to at least five before running
 `make pipeline N_CANDIDATES=5 NUM_DIGITS=250`. Raising `N_CANDIDATES` alone does
 not increase the number of paths generated during forging. Existing saved
 results are unchanged until forging is rerun.
+
+During a multi-candidate run, errors in LAS, fake-relation generation, purge,
+merge, replay, or linalg are recorded for that candidate, and processing continues
+with the next selected candidate. Later stages of the failed candidate are
+skipped. This includes command failures, parsing errors, and nonzero Python exit
+codes. Ctrl+C still stops the batch.
+
+Every selected candidate gets a standalone report immediately after it completes
+or fails, including candidates reused from an earlier successful run:
+
+```text
+<PATH_WORKDIR>/<NUM_DIGITS>/run_candidates/<candidate>/
+    status.json
+    failure_traceback.log                 # on failure
+    07_report/report.md
+```
+
+The report contains its status, available results, optional published comparisons,
+completed-stage timings, and failure details with log locations. The aggregate
+candidate and baseline-comparison reports retain every candidate, with unavailable
+results shown as `N/A`. On linalg failure, available matrix estimates are retained
+but failed benchmark timings are omitted. Retries clear old generated manifests
+to avoid presenting stale results as current.
+
+Failed runs have no completion marker and are retried on the next run; completed
+candidates are reused. The selection still contains the requested number of
+candidates, so failed candidates are not replaced by lower-ranked candidates.
+A single-polynomial pipeline or baseline still stops normally on an error.
+
+
+### Candidate directory layout
+
+With `N_CANDIDATES=1`, the existing layout is unchanged. For multiple candidates:
+
+```text
+<PATH_WORKDIR>/<NUM_DIGITS>/
+    config.pickle
+    01_polyselect/                     # shared
+    02_estimations/                    # shared
+    03_forging/                        # shared generation and path winners
+    logs/                              # shared preparation and aggregate report logs
+    run_candidates/
+        candidate_<id>_<fingerprint>/
+            config.pickle              # references the shared preparation inputs
+            forged.poly
+            candidate.manifest         # this candidate's statistics and path
+            04_las/
+            05_filtering/
+            06_linalg/
+            07_report/report.md        # standalone candidate report
+            logs/
+            logs_cado_stdout/
+            logs_cado_stderr/
+            status.json
+            completed.json             # successful candidates only
+    07_report/report.md                # comparison of all selected candidates
+    candidate_comparison.json
+```
+
+There is no nested digit-count directory in a candidate folder and no copies of
+polyselect, estimation, or shared forging directories. Saved selections using
+the old layout remain readable. When a completed old candidate is reused, its
+outputs are moved into the new layout without recomputation; its old preparation
+files are retained. The baseline layout and the final baseline-comparison report
+at `<PATH_WORKDIR>/<NUM_DIGITS>_comparison/report.md` are unchanged.

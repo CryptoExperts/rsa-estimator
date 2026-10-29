@@ -50,7 +50,7 @@ def fake_rels(outfile, args_fake_rels):
 
 
 class PurgeError(Exception):
-    """Raised when the purge binary returns the code 2 (so there is likely a zero or negative excess)"""
+    """Purge failed or did not produce usable results."""
 
     def __init__(self, subprocess_error):
         self.subprocess_error = subprocess_error
@@ -65,10 +65,9 @@ def purge(path_log_file, args):
             f.write(completed_process.stderr)
     except CalledProcessError as e:
         with open(path_log_file, "w") as f:
-            f.write(e.stdout)
-            f.write(e.stderr)
-        assert e.returncode == 2, f"Unhandled execption occured when running purge: {e}"
-        raise PurgeError(e)
+            f.write(e.stdout or "")
+            f.write(e.stderr or "")
+        raise PurgeError(e) from e
 
 
 def merge(args):

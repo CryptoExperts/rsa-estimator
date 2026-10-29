@@ -82,6 +82,18 @@ class ConfigPipeline:
 
         self.path_score_poly_cado = path_workdir / "cado_polynomial.score"
 
+        self._set_output_paths(path_workdir)
+
+    def set_candidate_workdir(self, path_workdir):
+        """Keep shared input paths while assigning only candidate-specific outputs."""
+        self.shared_workdir = self.workdir
+        self.workdir = pathlib.Path(path_workdir)
+        self.workdir.mkdir(parents=True, exist_ok=True)
+        self.path_forged_poly = self.workdir / "forged.poly"
+        self.path_manifest_forging = self.workdir / "candidate.manifest"
+        self._set_output_paths(self.workdir)
+
+    def _set_output_paths(self, path_workdir):
         self.path_folder_las = path_workdir / "04_las"
         self.path_folder_las.mkdir(parents=False, exist_ok=True)
         self.path_factor_base = self.path_folder_las / "factor_base.fb1.gz"
@@ -179,7 +191,11 @@ def runner_clean_all():
     config.clean_all()
 
 
-def load_config_for_runners(num_digits=None, path_workdir_root=None):
+def load_config_for_runners(
+    num_digits=None, path_workdir_root=None, *, candidate_workdir=None
+):
+    if candidate_workdir is not None:
+        return ConfigPipeline.unserialize(pathlib.Path(candidate_workdir))
     if num_digits is None:
         num_digits = int(sys.argv[1])
     if path_workdir_root is None:

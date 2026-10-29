@@ -129,33 +129,33 @@ def logged_step(step, *, baseline=False):
             num_digits = arguments.get("num_digits")
             if num_digits is None:
                 num_digits = int(sys.argv[1])
-            root = next(
-                (
-                    arguments[key]
-                    for key in (
-                        "path_workdir_root_override",
-                        "path_workdir_root",
-                        "path_workdir",
-                    )
-                    if arguments.get(key) is not None
-                ),
-                None,
-            )
-            if root is None:
-                try:
-                    root = os.environ["PATH_WORKDIR"]
-                except KeyError:
-                    raise OSError(
-                        "Environment Variable PATH_WORKDIR is not set"
-                    ) from None
-            suffix = "_baseline" if baseline else ""
+            candidate_workdir = arguments.get("candidate_workdir")
+            if candidate_workdir is not None:
+                workdir = Path(candidate_workdir)
+            else:
+                root = next(
+                    (
+                        arguments[key]
+                        for key in (
+                            "path_workdir_root_override",
+                            "path_workdir_root",
+                            "path_workdir",
+                        )
+                        if arguments.get(key) is not None
+                    ),
+                    None,
+                )
+                if root is None:
+                    try:
+                        root = os.environ["PATH_WORKDIR"]
+                    except KeyError:
+                        raise OSError(
+                            "Environment Variable PATH_WORKDIR is not set"
+                        ) from None
+                suffix = "_baseline" if baseline else ""
+                workdir = Path(root) / f"{num_digits}{suffix}"
             timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
-            logfile = (
-                Path(root)
-                / f"{num_digits}{suffix}"
-                / "logs"
-                / f"{step}_{timestamp}_{uuid4().hex}.log"
-            )
+            logfile = workdir / "logs" / f"{step}_{timestamp}_{uuid4().hex}.log"
             cado_log_token = _CADO_LOG_WORKDIR.set(logfile.parent.parent)
             states = []
             for name in LOGGER_NAMES:

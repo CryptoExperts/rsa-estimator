@@ -7,6 +7,13 @@ from pathlib import Path
 from baseline import report as baseline_report
 from rsa_estimator.logging import logged_step
 from rsa_estimator.pipeline import report as pipeline_report
+from rsa_estimator.pipeline.candidates import (
+    load_candidate_results,
+    load_candidate_config,
+    compile_failed_candidate_report,
+    candidate_failed,
+    candidate_timings,
+)
 from rsa_estimator.theory_data import THEORY_KEYS, load_theory_data, report_metrics
 
 LOGGER = logging.getLogger(__name__)
@@ -145,6 +152,12 @@ def compile_candidates_comparison(
             + " | ".join("N/A" if value is None else str(value) for value in values)
             + " |"
         )
+    statuses = [record.get("status", "completed") for record, _, _ in candidates] + [
+        "completed"
+    ]
+    if theory is not None:
+        statuses.append("N/A")
+    rows.insert(0, "| Status | " + " | ".join(statuses) + " |")
     rule = (
         "highest Murphy E"
         if ranking == "highest"
@@ -156,6 +169,11 @@ def compile_candidates_comparison(
         "## All candidates\n\n" + "\n".join([header, separator, *rows]) + "\n"
     ]
     for rank, (record, data, timings) in enumerate(candidates, 1):
+        if candidate_failed(record):
+            sections.append(
+                f"## Candidate {record['id']} (rank {rank})\n\n{compile_failed_candidate_report(record)}"
+            )
+            continue
         section = compile_comparison(
             digits, data, baseline, timings, baseline_timings, theory=theory
         )
@@ -199,12 +217,12 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
                 rank,
                 len(selection["candidates"]),
             )
-            candidate = type(pipeline).unserialize(Path(record["root"]) / str(digits))
+            candidate = load_candidate_config(pipeline, record)
             candidates.append(
                 (
                     record,
-                    pipeline_report.load_data_from_manifests(candidate),
-                    pipeline_report.load_timings_estimator(candidate),
+                    load_candidate_results(candidate, record),
+                    candidate_timings(candidate, record),
                 )
             )
         result = compile_candidates_comparison(

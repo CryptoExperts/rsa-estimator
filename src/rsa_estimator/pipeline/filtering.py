@@ -71,18 +71,24 @@ def run_purge(
         config.n_threads,
     )
 
+    purge_error = None
     try:
         purge(config.path_log_purge, args_purge)
-    except PurgeError:
-        LOGGER.warning(
-            "Purge returned the 2 error code: there is probably something wrong with the excess"
-        )
+    except PurgeError as exc:
+        purge_error = exc
 
-    sizes = parse_excess_purge(config.path_log_purge)
+    try:
+        sizes = parse_excess_purge(config.path_log_purge)
+    except ValueError as exc:
+        if purge_error is not None:
+            raise purge_error
+        raise PurgeError(exc) from exc
     update_manifest(config, "filtering", dict=sizes)
+    if purge_error is not None:
+        raise purge_error
     if sizes["excess"] < 0:
         LOGGER.error(f"Negative excess({sizes['excess']}): no way to build a matrix")
-        raise NegativeExcess
+        raise NegativeExcess(f"Purge produced negative excess: {sizes['excess']}")
 
 
 def run_merge(config):
@@ -109,8 +115,15 @@ def run_replay(config):
 
 
 @logged_step("08_filtering", baseline=False)
-def runner_filtering(num_digits=None, path_workdir_root=None):
-    config = load_config_for_runners(num_digits, path_workdir_root)
+def runner_filtering(
+    num_digits=None, path_workdir_root=None, *, candidate_workdir=None
+):
+    if candidate_workdir is None:
+        config = load_config_for_runners(num_digits, path_workdir_root)
+    else:
+        config = load_config_for_runners(
+            num_digits, path_workdir_root, candidate_workdir=candidate_workdir
+        )
 
     run_filtering(config)
 

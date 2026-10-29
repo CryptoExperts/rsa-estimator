@@ -79,13 +79,19 @@ def run_one_iteration_of_krylov_on_one_block(config):
         data = parse_log_krylov(config.path_log_krylov)
     except ValueError:
         LOGGER.error(f"Cannot parse the log file at {config.path_log_krylov}")
+        raise
     LOGGER.info(f"One iteration of Krylov took {data['total_time']} seconds")
     update_manifest(config, "linalg", dict=data)
 
 
 @logged_step("09_linalg", baseline=False)
-def runner_linalg(num_digits=None, path_workdir_root=None):
-    config = load_config_for_runners(num_digits, path_workdir_root)
+def runner_linalg(num_digits=None, path_workdir_root=None, *, candidate_workdir=None):
+    if candidate_workdir is None:
+        config = load_config_for_runners(num_digits, path_workdir_root)
+    else:
+        config = load_config_for_runners(
+            num_digits, path_workdir_root, candidate_workdir=candidate_workdir
+        )
     assert config.path_matrix_bin.exists()
     shape, density = read_matrix_properties(config)
     LOGGER.info(f"Matrix has shape {shape} and density {density}")

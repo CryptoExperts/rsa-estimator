@@ -92,9 +92,16 @@ def _path_hint_table(config):
 
 
 @logged_step("05_las_duplicate_removal", baseline=False)
-def runner_las_duplicate_removal(num_digits=None, path_workdir_root=None):
+def runner_las_duplicate_removal(
+    num_digits=None, path_workdir_root=None, *, candidate_workdir=None
+):
     """Measure unique relations with CADO duplicate removal enabled."""
-    config = load_config_for_runners(num_digits, path_workdir_root)
+    if candidate_workdir is None:
+        config = load_config_for_runners(num_digits, path_workdir_root)
+    else:
+        config = load_config_for_runners(
+            num_digits, path_workdir_root, candidate_workdir=candidate_workdir
+        )
     run_las_duplicate_removal(
         config, config.path_forged_poly, config.path_forged_relations_unique
     )
