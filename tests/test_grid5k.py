@@ -21,6 +21,7 @@ spec.loader.exec_module(api)
         ("estimation", "timings", ["las_2_sided", "las_1_sided"]),
         ("baseline", "sizes", ["baseline_report"]),
         ("baseline", "timings", ["baseline_las_2_sided", "baseline_las_1_sided"]),
+        ("comparison", "sizes", ["report_comparison"]),
     ],
 )
 @pytest.mark.parametrize("extra", [[], ["5", "highest"]])
@@ -30,8 +31,13 @@ def test_launcher_routes_inside_docker(
 ):
     if digits == 308 and (workflow, mode) != ("estimation", "sizes"):
         pytest.skip("Prospective supports only estimation/sizes")
-    if extra and (workflow, mode) != ("estimation", "sizes"):
-        pytest.skip("Multi-candidate runs only apply to estimation/sizes")
+    if extra and (workflow, mode) not in (
+        ("estimation", "sizes"),
+        ("comparison", "sizes"),
+    ):
+        pytest.skip(
+            "Multi-candidate runs require estimation or comparison in sizes mode"
+        )
     launcher = tmp_path / "run_grid5k.sh"
     launcher.write_text((ROOT / "docker/run_grid5k.sh").read_text())
     (tmp_path / "rsa-estimator.tar.gz").touch()
@@ -136,12 +142,13 @@ def test_api_reports_bad_responses(monkeypatch, capsys, response):
     assert "Unexpected API response" in capsys.readouterr().err
 
 
-def test_candidate_api_payload():
+@pytest.mark.parametrize("workflow", ["estimation", "comparison"])
+def test_candidate_api_payload(workflow):
     args = api.parse_args(
         [
             "250",
             "--workflow",
-            "estimation",
+            workflow,
             "--mode",
             "sizes",
             "--cluster",
@@ -153,7 +160,7 @@ def test_candidate_api_payload():
         ]
     )
     payload = api.build_payload(args)
-    assert payload["command"] == "bash ./run_grid5k.sh 250 estimation sizes 5 highest"
+    assert payload["command"] == f"bash ./run_grid5k.sh 250 {workflow} sizes 5 highest"
     assert "top5_highest" in payload["name"]
 
 
@@ -165,6 +172,7 @@ def test_candidate_api_payload():
         ("estimation", "sizes", "0", "reference"),
         ("estimation", "sizes", "1", "highest"),
         ("estimation", "sizes", "5", "invalid"),
+        ("comparison", "timings", "1", "reference"),
     ],
 )
 def test_invalid_candidate_options(workflow, mode, count, ranking):

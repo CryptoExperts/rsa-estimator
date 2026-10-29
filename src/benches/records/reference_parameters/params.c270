@@ -28,8 +28,14 @@ tasks.polyselect.nrkeep = 100
 # Sieve
 ###########################################################################
 
-tasks.lim0 = 4294967295
-tasks.lim1 = 4294967295
+# The following parameters triggers an integer overflow at cado-nfs/sieve/las-reduce-plattice-production-asm.hpp:239, so we divide them by 2
+#tasks.lim0 = 4294967295
+#tasks.lim1 = 4294967295
+
+tasks.lim0 = 2147483647
+tasks.lim1 = 2147483647
+
+
 tasks.lpb0 = 37
 tasks.lpb1 = 40
 tasks.sieve.mfb0 = 74

@@ -3,7 +3,7 @@
 set -euo pipefail
 
 if [[ $# -lt 3 || $# -gt 5 || ! $1 =~ ^[0-9]*[1-9][0-9]*$ ]]; then
-    echo "Usage: $0 NUM_DIGITS {estimation|baseline} {sizes|timings} [N_CANDIDATES [reference|highest]]" >&2
+    echo "Usage: $0 NUM_DIGITS {estimation|baseline|comparison} {sizes|timings} [N_CANDIDATES [reference|highest]]" >&2
     exit 1
 fi
 
@@ -30,8 +30,8 @@ if [[ $CANDIDATE_ORDER != reference && $CANDIDATE_ORDER != highest ]]; then
     echo "Candidate ranking must be reference or highest" >&2
     exit 1
 fi
-if [[ $CANDIDATE_COUNT != 1 && $2:$3 != estimation:sizes ]]; then
-    echo "Multiple candidates require workflow estimation and mode sizes" >&2
+if [[ $CANDIDATE_COUNT != 1 && $2:$3 != estimation:sizes && $2:$3 != comparison:sizes ]]; then
+    echo "Multiple candidates require workflow estimation or comparison and mode sizes" >&2
     exit 1
 fi
 if [[ $CANDIDATE_COUNT == 1 && $CANDIDATE_ORDER != reference && $NUM_DIGITS != 308 ]]; then
@@ -43,6 +43,7 @@ case "$2:$3" in
     estimation:timings) targets=(las_2_sided las_1_sided) ;;
     baseline:sizes) targets=(baseline_report) ;;
     baseline:timings) targets=(baseline_las_2_sided baseline_las_1_sided) ;;
+    comparison:sizes) targets=(report_comparison) ;;
     *) echo "Invalid workflow or mode: $2 $3" >&2; exit 1 ;;
 esac
 if [[ $NUM_DIGITS == 308 ]]; then

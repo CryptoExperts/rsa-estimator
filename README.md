@@ -176,6 +176,7 @@ bash run_grid5k.sh 250 baseline timings
 | `estimation` | `timings` | `las_2_sided las_1_sided` |
 | `baseline` | `sizes` | `baseline_report` (scoring, duplicate removal → filtering → BWC → report) |
 | `baseline` | `timings` | `baseline_las_2_sided baseline_las_1_sided` |
+| `comparison` | `sizes` | `report_comparison` (estimation + baseline + all reports) |
 
 Mode `sizes` excludes the two-sided and one-sided timing benchmarks.
 Make builds missing prerequisites for the selected targets. The cluster is chosen
@@ -296,3 +297,19 @@ Remove `--dry-run` to submit. Ranking defaults to `highest` for this study.
 Baseline and timings modes are unavailable for 308: there is no reference
 polynomial and the supplied parameters do not define the one-sided batch settings.
 Deploy the updated launcher and rebuild the image with the prospective files.
+
+
+To submit estimation, baseline, and the comparison report as one Grid’5000 job:
+
+```bash
+python3 docker/api.py 250 --workflow comparison --mode sizes --cluster grdix \
+  --n-candidates 5 --candidate-ranking highest
+```
+
+Omit the candidate options for the default run, or add `--dry-run` to preview the
+submission. The launcher runs `make report_comparison` inside Docker, building
+missing estimation and baseline results before generating all reports. The
+comparison includes all saved candidates and optional published results. Workflow
+`comparison` accepts only mode `sizes` and requires baseline data/configuration;
+it is unavailable for the prospective 308-digit study. Deploy the updated
+`run_grid5k.sh` before using this workflow.

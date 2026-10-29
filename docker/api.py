@@ -1,4 +1,4 @@
-"""Submit a baseline or estimation job to Grid'5000."""
+"""Submit estimation, baseline, or combined comparison jobs to Grid'5000."""
 
 import argparse
 import getpass
@@ -22,7 +22,12 @@ def positive_int(value):
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("num_digits", type=positive_int)
-    parser.add_argument("--workflow", choices=("estimation", "baseline"), required=True)
+    parser.add_argument(
+        "--workflow",
+        choices=("estimation", "baseline", "comparison"),
+        required=True,
+        help="comparison runs estimation and baseline, then compares their reports",
+    )
     parser.add_argument(
         "--mode",
         choices=("sizes", "timings"),
@@ -34,7 +39,7 @@ def parse_args(argv=None):
         "--n-candidates",
         type=positive_int,
         default=1,
-        help="Number of forged candidates (estimation workflow, sizes mode only)",
+        help="Number of forged candidates (estimation or comparison workflow, sizes mode only)",
     )
     parser.add_argument(
         "--candidate-ranking",
@@ -50,6 +55,8 @@ def parse_args(argv=None):
         help="Print the job payload without submitting",
     )
     args = parser.parse_args(argv)
+    if args.workflow == "comparison" and args.mode != "sizes":
+        parser.error("--workflow comparison requires --mode sizes")
     prospective = args.num_digits == 308
     if prospective and (args.workflow, args.mode) != ("estimation", "sizes"):
         parser.error(
@@ -61,11 +68,12 @@ def parse_args(argv=None):
         )
     if args.candidate_ranking is None:
         args.candidate_ranking = "highest" if prospective else "reference"
-    if args.n_candidates != 1 and (args.workflow, args.mode) != (
-        "estimation",
-        "sizes",
+    if args.n_candidates != 1 and (
+        args.workflow not in ("estimation", "comparison") or args.mode != "sizes"
     ):
-        parser.error("--n-candidates requires --workflow estimation --mode sizes")
+        parser.error(
+            "--n-candidates requires --workflow estimation or comparison and --mode sizes"
+        )
     if (
         args.candidate_ranking != "reference"
         and args.n_candidates == 1
