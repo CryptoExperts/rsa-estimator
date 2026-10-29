@@ -23,3 +23,7 @@ push:
 	scp  ${USER_KRAKEN}@${URL_KRAKEN}:${WORKDIR_KRAKEN}/${NAME_IMAGE}.tar.gz /tmp
 	scp -J ${USER_GRID5K}@${URL_ACCESS_GRID5K} /tmp/${NAME_IMAGE}.tar.gz ${USER_GRID5K}@${SITE_GRID5K}:${WORKDIR_GRID5K}
 	scp -J ${USER_GRID5K}@${URL_ACCESS_GRID5K} run_grid5k.sh ${USER_GRID5K}@${SITE_GRID5K}:${WORKDIR_GRID5K}
+
+mount:
+	mkdir -p ../workdir_grid5k
+	sshfs -o ssh_command="ssh -J ${USER_GRID5K}@${URL_ACCESS_GRID5K}" -o idmap=user -o transform_symlinks -o no_contain_symlinks ${USER_GRID5K}@${SITE_GRID5K}:${WORKDIR_GRID5K}/workdir/ ../workdir_grid5k/
