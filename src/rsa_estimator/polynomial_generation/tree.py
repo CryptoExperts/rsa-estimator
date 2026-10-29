@@ -1,6 +1,7 @@
 import logging
+from collections import Counter
 from math import log
-from random import sample
+from random import random, sample
 
 from galois import factors, next_prime
 
@@ -83,6 +84,8 @@ def recurse_gen(
     threshold,
     degree,
     projective_primes,
+    prefix_visits,
+    seen_paths,
 ):
     p = primes_set[index_p]
     if current_alpha + current_bound_min > target_alpha:
@@ -102,8 +105,11 @@ def recurse_gen(
     current_bound_max -= bounds_partial_alpha[1]
 
     if index_p + 1 == len(primes_set):
-        if abs(current_alpha - target_alpha) < threshold:
-            yield (current_path, current_alpha)
+        if (
+            abs(current_alpha - target_alpha) < threshold
+            and tuple(current_path) not in seen_paths
+        ):
+            return (current_path, current_alpha)
         else:
             LOGGER.debug(
                 f"Rejected path {current_path} with alpha = {current_alpha}. target_alpha was {target_alpha}"
@@ -114,7 +120,7 @@ def recurse_gen(
         p = primes_set[index_p + 1]
 
     range_q = list(range(min(degree + 1 - int(p in projective_primes), p - 1)))
-    range_q = sample(range_q, k=len(range_q))
+    range_q = order_children(current_path, range_q, prefix_visits)
 
     for q_p2 in range_q:  # we skip q_p = degree - 1 because impossible to have only d-1 root without having one more. Also we always ket one element of Z_p non root for the resultant forging. Additionally, if p is projective, we have the head coefficient os zero mod p so we need to remove one root.
         if q_p2 == degree - 1 - int(p in projective_primes):
@@ -123,7 +129,7 @@ def recurse_gen(
         if (degree, q_p2, p) in [(5, 3, 5), (5, 5, 7)]:
             continue
         try:
-            yield from recurse_gen(
+            return recurse_gen(
                 current_path + [q_p2],
                 index_p + 1,
                 q_p2,
@@ -135,6 +141,8 @@ def recurse_gen(
                 threshold,
                 degree,
                 projective_primes,
+                prefix_visits,
+                seen_paths,
             )
         except SignalPruning:
             continue
@@ -142,17 +150,29 @@ def recurse_gen(
     raise SignalPruning
 
 
-def build_full_tree_gen(target_alpha, primes_set, threshold, degree, projective_primes):
+def build_full_tree_gen(
+    target_alpha,
+    primes_set,
+    threshold,
+    degree,
+    projective_primes,
+    prefix_visits,
+    seen_paths,
+):
     bound_min, bound_max = compute_full_bounds_alpha(
         primes_set, degree, projective_primes
     )
     p = primes_set[0]
-    for q_p in range(min(degree, p - 1), -1, -1):
+
+    range_q = list(range(min(degree, p - 1), -1, -1))
+    range_q = order_children([], range_q, prefix_visits)
+
+    for q_p in range_q:
         # weird edge case that does not produce any candidate
         if degree == 6 and 2 in projective_primes and q_p == 1:
             continue
         try:
-            yield from recurse_gen(
+            return recurse_gen(
                 [q_p],
                 0,
                 q_p,
@@ -164,6 +184,8 @@ def build_full_tree_gen(target_alpha, primes_set, threshold, degree, projective_
                 threshold,
                 degree,
                 projective_primes,
+                prefix_visits,
+                seen_paths,
             )
         except SignalPruning:
             continue
@@ -172,6 +194,24 @@ def build_full_tree_gen(target_alpha, primes_set, threshold, degree, projective_
 class NoValidPaths(Exception):
     def __init__(self, message):
         super().__init__(message)
+
+
+def order_children(current_path, choices, prefix_visits):
+    prefix = tuple(current_path)
+    return sorted(
+        choices,
+        key=lambda q: (
+            prefix_visits[prefix + (q,)],
+            random(),
+        ),
+    )
+
+
+def record_path(path, seen_paths, prefix_visits):
+    path = tuple(path)
+    seen_paths.add(path)
+    for depth in range(1, len(path) + 1):
+        prefix_visits[path[:depth]] += 1
 
 
 def all_paths(target_alpha, primes_set, degree, projective_primes, alpha_tolerance):
@@ -189,10 +229,21 @@ def all_paths(target_alpha, primes_set, degree, projective_primes, alpha_toleran
         LOGGER.error(msg)
         raise NoValidPaths(msg)
     LOGGER.info(f"Starting going through the tree. The tolerance is {alpha_tolerance}")
-    return build_full_tree_gen(
-        target_alpha,
-        primes_set,
-        alpha_tolerance,
-        degree,
-        projective_primes=projective_primes,
-    )
+
+    # we launch several search. In each, we randomize the order of exploration and yield a path
+    prefix_visits = Counter()
+    seen_paths = set()
+    while 1:
+        path = build_full_tree_gen(
+            target_alpha,
+            primes_set,
+            alpha_tolerance,
+            degree,
+            projective_primes,
+            prefix_visits,
+            seen_paths,
+        )
+        if path is None:
+            return
+        record_path(tuple(path[0]), seen_paths, prefix_visits)
+        yield path

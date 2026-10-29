@@ -1,7 +1,8 @@
 import itertools
+import json
 import logging
 import os
-from math import gcd, prod, sqrt
+from math import gcd, isfinite, prod, sqrt
 from random import sample
 
 import galois
@@ -225,7 +226,8 @@ def format_output(
     if resultant < 0:
         resultant_factorization = "-1 x " + resultant_factorization
 
-    polynomial.compute_score()
+    if polynomial.stats is None:
+        polynomial.compute_score()
 
     return f"""# Crafted polynomial:
 {polynomial.to_string()}
@@ -296,6 +298,13 @@ def gen_candidate_polynomials_main(
     bound_p,
     smallest_divisor_resultant=None,
 ):
+    for name, value in (
+        ("n_paths", n_paths),
+        ("n_max_candidates_per_path", n_max_candidates_per_path),
+    ):
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+            raise ValueError(f"{name} must be a positive integer")
+
     ad = precomputed_coeffs[-1]
 
     original_g_coeffs = g_coeffs
@@ -320,8 +329,6 @@ def gen_candidate_polynomials_main(
     for q_ps, alpha_attained in paths:
         counter_candidates_per_path = 0
         path_has_produced = False
-        if counter_path >= n_paths:
-            return
         LOGGER.debug(
             f"""One valid path found with roots: {[f"{p}:{qp}" for qp, p in zip(q_ps, primes_set)]}; alpha_attained: {alpha_attained}"""
         )
@@ -334,8 +341,6 @@ def gen_candidate_polynomials_main(
         )
 
         for candidate in candidates:
-            if counter_candidates_per_path >= n_max_candidates_per_path:
-                break
             LOGGER.debug(f"Trying the candidate : {candidate}")
             for signs, coeffs_low_degrees, updated_skew in level_coeffs_low_degree(
                 candidate[: degree + 1 - len(precomputed_coeffs)],
@@ -376,27 +381,44 @@ def gen_candidate_polynomials_main(
                             f_coeffs, g_coeffs[0], g_coeffs[1]
                         )
                         LOGGER.debug(f"One candidate found. For q_ps = {q_ps}")
-                        candidate = PolynomialPair(
+                        polynomial = PolynomialPair(
                             abs(int(resultant)), f_coeffs, g_coeffs, updated_skew
                         )  # I put an abs beccause cado cannot parse negative values for n
 
                         path_has_produced = True
+                        counter_candidates_per_path += 1
                         yield {
-                            "polynomial": candidate,
+                            "polynomial": polynomial,
                             "target_alpha": target_alpha,
                             "alpha_beyond": alpha_beyond,
                             "signs": signs,
                             "resultant": resultant,
+                            "path_id": counter_path,
+                            "path_primes": [int(p) for p in primes_set],
+                            "path_roots": list(q_ps),
+                            "path_alpha": alpha_attained,
                         }
-                        counter_candidates_per_path += 1
+                        if counter_candidates_per_path >= n_max_candidates_per_path:
+                            break
                 else:
                     LOGGER.debug(
                         "The GCD of the coefficients of f is not 1. Trying the next candidate"
                     )
-            if path_has_produced:
-                LOGGER.debug("Counter path incermented")
-                counter_path += 1
+                if counter_candidates_per_path >= n_max_candidates_per_path:
+                    break
+            if counter_candidates_per_path >= n_max_candidates_per_path:
                 break
+
+        if path_has_produced:
+            counter_path += 1
+            LOGGER.info(
+                "Path %d/%d produced %d polynomial candidates",
+                counter_path,
+                n_paths,
+                counter_candidates_per_path,
+            )
+            if counter_path >= n_paths:
+                return
 
 
 def forge_polynomial(
@@ -416,33 +438,80 @@ def forge_polynomial(
 ):
     LOGGER.debug(f"Creating the folder {folder_candidates} to store the candidates")
     os.makedirs(folder_candidates, exist_ok=True)
+    candidates = gen_candidate_polynomials_main(
+        degree,
+        target_alpha,
+        target_lognorm,
+        g_coeffs,
+        precomputed_coeffs,
+        skew,
+        original_low_degree_coeffs,
+        n_paths,
+        n_max_candidates_per_path,
+        alpha_tolerance,
+        bound_p,
+        smallest_divisor_resultant,
+    )
     counter = 0
-    for i, candidate in enumerate(
-        gen_candidate_polynomials_main(
-            degree,
-            target_alpha,
-            target_lognorm,
-            g_coeffs,
-            precomputed_coeffs,
-            skew,
-            original_low_degree_coeffs,
-            n_paths,
-            n_max_candidates_per_path,
-            alpha_tolerance,
-            bound_p,
-            smallest_divisor_resultant,
-        )
+    for i, (path_id, group) in enumerate(
+        itertools.groupby(candidates, key=lambda candidate: candidate["path_id"])
     ):
+        winner = None
+        best_murphy_e = -float("inf")
+        tested = 0
+        winner_index = None
+        for candidate in group:
+            polynomial = candidate["polynomial"]
+            polynomial.compute_score()
+            murphy_e = polynomial.stats.MurphyE
+            if not isfinite(murphy_e):
+                raise ValueError(f"Non-finite Murphy E on path {path_id}")
+            tested += 1
+            if winner is None or murphy_e > best_murphy_e:
+                winner = candidate
+                best_murphy_e = murphy_e
+                winner_index = tested - 1
+
         current_folder = os.path.join(folder_candidates, f"{i}")
         os.makedirs(current_folder, exist_ok=True)
 
         outfile = os.path.join(current_folder, "forged.poly")
-        content = format_output(**candidate)
-
-        LOGGER.debug(
-            f"Candidate {i} has been stored in {outfile}! TODO: Add more infos about the candidate in this log message."
+        content = format_output(
+            **{
+                key: winner[key]
+                for key in (
+                    "polynomial",
+                    "target_alpha",
+                    "alpha_beyond",
+                    "signs",
+                    "resultant",
+                )
+            }
         )
+
         with open(outfile, "w") as f:
             f.write(content)
+        with open(os.path.join(current_folder, "path.json"), "w") as f:
+            json.dump(
+                {
+                    "path_id": path_id,
+                    "path_primes": winner["path_primes"],
+                    "path_roots": winner["path_roots"],
+                    "path_alpha": winner["path_alpha"],
+                    "n_candidates_tested": tested,
+                    "winner_candidate_index": winner_index,
+                    "MurphyE": best_murphy_e,
+                },
+                f,
+                indent=2,
+            )
+        LOGGER.info(
+            "Path %d: kept candidate %d of %d (Murphy E %.6g); saved to %s",
+            path_id,
+            winner_index + 1,
+            tested,
+            best_murphy_e,
+            outfile,
+        )
         counter += 1
     return counter

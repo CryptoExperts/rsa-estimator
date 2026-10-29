@@ -58,6 +58,17 @@ def rank_candidates(config, ranking):
                 "E-score": stats.E,
             }
         )
+        metadata_path = path.parent / "path.json"
+        if metadata_path.exists():
+            metadata = json.loads(metadata_path.read_text())
+            for key in (
+                "path_id",
+                "path_primes",
+                "path_roots",
+                "path_alpha",
+                "n_candidates_tested",
+            ):
+                candidates[-1][key] = metadata[key]
     candidates.sort(
         key=lambda item: (
             abs(item["MurphyE"] - target) if target is not None else -item["MurphyE"],
@@ -130,6 +141,15 @@ def compile_candidate_report(config, records, ranking):
             for line in report.splitlines()
         )
         details.append(f"## Candidate {record['id']} (rank {rank})\n\n{report}")
+        if "path_roots" in stats:
+            roots = ", ".join(
+                f"{prime}:{roots}"
+                for prime, roots in zip(stats["path_primes"], stats["path_roots"])
+            )
+            details[-1] += (
+                f"\nPath {stats['path_id']}: winner of {stats['n_candidates_tested']} candidates.\n\n"
+                f"Root counts (prime:count): {roots}.\n"
+            )
     rule = (
         "closest Murphy E to the reference polynomial"
         if ranking == "reference"

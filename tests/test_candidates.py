@@ -47,8 +47,21 @@ def mock_scores(monkeypatch):
 def test_rank_and_isolate(tmp_path, monkeypatch):
     config = make_config(tmp_path)
     mock_scores(monkeypatch)
+    (config.path_folder_candidates / "1/path.json").write_text(
+        json.dumps(
+            {
+                "path_id": 7,
+                "path_primes": [2, 3],
+                "path_roots": [0, 1],
+                "path_alpha": -8,
+                "n_candidates_tested": 50,
+            }
+        )
+    )
     ranked = candidates.rank_candidates(config, "reference")
     assert [x["id"] for x in ranked] == [1, 0, 2]
+    assert ranked[0]["path_id"] == 7
+    assert ranked[0]["n_candidates_tested"] == 50
     assert [x["id"] for x in candidates.rank_candidates(config, "highest")] == [2, 1, 0]
     root = candidates.candidate_root(config, ranked[0])
     isolated = candidates.prepare_candidate(config, ranked[0], root)

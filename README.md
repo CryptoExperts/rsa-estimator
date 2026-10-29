@@ -313,3 +313,23 @@ comparison includes all saved candidates and optional published results. Workflo
 `comparison` accepts only mode `sizes` and requires baseline data/configuration;
 it is unavailable for the prospective 308-digit study. Deploy the updated
 `run_grid5k.sh` before using this workflow.
+
+### One winner per root path
+
+Forging evaluates up to `n_max_candidates_per_path` polynomial pairs for each
+productive root path and saves only the pair with the **highest Murphy E**.
+`n_paths` limits the number of productive paths, so at most `n_paths` candidates
+are saved. A path can yield fewer pairs when its search is exhausted.
+
+Each winner is stored in `03_forging/candidates/<id>/forged.poly`, with a
+`path.json` recording the primes, root counts, attained alpha, number of evaluated
+pairs, and winning pair's score/index. Ties keep the first candidate encountered.
+The high-level selection ranks these path winners using its existing rule:
+closest Murphy E to the reference when present, highest Murphy E otherwise.
+The `n_candidates` forging-manifest field now counts saved path winners.
+Multi-candidate reports retain the winners' path metadata.
+
+To benchmark five winners, configure `n_paths` to at least five before running
+`make pipeline N_CANDIDATES=5 NUM_DIGITS=250`. Raising `N_CANDIDATES` alone does
+not increase the number of paths generated during forging. Existing saved
+results are unchanged until forging is rerun.
