@@ -30,7 +30,7 @@
     "n_max_candidates_per_path": 50,
 
     // Set the the degree of the rotation polynomials considered in the rotation gain estimator
-    "degree_lambda": 2,
+    "degree_lambda": 1,
 
     // Set the margin tolerated by the rotation gain algorithm
     "norm_margin": 0.2, //default in ado: 0.2
