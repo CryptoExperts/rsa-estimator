@@ -19,9 +19,9 @@ spec.loader.exec_module(api)
     [
         ("estimation", "sizes", ["pipeline"]),
         ("estimation", "timings", ["las_2_sided", "las_1_sided"]),
-        ("baseline", "sizes", ["baseline_report"]),
+        ("baseline", "sizes", ["baseline_sizes"]),
         ("baseline", "timings", ["baseline_las_2_sided", "baseline_las_1_sided"]),
-        ("comparison", "sizes", ["report_comparison"]),
+        ("comparison", "sizes", ["comparison"]),
     ],
 )
 @pytest.mark.parametrize("extra", [[], ["5", "highest"]])

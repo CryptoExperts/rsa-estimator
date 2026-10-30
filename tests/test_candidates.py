@@ -161,7 +161,7 @@ def test_run_resume_and_report(tmp_path, monkeypatch):
         in comparison
     )
     assert "| Relations per special-q | 5 | 5 | 4 | 9 |" in comparison
-    assert "| Matrix columns | 90 | 90 | 95 | N/A |" in comparison
+    assert "| Matrix columns | 90 | 90 | 95 | - |" in comparison
     assert "| Matrix rows | 100 | 100 | 110 | 120 |" in comparison
     (theory_dir / "250.json").unlink()
     report_comparison.runner_build_report.__wrapped__(250, tmp_path)
@@ -283,7 +283,7 @@ def test_purge_failure_continues_and_reports_partial_results(
     )
     assert "purge_failed" in comparison
     assert "| 999 |" not in comparison
-    assert "| Matrix rows | N/A |" in comparison
+    assert "| Matrix rows | - |" in comparison
     assert "Published" in comparison
     assert "Purge failed" in comparison
     assert "Candidate 0 (rank 3)" in comparison

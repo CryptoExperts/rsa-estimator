@@ -33,6 +33,8 @@ PIPELINE_TARGETS := \
 	baseline_report \
 	report \
 	report_comparison \
+	comparison \
+	baseline_sizes \
 	baseline_linalg\
 	clean_all \
 	clean_polyselect \
@@ -132,7 +134,19 @@ run_notebooks_client:
 # User-facing pipeline targets
 # ----------------------------------------------------------------------
 
-pipeline: report
+ifeq ($(N_CANDIDATES),1)
+pipeline: $(LINALG_STAMP)
+	$(UV_RUN) report $(NUM_DIGITS)
+else
+pipeline: $(FORGING_STAMP)
+	N_CANDIDATES=$(N_CANDIDATES) CANDIDATE_RANKING=$(CANDIDATE_RANKING) $(UV_RUN) pipeline_candidates $(NUM_DIGITS)
+endif
+
+baseline_sizes: $(BASELINE_SCORE_STAMP) $(BASELINE_LINALG_STAMP)
+	$(UV_RUN) report_baseline $(NUM_DIGITS)
+
+comparison: pipeline baseline_sizes
+	$(UV_RUN) report_comparison $(NUM_DIGITS)
 
 estimations: las_duplicate_removal las_2_sided las_1_sided linalg
 	N_CANDIDATES=$(N_CANDIDATES) $(UV_RUN) report $(NUM_DIGITS)
@@ -312,23 +326,13 @@ prospective:
 
 .PHONY: baseline_filtering baseline setup_baseline baseline_score baseline_las_duplicate_removal baseline_las_2_sided baseline_las_1_sided baseline_linalg
 
-.PHONY: report baseline_report
-ifeq ($(N_CANDIDATES),1)
-ifneq ($(wildcard $(DATA_DIR)/candidate_comparison.json),)
+.PHONY: report baseline_report report_comparison baseline_sizes comparison
+# Report existing results, including incomplete experiments, without computing.
 report:
 	$(UV_RUN) report $(NUM_DIGITS)
-else
-report: $(LINALG_STAMP)
-	N_CANDIDATES=$(N_CANDIDATES) $(UV_RUN) report $(NUM_DIGITS)
-endif
-else
-report: $(FORGING_STAMP)
-	N_CANDIDATES=$(N_CANDIDATES) CANDIDATE_RANKING=$(CANDIDATE_RANKING) $(UV_RUN) pipeline_candidates $(NUM_DIGITS)
-endif
 
-baseline_report: $(BASELINE_SCORE_STAMP) $(BASELINE_LINALG_STAMP)
+baseline_report:
 	$(UV_RUN) report_baseline $(NUM_DIGITS)
 
-.PHONY: report_comparison
 report_comparison: report baseline_report
 	N_CANDIDATES=$(N_CANDIDATES) $(UV_RUN) report_comparison $(NUM_DIGITS)

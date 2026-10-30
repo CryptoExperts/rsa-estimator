@@ -4,6 +4,8 @@ import json
 import os
 from importlib.resources import files
 from pathlib import Path
+from numbers import Real
+from math import isfinite
 
 THEORY_KEYS = {
     "Lognorm": "lognorm",
@@ -39,20 +41,43 @@ def load_theory_data(num_digits):
     return data
 
 
+def report_section(data, label):
+    value = data.get(label)
+    return value if isinstance(value, dict) else {}
+
+
+def numeric(value):
+    return isinstance(value, Real) and not isinstance(value, bool) and isfinite(value)
+
+
+def optional_sum(left, right):
+    return left + right if numeric(left) and numeric(right) else None
+
+
+def report_cell(value):
+    """Missing values are distinct from legitimate zero results."""
+    return "-" if value is None else str(value)
+
+
 def report_metrics(data, *, baseline=False):
-    polynomial = data["score" if baseline else "forging"]
-    matrix = data.get("linalg", {})
-    las = data.get("las", {})
+    data = data if isinstance(data, dict) else {}
+    polynomial = report_section(data, "score" if baseline else "forging")
+    matrix = report_section(data, "linalg")
+    las = report_section(data, "las")
+    shape = matrix.get("shape")
+    if not isinstance(shape, (list, tuple)):
+        shape = []
+    e_score = polynomial.get("E-score")
+    if e_score is None:
+        e_score = optional_sum(polynomial.get("lognorm"), polynomial.get("alpha"))
     return {
-        "Lognorm": polynomial["lognorm"],
-        "Alpha": polynomial["alpha"],
-        "E-score": polynomial.get(
-            "E-score", polynomial["lognorm"] + polynomial["alpha"]
-        ),
+        "Lognorm": polynomial.get("lognorm"),
+        "Alpha": polynomial.get("alpha"),
+        "E-score": e_score,
         "Relations per special-q": las.get("avg_relations"),
         "Estimated unique relations": las.get("total_estimated_unique_relations"),
-        "Matrix rows": matrix.get("shape", [None, None])[0],
-        "Matrix columns": matrix.get("shape", [None, None])[1],
+        "Matrix rows": shape[0] if len(shape) > 0 else None,
+        "Matrix columns": shape[1] if len(shape) > 1 else None,
         "Matrix density": matrix.get("density"),
     }
 
@@ -63,9 +88,7 @@ def published_comparison(data, theory, *, baseline=False):
     rows = []
     for label, value in report_metrics(data, baseline=baseline).items():
         published = theory.get(THEORY_KEYS[label])
-        rows.append(
-            f"| {label} | {value if value is not None else 'N/A'} | {published if published is not None else 'N/A'} |"
-        )
+        rows.append(f"| {label} | {report_cell(value)} | {report_cell(published)} |")
     measured = (
         "Baseline (reference polynomial)"
         if baseline
@@ -77,5 +100,5 @@ def published_comparison(data, theory, *, baseline=False):
         "| --- | ---: | ---: |\n"
         + "\n".join(rows)
         + "\n\nPublished values are reproduced from the supplied theory data. "
-        "N/A means the reference does not provide that metric.\n"
+        "A dash means that metric is unavailable.\n"
     )

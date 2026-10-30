@@ -41,9 +41,9 @@ fi
 case "$2:$3" in
     estimation:sizes) targets=(pipeline) ;;
     estimation:timings) targets=(las_2_sided las_1_sided) ;;
-    baseline:sizes) targets=(baseline_report) ;;
+    baseline:sizes) targets=(baseline_sizes) ;;
     baseline:timings) targets=(baseline_las_2_sided baseline_las_1_sided) ;;
-    comparison:sizes) targets=(report_comparison) ;;
+    comparison:sizes) targets=(comparison) ;;
     *) echo "Invalid workflow or mode: $2 $3" >&2; exit 1 ;;
 esac
 if [[ $NUM_DIGITS == 308 ]]; then

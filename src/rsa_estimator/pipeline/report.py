@@ -1,9 +1,18 @@
+import json
 import logging
 import re
 from pathlib import Path
 
 from rsa_estimator.logging import logged_step
-from rsa_estimator.theory_data import load_theory_data, published_comparison
+from rsa_estimator.theory_data import (
+    load_theory_data,
+    published_comparison,
+    report_metrics,
+    report_section,
+    report_cell,
+    optional_sum,
+    numeric,
+)
 
 from .config_pipeline import load_config_for_runners
 from .manifest import Manifest
@@ -15,27 +24,43 @@ def path_manifest(config, label):
     return getattr(config, f"path_manifest_{label}")
 
 
-def load_manifest(config, label):
-    path = path_manifest(config, label)
-    if path.exists():
-        return Manifest.load(label, path).dict
-    else:
-        raise FileNotFoundError
+def load_manifest(config, label, *, allow_missing=False):
+    path = getattr(config, f"path_manifest_{label}", None)
+    if path is None:
+        if allow_missing:
+            return {}
+        raise AttributeError(f"No manifest path configured for {label}")
+    try:
+        return Manifest.load(label, Path(path)).dict
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        if not allow_missing:
+            raise
+        if isinstance(exc, FileNotFoundError):
+            LOGGER.debug(
+                "No %s manifest at %s; report cells will be blank", label, path
+            )
+        else:
+            LOGGER.warning(
+                "Cannot read %s manifest at %s: %s; reporting available results",
+                label,
+                path,
+                exc,
+            )
+        return {}
 
 
-def load_data_from_manifests(config):
-    data = {
-        step: load_manifest(config, step)
-        for step in [
+def load_data_from_manifests(config, *, allow_missing=False):
+    return {
+        step: load_manifest(config, step, allow_missing=allow_missing)
+        for step in (
             "polyselect",
             "estimation",
             "forging",
             "las",
             "filtering",
             "linalg",
-        ]
+        )
     }
-    return data
 
 
 ESTIMATOR_STEPS = {
@@ -88,7 +113,6 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
 
     candidate_index = Path(config.workdir) / "candidate_comparison.json"
     if candidate_index.exists():
-        import json
         from .candidates import write_candidate_report
 
         selection = json.loads(candidate_index.read_text())
@@ -98,7 +122,7 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
         write_candidate_report(config, selection["candidates"], selection["ranking"])
         return
 
-    data = load_data_from_manifests(config)
+    data = load_data_from_manifests(config, allow_missing=True)
 
     data_timings = load_timings_estimator(config)
 
@@ -109,76 +133,85 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
     )
     report = compile_report(data, data_timings, theory=theory)
 
+    Path(config.path_report).parent.mkdir(parents=True, exist_ok=True)
     with open(config.path_report, "w") as f:
         f.write(report)
     LOGGER.info("Report saved to %s", config.path_report)
 
 
 def compile_report(data, data_timings=None, *, baseline=False, theory=None):
-    """Format pipeline results as Markdown headings and tables."""
+    """Format all available results, preserving missing cells as dashes."""
+    metrics = report_metrics(data, baseline=baseline)
     timing_rows = "\n".join(
-        f"| {step} | {seconds:.3f} |" if seconds is not None else f"| {step} | N/A |"
+        f"| {step} | {seconds:.3f} |" if numeric(seconds) else f"| {step} | - |"
         for step, seconds in (
             data_timings if data_timings is not None else dict.fromkeys(ESTIMATOR_STEPS)
         ).items()
     )
     if baseline:
-        score = data["score"]
-        polynomial = f"""## Reference polynomial properties
-
-| Property | Reference |
-| --- | --- |
-| Lognorm | {score["lognorm"]} |
-| Alpha | {score["alpha"]} |
-| E-score | {score["lognorm"] + score["alpha"]} |
-
-"""
+        polynomial = "## Reference polynomial properties\n\n| Property | Reference |\n| --- | --- |\n"
+        polynomial += (
+            "\n".join(
+                f"| {label} | {report_cell(metrics[label])} |"
+                for label in ("Lognorm", "Alpha", "E-score")
+            )
+            + "\n\n"
+        )
     else:
-        polynomial = f"""## Polynomial properties
-
-| Property | Estimation | Forged |
-| --- | --- | --- |
-| Lognorm | {data["estimation"]["estimation_lognorm"]} | {data["forging"]["lognorm"]} |
-| Alpha | {data["estimation"]["estimation_alpha"]} | {data["forging"]["alpha"]} |
-| E-score | {data["estimation"]["estimation_lognorm"] + data["estimation"]["estimation_alpha"]} | {data["forging"]["lognorm"] + data["forging"]["alpha"]} |
-
-"""
+        estimated = report_section(data, "estimation")
+        estimation = {
+            "Lognorm": estimated.get("estimation_lognorm"),
+            "Alpha": estimated.get("estimation_alpha"),
+            "E-score": optional_sum(
+                estimated.get("estimation_lognorm"), estimated.get("estimation_alpha")
+            ),
+        }
+        polynomial = "## Polynomial properties\n\n| Property | Estimation | Forged |\n| --- | --- | --- |\n"
+        polynomial += (
+            "\n".join(
+                f"| {label} | {report_cell(estimation[label])} | {report_cell(metrics[label])} |"
+                for label in estimation
+            )
+            + "\n\n"
+        )
     estimation_note = (
         "" if baseline else "Estimation sums available lognorm and alpha timings. "
     )
     bwc = ""
     if baseline:
-        timings = data["linalg"].get("timings_rusage", {})
+        timings = report_section(report_section(data, "linalg"), "timings_rusage")
         bwc = f"""## Full BWC timings
 
 | Metric | Time (seconds) |
 | --- | ---: |
-| Wall-clock | {timings.get("wct_time", "N/A")} |
-| CPU | {timings.get("cpu_time", "N/A")} |
+| Wall-clock | {report_cell(timings.get("wct_time"))} |
+| CPU | {report_cell(timings.get("cpu_time"))} |
 
 """
+    density = metrics["Matrix density"]
+    density_text = str(round(density)) if numeric(density) else report_cell(density)
     return (
         polynomial
         + f"""## Sieving performance
 
 | Metric | Value |
 | --- | --- |
-| Relations per special-q | {data["las"]["avg_relations"]} |
-| Estimated total unique relations | {data["las"]["total_estimated_unique_relations"]} |
+| Relations per special-q | {report_cell(metrics["Relations per special-q"])} |
+| Estimated total unique relations | {report_cell(metrics["Estimated unique relations"])} |
 
 ## Matrix properties
 
 | Property | Value |
 | --- | --- |
-| Size (rows × columns) | {data["linalg"]["shape"][0]} × {data["linalg"]["shape"][1]} |
-| Density | {round(data["linalg"]["density"])} |
+| Size (rows × columns) | {report_cell(metrics["Matrix rows"])} × {report_cell(metrics["Matrix columns"])} |
+| Density | {density_text} |
 
 {bwc}## Estimator timings
 
 Wall-clock seconds from the latest successful execution of each substep.
 {estimation_note}LAS sums available
 duplicate-removal, two-sided, and one-sided timings. Failed attempts are excluded.
-N/A means no successful timing was found in the Python step logs.
+A dash means a result or successful timing is unavailable.
 
 | Step | Time (seconds) |
 | --- | ---: |

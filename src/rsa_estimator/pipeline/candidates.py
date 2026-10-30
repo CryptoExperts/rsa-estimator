@@ -19,6 +19,8 @@ from rsa_estimator.theory_data import (
     load_theory_data,
     published_comparison,
     report_metrics,
+    report_cell,
+    report_section,
 )
 
 from .config_pipeline import load_config_for_runners
@@ -26,7 +28,12 @@ from .filtering import runner_filtering
 from .las import runner_las_duplicate_removal
 from .linalg import runner_linalg
 from .manifest import Manifest, update_manifest
-from .report import compile_report, load_data_from_manifests, load_timings_estimator
+from .report import (
+    compile_report,
+    load_data_from_manifests,
+    load_timings_estimator,
+    load_manifest,
+)
 
 LOGGER = logging.getLogger(__name__)
 
@@ -49,17 +56,17 @@ def candidate_failed(record):
     return failed_stage(record) is not None
 
 
-def load_candidate_results(config, record):
+def load_candidate_results(config, record, *, allow_missing=False):
     if not candidate_failed(record):
-        return load_data_from_manifests(config)
+        return load_data_from_manifests(config, allow_missing=allow_missing)
     data = {
-        step: Manifest.load(step, getattr(config, f"path_manifest_{step}")).dict
+        step: load_manifest(config, step, allow_missing=allow_missing)
         for step in ("polyselect", "estimation", "forging")
     }
     failed = STAGES.index(failed_stage(record))
     for step in STAGES[: failed + 1]:
-        path = getattr(config, f"path_manifest_{step}")
-        if not path.exists():
+        path = getattr(config, f"path_manifest_{step}", None)
+        if path is None or not path.exists():
             continue
         try:
             data[step] = Manifest.load(step, path).dict
@@ -99,7 +106,7 @@ def compile_failed_candidate_report(record):
         if record.get("status") == "purge_failed"
         else {"las": "LAS", "filtering": "Filtering", "linalg": "Linalg"}[stage]
     )
-    report = f"### {title} failed\n\nReason: {record['error']}\n\n"
+    report = f"### {title} failed\n\nReason: {record.get('error', '-')}\n\n"
     for label, key in (
         ("Error type", "error_type"),
         ("Stage log", "stage_log"),
@@ -135,13 +142,15 @@ def compile_individual_candidate_report(config, record, data, times, theory):
         body += published_comparison(data, theory)
     else:
         body = compile_report(data, times, theory=theory)
-    stats = data["forging"]
-    if "path_roots" in stats:
+    stats = report_section(data, "forging")
+    if isinstance(stats.get("path_roots"), (list, tuple)):
         roots = ", ".join(
             f"{prime}:{roots}"
-            for prime, roots in zip(stats["path_primes"], stats["path_roots"])
+            for prime, roots in zip(
+                stats.get("path_primes", []), stats.get("path_roots", [])
+            )
         )
-        body += f"\n## Root path\n\nPath {stats['path_id']}: winner of {stats['n_candidates_tested']} candidates.\n\nRoot counts (prime:count): {roots}.\n"
+        body += f"\n## Root path\n\nPath {report_cell(stats.get('path_id'))}: winner of {report_cell(stats.get('n_candidates_tested'))} candidates.\n\nRoot counts (prime:count): {roots}.\n"
     return header + body
 
 
@@ -149,7 +158,7 @@ def write_individual_candidate_report(
     config, record, data=None, times=None, theory=None
 ):
     if data is None:
-        data = load_candidate_results(config, record)
+        data = load_candidate_results(config, record, allow_missing=True)
     if times is None:
         times = candidate_timings(config, record)
     if theory is None:
@@ -301,19 +310,15 @@ def compile_candidate_report(config, records, ranking):
     for rank, record in enumerate(records, 1):
         LOGGER.info("Loading candidate %s (%d/%d)", record["id"], rank, len(records))
         candidate_config = load_candidate_config(config, record)
-        data = load_candidate_results(candidate_config, record)
+        data = load_candidate_results(candidate_config, record, allow_missing=True)
         times = candidate_timings(candidate_config, record)
-        stats, las, matrix = (
-            data["forging"],
-            data.get("las", {}),
-            data.get("linalg", {}),
-        )
-        shape = matrix.get("shape")
-        shape_text = f"{shape[0]} × {shape[1]}" if shape else "N/A"
+        stats = report_section(data, "forging")
+        matrix = report_section(data, "linalg")
+        metrics = report_metrics(data)
         rows.append(
-            f"| {rank} | {record['id']} | {stats['MurphyE']} | {stats['lognorm']} | {stats['alpha']} | "
-            f"{las.get('avg_relations', 'N/A')} | {las.get('total_estimated_unique_relations', 'N/A')} | "
-            f"{shape_text} | {matrix.get('density', 'N/A')} | {matrix.get('total_time', 'N/A')} | {record.get('status', 'completed')} |"
+            f"| {rank} | {record['id']} | {report_cell(stats.get('MurphyE'))} | {report_cell(metrics['Lognorm'])} | {report_cell(metrics['Alpha'])} | "
+            f"{report_cell(metrics['Relations per special-q'])} | {report_cell(metrics['Estimated unique relations'])} | "
+            f"{report_cell(metrics['Matrix rows'])} × {report_cell(metrics['Matrix columns'])} | {report_cell(metrics['Matrix density'])} | {report_cell(matrix.get('total_time'))} | {record.get('status', 'completed')} |"
         )
         report = write_individual_candidate_report(
             candidate_config, record, data, times, theory

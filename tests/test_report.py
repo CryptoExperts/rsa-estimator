@@ -1,5 +1,7 @@
 from types import SimpleNamespace
 
+import pytest
+
 from rsa_estimator.pipeline.report import compile_report, load_timings_estimator
 
 
@@ -68,7 +70,7 @@ def test_timings_select_latest_success_and_sum_substeps(tmp_path):
     assert "## Estimator timings" in report
     assert "| Polyselect | 10.250 |" in report
     assert "| Estimation | 4.000 |" in report
-    assert "| Linalg | N/A |" in report
+    assert "| Linalg | - |" in report
 
 
 def test_missing_logs_are_not_reported_as_zero(tmp_path):
@@ -106,7 +108,7 @@ def test_baseline_report_uses_own_manifests_and_logs(tmp_path, monkeypatch):
     assert "| Lognorm | 10 |" in result
     assert "| Wall-clock | 40 |" in result
     assert "| Linalg (full BWC) | 45.000 |" in result
-    assert "| LAS | N/A |" in result
+    assert "| LAS | - |" in result
     assert "Forged" not in result
 
 
@@ -162,7 +164,7 @@ def test_comparison_loads_both_workdirs(tmp_path, monkeypatch):
     report = (tmp_path / "250_comparison/report.md").read_text()
     assert "| Relations per special-q | 50 | 40 |" in report
     assert "| Matrix rows | 100 | 110 |" in report
-    assert "| Linalg | N/A | N/A |" in report
+    assert "| Linalg | - | - |" in report
     assert "## Pipeline details" in report
     assert "## Baseline details" in report
     assert "### Full BWC timings" in report
@@ -200,15 +202,19 @@ def test_optional_published_results(tmp_path, monkeypatch):
     for data, is_baseline in ((pipeline, False), (baseline, True)):
         report = compile_report(data, baseline=is_baseline, theory=theory)
         assert "| E-score | 8 | 57.71 |" in report
-        assert "| Matrix columns | 90 | N/A |" in report
+        assert "| Matrix columns | 90 | - |" in report
         assert "| Relations per special-q | 50 | 19.6 |" in report
     comparison = compile_comparison(250, pipeline, baseline, {}, {}, theory=theory)
     assert "| E-score | 8 | 8 | 57.71 |" in comparison
-    assert "| Matrix columns | 90 | 90 | N/A |" in comparison
+    assert "| Matrix columns | 90 | 90 | - |" in comparison
 
 
+@pytest.mark.parametrize("saved_selection", [False, True])
+@pytest.mark.parametrize("count", [1, 5])
 def test_make_comparison_uses_saved_candidates_without_running_single_pipeline(
     tmp_path,
+    saved_selection,
+    count,
 ):
     import subprocess
     from pathlib import Path
@@ -216,9 +222,10 @@ def test_make_comparison_uses_saved_candidates_without_running_single_pipeline(
     project = Path(__file__).resolve().parents[1]
     work = tmp_path / "work"
     (work / "250").mkdir(parents=True)
-    (work / "250/candidate_comparison.json").write_text(
-        '{"ranking":"highest","candidates":[]}'
-    )
+    if saved_selection:
+        (work / "250/candidate_comparison.json").write_text(
+            '{"ranking":"highest","candidates":[]}'
+        )
     configs = tmp_path / "configs"
     configs.mkdir()
     (configs / "250.json5").write_text("{}")
@@ -243,7 +250,7 @@ def test_make_comparison_uses_saved_candidates_without_running_single_pipeline(
             str(project / "Makefile"),
             "report_comparison",
             "NUM_DIGITS=250",
-            "N_CANDIDATES=1",
+            f"N_CANDIDATES={count}",
             f"PATH_WORKDIR={work}",
             f"PATH_CONFIGS_BASELINE={configs}",
             "UV_RUN=uv run",
@@ -257,4 +264,4 @@ def test_make_comparison_uses_saved_candidates_without_running_single_pipeline(
     assert len(commands) == 3
     assert commands[0] == "uv run report 250"
     assert commands[1] == "uv run report_baseline 250"
-    assert commands[2] == "N_CANDIDATES=1 uv run report_comparison 250"
+    assert commands[2] == f"N_CANDIDATES={count} uv run report_comparison 250"

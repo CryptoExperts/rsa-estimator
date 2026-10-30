@@ -27,8 +27,11 @@ BASELINE_STEPS = {
 }
 
 
-def load_data_from_manifests(config):
-    return {step: load_manifest(config, step) for step in ("score", "las", "linalg")}
+def load_data_from_manifests(config, *, allow_missing=False):
+    return {
+        step: load_manifest(config, step, allow_missing=allow_missing)
+        for step in ("score", "las", "linalg")
+    }
 
 
 @logged_step("07_baseline_report", baseline=True)
@@ -38,7 +41,7 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
     digits = getattr(config, "num_digits", num_digits)
     LOGGER.info("Building baseline report for %s digits", digits)
     LOGGER.info("Reading results from %s", config.workdir)
-    data = load_data_from_manifests(config)
+    data = load_data_from_manifests(config, allow_missing=True)
     timings = load_timings_estimator(config, BASELINE_STEPS)
     theory = load_theory_data(digits)
     LOGGER.info(

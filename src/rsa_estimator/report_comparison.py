@@ -14,7 +14,13 @@ from rsa_estimator.pipeline.candidates import (
     candidate_failed,
     candidate_timings,
 )
-from rsa_estimator.theory_data import THEORY_KEYS, load_theory_data, report_metrics
+from rsa_estimator.theory_data import (
+    THEORY_KEYS,
+    load_theory_data,
+    report_metrics,
+    report_cell,
+    numeric,
+)
 
 LOGGER = logging.getLogger(__name__)
 
@@ -23,37 +29,13 @@ def compile_comparison(
     num_digits, pipeline, baseline, pipeline_timings, baseline_timings, theory=None
 ):
     """Combine comparable metrics and the two existing detailed report templates."""
-    forged, reference = pipeline["forging"], baseline["score"]
-    rows = [
-        ("Lognorm", forged["lognorm"], reference["lognorm"]),
-        ("Alpha", forged["alpha"], reference["alpha"]),
-        (
-            "E-score",
-            forged["lognorm"] + forged["alpha"],
-            reference["lognorm"] + reference["alpha"],
-        ),
-        (
-            "Relations per special-q",
-            pipeline["las"]["avg_relations"],
-            baseline["las"]["avg_relations"],
-        ),
-        (
-            "Estimated unique relations",
-            pipeline["las"]["total_estimated_unique_relations"],
-            baseline["las"]["total_estimated_unique_relations"],
-        ),
-        ("Matrix rows", pipeline["linalg"]["shape"][0], baseline["linalg"]["shape"][0]),
-        (
-            "Matrix columns",
-            pipeline["linalg"]["shape"][1],
-            baseline["linalg"]["shape"][1],
-        ),
-        (
-            "Matrix density",
-            pipeline["linalg"]["density"],
-            baseline["linalg"]["density"],
-        ),
-    ]
+    pipeline = pipeline or {}
+    baseline = baseline or {}
+    pipeline_timings = pipeline_timings or {}
+    baseline_timings = baseline_timings or {}
+    measured = report_metrics(pipeline)
+    reference = report_metrics(baseline, baseline=True)
+    rows = [(label, measured[label], reference[label]) for label in THEORY_KEYS]
     header = (
         "| Metric | Pipeline (forged polynomial) | Baseline (reference polynomial) |"
     )
@@ -63,10 +45,10 @@ def compile_comparison(
         separator += " ---: |"
     table_rows = []
     for label, left, right in rows:
-        row = f"| {label} | {left} | {right} |"
+        row = f"| {label} | {report_cell(left)} | {report_cell(right)} |"
         if theory is not None:
             value = theory.get(THEORY_KEYS[label])
-            row += f" {value if value is not None else 'N/A'} |"
+            row += f" {report_cell(value)} |"
         table_rows.append(row)
     table = "\n".join(table_rows)
     timings = []
@@ -110,7 +92,7 @@ def compile_comparison(
 
 Wall-clock seconds from the latest successful execution of each substep.
 LAS sums available duplicate-removal and timing benchmarks; the two runs may
-include different substeps. N/A means unavailable or not applicable.
+include different substeps. A dash means unavailable or not applicable.
 Pipeline linalg benchmarks a matrix block; baseline linalg runs full BWC.
 Their durations therefore measure different workloads.
 
@@ -122,7 +104,7 @@ Their durations therefore measure different workloads.
 
 
 def format_seconds(value):
-    return "N/A" if value is None else f"{value:.3f}"
+    return f"{value:.3f}" if numeric(value) else "-"
 
 
 def compile_candidates_comparison(
@@ -130,7 +112,9 @@ def compile_candidates_comparison(
 ):
     """Compare all selected candidates in one table, followed by their details."""
     if not candidates:
-        raise ValueError("The saved candidate selection is empty")
+        LOGGER.warning(
+            "No candidates in the saved selection; reporting baseline and published results only"
+        )
     columns = [
         f"Candidate {record['id']} (rank {rank})"
         for rank, (record, _, _) in enumerate(candidates, 1)
@@ -148,15 +132,13 @@ def compile_candidates_comparison(
         if theory is not None:
             values.append(theory.get(THEORY_KEYS[label]))
         rows.append(
-            f"| {label} | "
-            + " | ".join("N/A" if value is None else str(value) for value in values)
-            + " |"
+            f"| {label} | " + " | ".join(report_cell(value) for value in values) + " |"
         )
     statuses = [record.get("status", "completed") for record, _, _ in candidates] + [
         "completed"
     ]
     if theory is not None:
-        statuses.append("N/A")
+        statuses.append("-")
     rows.insert(0, "| Status | " + " | ".join(statuses) + " |")
     rule = (
         "highest Murphy E"
@@ -193,7 +175,9 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
     root = Path(pipeline.workdir).parent
     baseline = baseline_report.load_config_for_runners(digits, root)
     LOGGER.info("Building comparison report for %s digits", digits)
-    baseline_data = baseline_report.load_data_from_manifests(baseline)
+    baseline_data = baseline_report.load_data_from_manifests(
+        baseline, allow_missing=True
+    )
     baseline_timings = baseline_report.load_timings_estimator(
         baseline, baseline_report.BASELINE_STEPS
     )
@@ -221,7 +205,7 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
             candidates.append(
                 (
                     record,
-                    load_candidate_results(candidate, record),
+                    load_candidate_results(candidate, record, allow_missing=True),
                     candidate_timings(candidate, record),
                 )
             )
@@ -237,7 +221,7 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
         LOGGER.info("Comparing the single pipeline result with the baseline")
         result = compile_comparison(
             digits,
-            pipeline_report.load_data_from_manifests(pipeline),
+            pipeline_report.load_data_from_manifests(pipeline, allow_missing=True),
             baseline_data,
             pipeline_report.load_timings_estimator(pipeline),
             baseline_timings,

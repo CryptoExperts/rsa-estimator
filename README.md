@@ -174,9 +174,9 @@ bash run_grid5k.sh 250 baseline timings
 |---|---|---|
 | `estimation` | `sizes` | `pipeline` (duplicate removal → filtering → linalg → report) |
 | `estimation` | `timings` | `las_2_sided las_1_sided` |
-| `baseline` | `sizes` | `baseline_report` (scoring, duplicate removal → filtering → BWC → report) |
+| `baseline` | `sizes` | `baseline_sizes` (scoring, duplicate removal → filtering → BWC → report) |
 | `baseline` | `timings` | `baseline_las_2_sided baseline_las_1_sided` |
-| `comparison` | `sizes` | `report_comparison` (estimation + baseline + all reports) |
+| `comparison` | `sizes` | `comparison` (estimation + baseline + all reports) |
 
 Mode `sizes` excludes the two-sided and one-sided timing benchmarks.
 Make builds missing prerequisites for the selected targets. The cluster is chosen
@@ -184,7 +184,8 @@ by the scheduler; the launcher does not need it. `NAME_IMAGE` and
 `WORKDIR_GRID5K` remain configurable through the launcher's environment.
 
 Generate reports with `make report NUM_DIGITS=250` or
-`make baseline_report NUM_DIGITS=250`. Make runs missing prerequisites first.
+`make baseline_report NUM_DIGITS=250`. These commands report saved results without
+running computations; missing manifests or fields display `-`.
 The baseline report is written to `<PATH_WORKDIR>/250_baseline/report/report.md`
 and includes reference-polynomial statistics, relation estimates, matrix
 properties, full BWC CPU/wall-clock timings, and Python step timings.
@@ -202,8 +203,9 @@ Compare both workflows for the same digit count with:
 make report_comparison NUM_DIGITS=250
 ```
 
-This first runs `make report` and `make baseline_report` (including their missing
-prerequisites), then writes `<PATH_WORKDIR>/250_comparison/report.md`. It includes
+This first runs `make report` and `make baseline_report` using saved results,
+then writes `<PATH_WORKDIR>/250_comparison/report.md`. Missing results remain `-`;
+no computation is triggered. It includes
 side-by-side results and Python step timings, followed by both detailed reports.
 Pipeline block-benchmark and baseline full-BWC timings are labeled as different
 workloads. To aggregate existing manifests and logs without running prerequisites,
@@ -243,9 +245,10 @@ uses **all candidates in the saved selection**, regardless of the default
 `N_CANDIDATES=1`. It regenerates both individual reports, then writes an overview
 table with every candidate, the baseline, and optional published results, followed
 by detailed comparisons. It does not rerun the single-polynomial pipeline when
-that saved selection exists. Missing baseline prerequisites can still be built.
+that saved selection exists. Missing baseline results remain `-`.
 
-Pass `N_CANDIDATES=5` to explicitly select/run five candidates before reporting.
+Use `make comparison NUM_DIGITS=250 N_CANDIDATES=5` to run estimation and baseline
+before reporting, explicitly selecting/running five candidates.
 With no saved candidate selection, the default retains the single-polynomial
 workflow. Direct `uv run --env-file .env report 250` and `report_comparison 250`
 regenerate the most recently saved selection without running computations.
@@ -307,7 +310,7 @@ python3 docker/api.py 250 --workflow comparison --mode sizes --cluster grdix \
 ```
 
 Omit the candidate options for the default run, or add `--dry-run` to preview the
-submission. The launcher runs `make report_comparison` inside Docker, building
+submission. The launcher runs `make comparison` inside Docker, building
 missing estimation and baseline results before generating all reports. The
 comparison includes all saved candidates and optional published results. Workflow
 `comparison` accepts only mode `sizes` and requires baseline data/configuration;
@@ -398,3 +401,17 @@ the old layout remain readable. When a completed old candidate is reused, its
 outputs are moved into the new layout without recomputation; its old preparation
 files are retained. The baseline layout and the final baseline-comparison report
 at `<PATH_WORKDIR>/<NUM_DIGITS>_comparison/report.md` are unchanged.
+
+
+Report generation tolerates absent, null, or incomplete manifest data. Available
+values are retained, including zero; only missing cells show `-`. Derived E-scores
+are computed only when both lognorm and alpha are available, while an explicitly
+stored E-score can be reported independently. Missing matrix dimensions and BWC
+timings are handled independently. Interrupted/unreadable manifest files are
+reported as unavailable, with a log warning.
+
+`make report`, `make baseline_report`, and `make report_comparison` read existing
+results using their saved configurations and never rebuild missing experiments.
+To compute missing results as well, use `make pipeline`, `make baseline_sizes`,
+or `make comparison NUM_DIGITS=250 N_CANDIDATES=5`. Grid’5000 workflows still use
+these computation targets before reporting.
