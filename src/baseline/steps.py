@@ -93,18 +93,18 @@ def runner_linalg_baseline(num_digits=None, path_workdir=None):
     generate_random_matrix(config, shape, density)
     LOGGER.info(f"Matrix stored at {config.path_random_matrix}")
 
-    # run the bwc.pl script
-    args_bwc = config.cado_configs.config_linalg.compile_bwc_pl_command(
-        config.grid_thread, config.path_random_matrix, config.path_workdir_linalg
-    )
-    timings = bwc_pl(args_bwc, stdout=config.path_log_bwc)
+    # # run the bwc.pl script
+    # args_bwc = config.cado_configs.config_linalg.compile_bwc_pl_command(
+    #     config.grid_thread, config.path_random_matrix, config.path_workdir_linalg
+    # )
+    # timings = bwc_pl(args_bwc, stdout=config.path_log_bwc)
     update_manifest(
         config,
         "linalg",
         dict={
             "shape": shape,
             "density": density,
-            "timings_rusage": timings,
+            # "timings_rusage": timings,
             "source_manifest": str(config.path_manifest_filtering),
         },
     )
