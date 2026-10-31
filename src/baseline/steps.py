@@ -90,8 +90,8 @@ def runner_linalg_baseline(num_digits=None, path_workdir=None):
     LOGGER.info(f"Shape read: {shape}")
 
     # generate a random matrix of the appropriate size
-    generate_random_matrix(config, shape, density)
-    LOGGER.info(f"Matrix stored at {config.path_random_matrix}")
+    # generate_random_matrix(config, shape, density)
+    # LOGGER.info(f"Matrix stored at {config.path_random_matrix}")
 
     # # run the bwc.pl script
     # args_bwc = config.cado_configs.config_linalg.compile_bwc_pl_command(
