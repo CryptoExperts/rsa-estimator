@@ -3,6 +3,7 @@ import logging
 import re
 from pathlib import Path
 
+from rsa_estimator.benchmark_report import compile_benchmark_table
 from rsa_estimator.logging import logged_step
 from rsa_estimator.theory_data import (
     load_theory_data,
@@ -216,5 +217,6 @@ A dash means a result or successful timing is unavailable.
 | Step | Time (seconds) |
 | --- | ---: |
 {timing_rows}
+{compile_benchmark_table([("Value", data)])}
 {published_comparison(data, theory, baseline=baseline)}"""
     )

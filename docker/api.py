@@ -32,7 +32,7 @@ def parse_args(argv=None):
         "--mode",
         choices=("sizes", "timings"),
         required=True,
-        help="sizes: duplicate removal, filtering, and linalg; timings: two-sided and one-sided LAS",
+        help="sizes: duplicate removal, filtering, and linalg; timings: benchmark saved polynomials (all saved candidates) and regenerate reports",
     )
     parser.add_argument("--cluster", choices=("grdix", "grvingt"), required=True)
     parser.add_argument(
@@ -55,8 +55,6 @@ def parse_args(argv=None):
         help="Print the job payload without submitting",
     )
     args = parser.parse_args(argv)
-    if args.workflow == "comparison" and args.mode != "sizes":
-        parser.error("--workflow comparison requires --mode sizes")
     prospective = args.num_digits == 308
     if prospective and (args.workflow, args.mode) != ("estimation", "sizes"):
         parser.error(

@@ -40,10 +40,11 @@ if [[ $CANDIDATE_COUNT == 1 && $CANDIDATE_ORDER != reference && $NUM_DIGITS != 3
 fi
 case "$2:$3" in
     estimation:sizes) targets=(pipeline) ;;
-    estimation:timings) targets=(las_2_sided las_1_sided) ;;
+    estimation:timings) targets=(timings) ;;
     baseline:sizes) targets=(baseline_sizes) ;;
-    baseline:timings) targets=(baseline_las_2_sided baseline_las_1_sided) ;;
+    baseline:timings) targets=(baseline_timings) ;;
     comparison:sizes) targets=(comparison) ;;
+    comparison:timings) targets=(comparison_timings) ;;
     *) echo "Invalid workflow or mode: $2 $3" >&2; exit 1 ;;
 esac
 if [[ $NUM_DIGITS == 308 ]]; then

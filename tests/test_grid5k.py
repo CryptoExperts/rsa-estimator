@@ -18,10 +18,11 @@ spec.loader.exec_module(api)
     "workflow,mode,targets",
     [
         ("estimation", "sizes", ["pipeline"]),
-        ("estimation", "timings", ["las_2_sided", "las_1_sided"]),
+        ("estimation", "timings", ["timings"]),
         ("baseline", "sizes", ["baseline_sizes"]),
-        ("baseline", "timings", ["baseline_las_2_sided", "baseline_las_1_sided"]),
+        ("baseline", "timings", ["baseline_timings"]),
         ("comparison", "sizes", ["comparison"]),
+        ("comparison", "timings", ["comparison_timings"]),
     ],
 )
 @pytest.mark.parametrize("extra", [[], ["5", "highest"]])
@@ -164,6 +165,24 @@ def test_candidate_api_payload(workflow):
     assert "top5_highest" in payload["name"]
 
 
+def test_comparison_timings_api_uses_saved_selection():
+    args = api.parse_args(
+        [
+            "250",
+            "--workflow",
+            "comparison",
+            "--mode",
+            "timings",
+            "--cluster",
+            "grdix",
+        ]
+    )
+    assert (
+        api.build_payload(args)["command"]
+        == "bash ./run_grid5k.sh 250 comparison timings"
+    )
+
+
 @pytest.mark.parametrize(
     "workflow,mode,count,ranking",
     [
@@ -172,7 +191,6 @@ def test_candidate_api_payload(workflow):
         ("estimation", "sizes", "0", "reference"),
         ("estimation", "sizes", "1", "highest"),
         ("estimation", "sizes", "5", "invalid"),
-        ("comparison", "timings", "1", "reference"),
     ],
 )
 def test_invalid_candidate_options(workflow, mode, count, ranking):

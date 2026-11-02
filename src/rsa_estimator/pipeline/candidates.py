@@ -11,6 +11,7 @@ import shutil
 import traceback
 from pathlib import Path
 
+from rsa_estimator.benchmark_report import compile_benchmark_table
 from rsa_estimator.cado.commands import PurgeError
 from rsa_estimator.logging import logged_step
 from rsa_estimator.parsing.parse_purge import NegativeExcess
@@ -139,6 +140,7 @@ def compile_individual_candidate_report(config, record, data, times, theory):
             f"\n## Available results\n\n| Metric | Value |\n| --- | ---: |\n{metrics}\n"
         )
         body += f"\n## Estimator timings\n\nWall-clock seconds for completed stages.\n\n| Step | Time (seconds) |\n| --- | ---: |\n{timing_rows}\n"
+        body += compile_benchmark_table([("Value", data)])
         body += published_comparison(data, theory)
     else:
         body = compile_report(data, times, theory=theory)
@@ -302,6 +304,7 @@ def reuse_legacy_candidate(config, candidate, root):
 
 def compile_candidate_report(config, records, ranking):
     rows, details = [], []
+    benchmarks = []
     theory = load_theory_data(config.num_digits)
     LOGGER.info(
         "Published results: %s",
@@ -311,6 +314,7 @@ def compile_candidate_report(config, records, ranking):
         LOGGER.info("Loading candidate %s (%d/%d)", record["id"], rank, len(records))
         candidate_config = load_candidate_config(config, record)
         data = load_candidate_results(candidate_config, record, allow_missing=True)
+        benchmarks.append((f"Candidate {record['id']}", data))
         times = candidate_timings(candidate_config, record)
         stats = report_section(data, "forging")
         matrix = report_section(data, "linalg")
@@ -347,6 +351,7 @@ def compile_candidate_report(config, records, ranking):
         + "\n".join(rows)
         + "\n\n## Shared preparation timings\n\nThese steps run once for all candidates.\n\n| Step | Wall-clock seconds |\n| --- | ---: |\n"
         + shared
+        + compile_benchmark_table(benchmarks)
         + "\n\n"
         + "\n\n".join(details)
         + "\n"

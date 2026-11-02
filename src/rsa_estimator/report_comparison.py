@@ -4,6 +4,7 @@ import json
 import logging
 from pathlib import Path
 
+from rsa_estimator.benchmark_report import compile_benchmark_table
 from baseline import report as baseline_report
 from rsa_estimator.logging import logged_step
 from rsa_estimator.pipeline import report as pipeline_report
@@ -99,6 +100,7 @@ Their durations therefore measure different workloads.
 | Step | Pipeline (seconds) | Baseline (seconds) |
 | --- | ---: | ---: |
 {timing_table}
+{compile_benchmark_table([("Pipeline", pipeline), ("Baseline", baseline)])}
 
 """ + "\n".join(details)
 
@@ -150,6 +152,12 @@ def compile_candidates_comparison(
         f"Ranking: {rule}. Comparing {len(candidates)} saved candidates.\n\n"
         "## All candidates\n\n" + "\n".join([header, separator, *rows]) + "\n"
     ]
+    sections.append(
+        compile_benchmark_table(
+            [(f"Candidate {record['id']}", data) for record, data, _ in candidates]
+            + [("Baseline", baseline)]
+        )
+    )
     for rank, (record, data, timings) in enumerate(candidates, 1):
         if candidate_failed(record):
             sections.append(

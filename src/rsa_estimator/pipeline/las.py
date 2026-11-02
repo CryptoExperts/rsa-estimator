@@ -141,9 +141,16 @@ def run_las_duplicate_removal(config, path_polynomial, path_relations):
 
 
 @logged_step("06_las_two_sided", baseline=False)
-def runner_las_two_sided(num_digits=None, path_workdir_root=None):
+def runner_las_two_sided(
+    num_digits=None, path_workdir_root=None, *, candidate_workdir=None
+):
     """Run the two-sided LAS timing benchmarks for a forged polynomial."""
-    config = load_config_for_runners(num_digits, path_workdir_root)
+    if candidate_workdir is None:
+        config = load_config_for_runners(num_digits, path_workdir_root)
+    else:
+        config = load_config_for_runners(
+            num_digits, path_workdir_root, candidate_workdir=candidate_workdir
+        )
     run_las_two_sided(config, config.path_forged_poly, config.path_forged_relations)
 
 
@@ -192,7 +199,11 @@ def run_las_two_sided(config, path_polynomial, path_relations):
     update_manifest(
         config,
         "las",
-        dict={"timings_rusage_small_sq": timings_rusage, "relations_small_sq": data},
+        dict={
+            "timings_rusage_small_sq": timings_rusage,
+            "relations_small_sq": data,
+            "two_sided_metadata": {"q0": qmin, "q1": qmax_small_sq},
+        },
     )
 
     if not large_q_interval:
@@ -221,9 +232,16 @@ def run_las_two_sided(config, path_polynomial, path_relations):
 
 
 @logged_step("07_las_one_sided", baseline=False)
-def runner_las_one_sided(num_digits=None, path_workdir_root=None):
+def runner_las_one_sided(
+    num_digits=None, path_workdir_root=None, *, candidate_workdir=None
+):
     """Run the one-sided LAS benchmark independently of two-sided LAS."""
-    config = load_config_for_runners(num_digits, path_workdir_root)
+    if candidate_workdir is None:
+        config = load_config_for_runners(num_digits, path_workdir_root)
+    else:
+        config = load_config_for_runners(
+            num_digits, path_workdir_root, candidate_workdir=candidate_workdir
+        )
     run_las_one_sided(config)
 
 

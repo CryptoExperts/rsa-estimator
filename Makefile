@@ -35,6 +35,7 @@ PIPELINE_TARGETS := \
 	report_comparison \
 	comparison \
 	baseline_sizes \
+	timings baseline_timings comparison_timings \
 	baseline_linalg\
 	clean_all \
 	clean_polyselect \
@@ -147,6 +148,17 @@ baseline_sizes: $(BASELINE_SCORE_STAMP) $(BASELINE_LINALG_STAMP)
 
 comparison: pipeline baseline_sizes
 	$(UV_RUN) report_comparison $(NUM_DIGITS)
+
+# Benchmark only saved experiments; never trigger setup or size estimation.
+.PHONY: timings baseline_timings comparison_timings
+timings:
+	$(UV_RUN) python -m rsa_estimator.timings $(NUM_DIGITS) --workflow estimation
+
+baseline_timings:
+	$(UV_RUN) python -m rsa_estimator.timings $(NUM_DIGITS) --workflow baseline
+
+comparison_timings:
+	$(UV_RUN) python -m rsa_estimator.timings $(NUM_DIGITS) --workflow comparison
 
 estimations: las_duplicate_removal las_2_sided las_1_sided linalg
 	N_CANDIDATES=$(N_CANDIDATES) $(UV_RUN) report $(NUM_DIGITS)

@@ -173,13 +173,16 @@ bash run_grid5k.sh 250 baseline timings
 | Workflow | Mode | Make targets inside Docker |
 |---|---|---|
 | `estimation` | `sizes` | `pipeline` (duplicate removal → filtering → linalg → report) |
-| `estimation` | `timings` | `las_2_sided las_1_sided` |
+| `estimation` | `timings` | `timings` (all saved candidates, then regenerate reports) |
 | `baseline` | `sizes` | `baseline_sizes` (scoring, duplicate removal → filtering → BWC → report) |
-| `baseline` | `timings` | `baseline_las_2_sided baseline_las_1_sided` |
+| `baseline` | `timings` | `baseline_timings` (saved reference polynomial, then regenerate reports) |
 | `comparison` | `sizes` | `comparison` (estimation + baseline + all reports) |
+| `comparison` | `timings` | `comparison_timings` (available estimation + baseline benchmarks, then all reports) |
 
 Mode `sizes` excludes the two-sided and one-sided timing benchmarks.
-Make builds missing prerequisites for the selected targets. The cluster is chosen
+Sizes mode builds missing prerequisites. Timings mode requires saved configurations
+and polynomials and never runs setup, forging, duplicate removal, filtering, or linalg.
+The cluster is chosen
 by the scheduler; the launcher does not need it. `NAME_IMAGE` and
 `WORKDIR_GRID5K` remain configurable through the launcher's environment.
 
@@ -264,8 +267,9 @@ python3 docker/api.py 250 --workflow estimation --mode sizes --cluster grdix \
 The API invokes `bash run_grid5k.sh 250 estimation sizes 5 highest`. The last
 two launcher arguments are optional (defaults: `1 reference`), preserving existing
 three-argument calls. Both options are passed as Make command-line variables
-inside Docker. Multiple candidates require workflow `estimation` and mode
-`sizes`; baseline and timings modes reject that option. Ranking `reference`
+inside Docker. Selecting multiple candidates requires workflow `estimation` or
+`comparison` and mode `sizes`; timings mode automatically uses every candidate
+in the saved selection, without candidate-count or ranking options. Ranking `reference`
 selects candidates closest to the reference Murphy E. Deploy the updated launcher
 and an image containing the multi-candidate implementation before submitting.
 
@@ -313,9 +317,40 @@ Omit the candidate options for the default run, or add `--dry-run` to preview th
 submission. The launcher runs `make comparison` inside Docker, building
 missing estimation and baseline results before generating all reports. The
 comparison includes all saved candidates and optional published results. Workflow
-`comparison` accepts only mode `sizes` and requires baseline data/configuration;
-it is unavailable for the prospective 308-digit study. Deploy the updated
+Mode `sizes` requires baseline configuration. Mode `timings` benchmarks whichever
+saved estimation and baseline configurations are available; it does not create
+missing experiments. Comparison is unavailable for the prospective 308-digit study. Deploy the updated
 `run_grid5k.sh` before using this workflow.
+
+### Timing benchmarks on existing results
+
+```bash
+make timings NUM_DIGITS=250             # estimation: one polynomial or all saved candidates
+make baseline_timings NUM_DIGITS=250    # reference polynomial
+make comparison_timings NUM_DIGITS=250  # both workflows where available
+
+python3 docker/api.py 250 --workflow comparison --mode timings --cluster grdix
+```
+
+Each invocation reruns the two-sided and enabled one-sided LAS benchmarks using
+the saved configuration. A saved `candidate_comparison.json` determines which
+candidates are benchmarked; no new ranking or selection takes place. A missing
+polynomial or failed benchmark is recorded, and processing continues with the
+remaining benchmarks and candidates. Timing status is saved in `timings_status.json`
+and `las.manifest`, separately from the candidate's size-run status. Previous
+measurements for a failed benchmark are cleared so they cannot appear as current
+results. One-sided LAS is skipped when no large-q interval is configured.
+
+Existing size results are preserved. Individual candidate, aggregate estimation,
+and baseline reports are regenerated where configurations exist. When both
+workflows exist, the baseline comparison report is regenerated too.
+
+The **LAS timing benchmarks** table compares measured sample CPU/wall seconds,
+actual special-q sample counts, and estimated full-interval CPU seconds. The
+estimate uses the same prime-count approximation as unique-relation estimation;
+it is not an elapsed-time prediction. Older measurements without interval metadata
+retain their measured times and show a dash for the interval estimate. Python
+step durations remain in the separate **Estimator timings** section.
 
 ### One winner per root path
 
