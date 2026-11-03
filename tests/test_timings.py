@@ -107,6 +107,90 @@ def test_disabled_one_sided_removes_stale_timing_but_keeps_sizes(tmp_path, monke
     assert "timings_rusage_one_sided" not in data
 
 
+def test_one_sided_only_preserves_two_sided_measurements_status_and_stamp(
+    tmp_path, monkeypatch
+):
+    config = make_config(tmp_path / "250")
+    preserved = {
+        "timings_rusage_small_sq": {"cpu_time": 123},
+        "relations_small_sq": {"n_special_q": 8},
+        "two_sided_metadata": {"q0": 100, "q1": 500},
+    }
+    update_manifest(
+        config,
+        "las",
+        {
+            **preserved,
+            "timing_benchmarks": {"two_sided": {"status": "completed"}},
+        },
+    )
+    stamp = config.path_folder_las / "las_two_sided.stamp"
+    stamp.write_text("preserve")
+    two, one = Mock(), Mock()
+    monkeypatch.setattr(timings.las, "runner_las_two_sided", two)
+    monkeypatch.setattr(timings.las, "runner_las_one_sided", one)
+    statuses = timings.benchmark_saved_config(config, only="one-sided")
+    two.assert_not_called()
+    one.assert_called_once_with(250, tmp_path)
+    data = json.loads(config.path_manifest_las.read_text())
+    for key, value in preserved.items():
+        assert data[key] == value
+    assert stamp.read_text() == "preserve"
+    assert statuses == {
+        "two_sided": {"status": "completed"},
+        "one_sided": {"status": "completed"},
+    }
+    assert data["timing_benchmarks"] == statuses
+    assert json.loads((config.workdir / "timings_status.json").read_text()) == statuses
+
+
+def test_one_sided_only_runs_all_candidates_and_continues_after_failure(
+    tmp_path, monkeypatch
+):
+    parent = make_config(tmp_path / "250")
+    (parent.workdir / "config.pickle").touch()
+    configs = [
+        make_config(parent.workdir / "run_candidates" / str(i)) for i in range(2)
+    ]
+    (parent.workdir / "candidate_comparison.json").write_text(
+        json.dumps(
+            {
+                "ranking": "highest",
+                "candidates": [{"id": i} for i in range(2)],
+            }
+        )
+    )
+    monkeypatch.setattr(timings, "load_config_for_runners", lambda *_: parent)
+    monkeypatch.setattr(
+        timings, "load_candidate_config", lambda _, record: configs[record["id"]]
+    )
+    two = Mock()
+    one = Mock(side_effect=[RuntimeError("failed first candidate"), None])
+    builder = Mock()
+    monkeypatch.setattr(timings.las, "runner_las_two_sided", two)
+    monkeypatch.setattr(timings.las, "runner_las_one_sided", one)
+    monkeypatch.setattr(timings.report, "runner_build_report", builder)
+    timings.run_timings.__wrapped__(250, tmp_path, only="one-sided")
+    two.assert_not_called()
+    assert [call.kwargs["candidate_workdir"] for call in one.call_args_list] == [
+        c.workdir for c in configs
+    ]
+    statuses = [
+        json.loads(c.path_manifest_las.read_text())["timing_benchmarks"]
+        for c in configs
+    ]
+    assert statuses[0]["one_sided"]["status"] == "failed"
+    assert statuses[1]["one_sided"]["status"] == "completed"
+    builder.assert_called_once_with(250, tmp_path)
+
+
+def test_cli_passes_only_selection(monkeypatch):
+    runner = Mock()
+    monkeypatch.setattr(timings, "run_timings", runner)
+    assert timings.main(["240", "--only", "one-sided"]) == 0
+    runner.assert_called_once_with(240, workflow="estimation", only="one-sided")
+
+
 @pytest.mark.parametrize("workflow", ["estimation", "baseline", "comparison"])
 def test_no_saved_results_does_not_start_sizes(tmp_path, workflow):
     with pytest.raises(FileNotFoundError, match="run sizes first"):
@@ -135,8 +219,8 @@ def test_comparison_benchmarks_both_saved_workflows_and_rebuilds_all_reports(
     timings.run_timings.__wrapped__(250, tmp_path, workflow="comparison")
     assert [call.args[0] for call in benchmark.call_args_list] == [estimation, baseline]
     assert [call.kwargs for call in benchmark.call_args_list] == [
-        {"baseline": False},
-        {"baseline": True},
+        {"baseline": False, "only": None},
+        {"baseline": True, "only": None},
     ]
     for builder in builders:
         builder.assert_called_once_with(250, tmp_path)

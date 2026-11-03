@@ -219,7 +219,14 @@ def run_one_sided_las_on_block(config, q0, q1, *, path_polynomial=None):
     fbc = cache / "factor_base.fbc"
     ready = cache / "ready.json"
     artifacts = [*batchfiles, fb, fbc]
-    if not ready.exists() or not all(path.exists() for path in artifacts):
+    # CADO deliberately writes no batch file for an empty prime product:
+    # create_batch_file returns successfully when 2**batchlpb <= lim.
+    required_artifacts = [fb, fbc] + [
+        batchfiles[side]
+        for side in (0, 1)
+        if (1 << getattr(settings, f"batchlpb{side}")) > getattr(settings, f"lim{side}")
+    ]
+    if not ready.exists() or not all(path.is_file() for path in required_artifacts):
         # Partial products from a failed preparation must never be reused.
         ready.unlink(missing_ok=True)
         for path in artifacts:
@@ -256,9 +263,11 @@ def run_one_sided_las_on_block(config, q0, q1, *, path_polynomial=None):
             stdout=cache / "warmup.out",
             stderr=cache / "warmup.err",
         )
-        if not all(path.exists() for path in artifacts):
+        missing = [path.name for path in required_artifacts if not path.is_file()]
+        if missing:
             raise ValueError(
-                f"One-sided preparation did not create all cache products at {cache}"
+                f"One-sided preparation is missing required cache products at {cache}: "
+                + ", ".join(missing)
             )
         ready.write_text(
             json.dumps({"parameters": effective, "cache_identity": identity}, indent=2)

@@ -329,11 +329,16 @@ make timings NUM_DIGITS=250             # estimation: one polynomial or all save
 make baseline_timings NUM_DIGITS=250    # reference polynomial
 make comparison_timings NUM_DIGITS=250  # both workflows where available
 
+uv run --env-file .env python -m rsa_estimator.timings 250 --only one-sided
+
 python3 docker/api.py 250 --workflow comparison --mode timings --cluster grdix
 ```
 
 Each invocation reruns the two-sided and enabled one-sided LAS benchmarks using
-the saved configuration. A saved `candidate_comparison.json` determines which
+the saved configuration. With `--only one-sided` (or `--only two-sided`), only
+that benchmark is rerun, preserving the other's measurements, status, and stamp.
+This option also works with `--workflow baseline` or `--workflow comparison`.
+A saved `candidate_comparison.json` determines which
 candidates are benchmarked; no new ranking or selection takes place. A missing
 polynomial or failed benchmark is recorded, and processing continues with the
 remaining benchmarks and candidates. Timing status is saved in `timings_status.json`

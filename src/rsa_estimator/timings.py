@@ -19,12 +19,19 @@ from rsa_estimator.pipeline.manifest import Manifest
 LOGGER = logging.getLogger(__name__)
 
 
-def benchmark_saved_config(config, *, baseline=False, candidate=False):
+def benchmark_saved_config(config, *, baseline=False, candidate=False, only=None):
     """Keep benchmark failures separate from the size run's status and results."""
+    if only not in (None, "one-sided", "two-sided"):
+        raise ValueError(f"Unknown timing benchmark: {only}")
     polynomial = Path(
         config.path_cado_polynomial if baseline else config.path_forged_poly
     )
-    statuses = {}
+    existing = (
+        Manifest.load("las", config.path_manifest_las).dict.get("timing_benchmarks")
+        if config.path_manifest_las.exists()
+        else None
+    )
+    statuses = dict(existing) if isinstance(existing, dict) else {}
     status_file = Path(config.workdir) / "timings_status.json"
     runners = baseline_steps if baseline else las
     for name, runner, fields, stamp in (
@@ -41,6 +48,8 @@ def benchmark_saved_config(config, *, baseline=False, candidate=False):
             "las_one_sided.stamp",
         ),
     ):
+        if only is not None and name.replace("_", "-") != only:
+            continue
         statuses[name] = {"status": "running"}
         # Remove only previous measurements for this benchmark. Unique-relation
         # counts and all filtering/linalg results remain intact.
@@ -93,10 +102,14 @@ def benchmark_saved_config(config, *, baseline=False, candidate=False):
 
 
 @logged_step("11_timings", baseline=False)
-def run_timings(num_digits, path_workdir_root=None, *, workflow="estimation"):
+def run_timings(
+    num_digits, path_workdir_root=None, *, workflow="estimation", only=None
+):
     root = Path(path_workdir_root or os.environ["PATH_WORKDIR"])
     if workflow not in ("estimation", "baseline", "comparison"):
         raise ValueError(f"Unknown timing workflow: {workflow}")
+    if only not in (None, "one-sided", "two-sided"):
+        raise ValueError(f"Unknown timing benchmark: {only}")
     configurations = {
         "estimation": root / str(num_digits) / "config.pickle",
         "baseline": root / f"{num_digits}_baseline" / "config.pickle",
@@ -122,7 +135,7 @@ def run_timings(num_digits, path_workdir_root=None, *, workflow="estimation"):
             for record in selection["candidates"]:
                 try:
                     candidate_config = load_candidate_config(config, record)
-                    benchmark_saved_config(candidate_config, candidate=True)
+                    benchmark_saved_config(candidate_config, candidate=True, only=only)
                 except (OSError, ValueError) as exc:
                     LOGGER.exception(
                         "Cannot benchmark candidate %s: %s; continuing",
@@ -130,7 +143,7 @@ def run_timings(num_digits, path_workdir_root=None, *, workflow="estimation"):
                         exc,
                     )
         else:
-            benchmark_saved_config(config, baseline=kind == "baseline")
+            benchmark_saved_config(config, baseline=kind == "baseline", only=only)
     if not found:
         raise FileNotFoundError("No saved experiment for this size; run sizes first")
 
@@ -156,9 +169,14 @@ def main(argv=None):
         choices=("estimation", "baseline", "comparison"),
         default="estimation",
     )
+    parser.add_argument(
+        "--only",
+        choices=("one-sided", "two-sided"),
+        help="Run only this LAS benchmark; preserve the other benchmark's results",
+    )
     args = parser.parse_args(argv)
     try:
-        run_timings(args.num_digits, workflow=args.workflow)
+        run_timings(args.num_digits, workflow=args.workflow, only=args.only)
     except (OSError, ValueError) as exc:
         print(f"Timing benchmarks: {exc}", file=sys.stderr)
         return 1
