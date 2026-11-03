@@ -36,6 +36,7 @@ PIPELINE_TARGETS := \
 	comparison \
 	baseline_sizes \
 	timings baseline_timings comparison_timings \
+	compute_las_timings \
 	baseline_linalg\
 	clean_all \
 	clean_polyselect \
@@ -150,7 +151,10 @@ comparison: pipeline baseline_sizes
 	$(UV_RUN) report_comparison $(NUM_DIGITS)
 
 # Benchmark only saved experiments; never trigger setup or size estimation.
-.PHONY: timings baseline_timings comparison_timings
+.PHONY: timings baseline_timings comparison_timings compute_las_timings
+compute_las_timings:
+	$(UV_RUN) compute_las_timings $(NUM_DIGITS)
+
 timings:
 	$(UV_RUN) python -m rsa_estimator.timings $(NUM_DIGITS) --workflow estimation
 
@@ -161,7 +165,7 @@ comparison_timings:
 	$(UV_RUN) python -m rsa_estimator.timings $(NUM_DIGITS) --workflow comparison
 
 estimations: las_duplicate_removal las_2_sided las_1_sided linalg
-	N_CANDIDATES=$(N_CANDIDATES) $(UV_RUN) report $(NUM_DIGITS)
+	$(UV_RUN) compute_las_timings $(NUM_DIGITS)
 
 setup_pipeline: $(SETUP_PIPELINE_STAMP)
 
@@ -190,7 +194,7 @@ setup_baseline: $(SETUP_BASELINE_STAMP)
 baseline_score: $(BASELINE_SCORE_STAMP)
 
 baseline: baseline_score baseline_las_duplicate_removal baseline_las_2_sided baseline_las_1_sided baseline_linalg
-	$(UV_RUN) report_baseline $(NUM_DIGITS)
+	$(UV_RUN) compute_las_timings $(NUM_DIGITS) --workflow baseline
 
 baseline_las_duplicate_removal: $(BASELINE_LAS_DUPLICATE_REMOVAL_STAMP)
 

@@ -26,4 +26,4 @@ push:
 
 mount:
 	mkdir -p ../workdir_grid5k
-	sshfs -o ssh_command="ssh -J ${USER_GRID5K}@${URL_ACCESS_GRID5K}" -o idmap=user -o transform_symlinks -o no_contain_symlinks ${USER_GRID5K}@${SITE_GRID5K}:${WORKDIR_GRID5K}/workdir/ ../workdir_grid5k/
+	sshfs -o ssh_command="ssh -J ${USER_GRID5K}@${URL_ACCESS_GRID5K}" -o idmap=user -o transform_symlinks -o no_contain_symlinks ${USER_GRID5K}@${SITE_GRID5K}:${WORKDIR_GRID5K}/workdir/ ../workdir/

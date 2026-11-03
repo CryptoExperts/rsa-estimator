@@ -4,9 +4,11 @@ from unittest.mock import Mock
 
 import pytest
 
+from baseline import report as baseline_report
 from rsa_estimator import timings
 from rsa_estimator.benchmark_report import benchmark_metrics, compile_benchmark_table
 from rsa_estimator.pipeline.config_pipeline import ConfigPipeline
+from rsa_estimator.pipeline import report
 from rsa_estimator.pipeline.manifest import update_manifest
 from rsa_estimator.time.estimation_las import estimate_total_time_las
 
@@ -56,10 +58,8 @@ def test_all_saved_candidates_continue_after_failure_and_refresh_reports(
     monkeypatch.setattr(timings.las, "runner_las_one_sided", one_sided)
     builder = Mock()
     baseline_builder = Mock()
-    monkeypatch.setattr(timings.report, "runner_build_report", builder)
-    monkeypatch.setattr(
-        timings.baseline_report, "runner_build_report", baseline_builder
-    )
+    monkeypatch.setattr(report, "runner_build_report", builder)
+    monkeypatch.setattr(baseline_report, "runner_build_report", baseline_builder)
     timings.run_timings.__wrapped__(250, tmp_path)
     assert calls == [(c.workdir, stage) for c in configs for stage in ("two", "one")]
     assert index.read_text() == original_index
@@ -169,7 +169,7 @@ def test_one_sided_only_runs_all_candidates_and_continues_after_failure(
     builder = Mock()
     monkeypatch.setattr(timings.las, "runner_las_two_sided", two)
     monkeypatch.setattr(timings.las, "runner_las_one_sided", one)
-    monkeypatch.setattr(timings.report, "runner_build_report", builder)
+    monkeypatch.setattr(report, "runner_build_report", builder)
     timings.run_timings.__wrapped__(250, tmp_path, only="one-sided")
     two.assert_not_called()
     assert [call.kwargs["candidate_workdir"] for call in one.call_args_list] == [
@@ -213,8 +213,8 @@ def test_comparison_benchmarks_both_saved_workflows_and_rebuilds_all_reports(
     benchmark = Mock()
     monkeypatch.setattr(timings, "benchmark_saved_config", benchmark)
     builders = [Mock(), Mock(), Mock()]
-    monkeypatch.setattr(timings.report, "runner_build_report", builders[0])
-    monkeypatch.setattr(timings.baseline_report, "runner_build_report", builders[1])
+    monkeypatch.setattr(report, "runner_build_report", builders[0])
+    monkeypatch.setattr(baseline_report, "runner_build_report", builders[1])
     monkeypatch.setattr(report_comparison, "runner_build_report", builders[2])
     timings.run_timings.__wrapped__(250, tmp_path, workflow="comparison")
     assert [call.args[0] for call in benchmark.call_args_list] == [estimation, baseline]

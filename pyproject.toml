@@ -37,6 +37,7 @@ report = "rsa_estimator.pipeline.report:runner_build_report"
 pipeline_candidates = "rsa_estimator.pipeline.candidates:runner_candidates"
 report_baseline = "baseline.report:runner_build_report"
 report_comparison = "rsa_estimator.report_comparison:runner_build_report"
+compute_las_timings = "rsa_estimator.compute_las_timings:main"
 
 # Baseline scripts (to run the full cado steps)
 setup_baseline = "baseline.setup:runner_setup_baseline"

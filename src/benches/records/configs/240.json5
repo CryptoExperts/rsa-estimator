@@ -44,7 +44,7 @@
     "bound_large_sq": 2.1e9,
 
     // Parameters for finishbatch in 1-sided sieving
-     "nb_finishbatch": 6,
+     "nb_finishbatch": 3,
 
      "finishbatch_threads": 8,
 

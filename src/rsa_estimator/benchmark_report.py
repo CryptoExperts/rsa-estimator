@@ -1,12 +1,13 @@
 """LAS benchmark measurements and extrapolation shared by every report."""
 
 from rsa_estimator.theory_data import numeric, report_cell, report_section
-from rsa_estimator.time.estimation_las import estimate_total_time_las
+from rsa_estimator.time.estimation_las import compute_las_timing_estimates
 
 
 def benchmark_metrics(data):
     las = report_section(data, "las")
     statuses = report_section(las, "timing_benchmarks")
+    estimates = compute_las_timing_estimates(las)
     result = {}
     for label, key, metadata in (
         ("Two-sided LAS", "small_sq", "two_sided_metadata"),
@@ -21,15 +22,7 @@ def benchmark_metrics(data):
         wall = times.get("wct_time")
         q0, q1 = interval.get("q0"), interval.get("q1")
         available = status.get("status") not in ("failed", "running", "skipped")
-        estimate = None
-        if (
-            available
-            and all(numeric(value) for value in (cpu, count, q0, q1))
-            and cpu >= 0
-            and count > 0
-            and 2 <= q0 < q1
-        ):
-            estimate = float(estimate_total_time_las(cpu, count, q0, q1))
+        estimate = estimates["two_sided" if key == "small_sq" else key]
         result.update(
             {
                 f"{label}: status": status.get("status")
@@ -40,9 +33,15 @@ def benchmark_metrics(data):
                 f"{label}: special-q samples": count if available else None,
                 f"{label}: sample CPU seconds": cpu if available else None,
                 f"{label}: sample wall seconds": wall if available else None,
-                f"{label}: estimated interval CPU seconds": estimate,
+                f"{label}: CPU seconds per special-q": estimate["cpu_seconds_per_sq"],
+                f"{label}: estimated interval CPU seconds": estimate[
+                    "estimated_cpu_seconds"
+                ],
             }
         )
+    result["Complete q range: estimated CPU seconds"] = estimates[
+        "total_estimated_cpu_seconds"
+    ]
     return result
 
 
@@ -70,9 +69,11 @@ def compile_benchmark_table(datasets):
     return (
         "\n## LAS timing benchmarks\n\n"
         "CPU and wall times measure the sampled run, excluding warm-up. "
-        "One-sided times include LAS and finishbatch. Interval CPU estimates "
+        "One-sided times include LAS and finishbatch. CPU seconds per special-q "
+        "divide sample CPU time by the actual number of sieved special-q values. Interval CPU estimates "
         "scale sample CPU time by the estimated number of primes in the q interval "
         "divided by the actual number of sampled special-q values. "
+        "The complete-range total requires coverage of every interval. "
         "These are CPU seconds, not predicted elapsed time. Missing data or "
         "interval metadata are shown as a dash.\n\n"
         "| Metric | " + " | ".join(title for title, _ in datasets) + " |\n"

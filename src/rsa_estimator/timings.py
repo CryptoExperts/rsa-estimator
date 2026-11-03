@@ -7,11 +7,11 @@ import os
 import sys
 from pathlib import Path
 
-from baseline import report as baseline_report
 from baseline import steps as baseline_steps
 from baseline.config_baseline import load_config_for_runners as load_baseline
+from rsa_estimator.compute_las_timings import compute_saved_config, refresh_reports
 from rsa_estimator.logging import logged_step
-from rsa_estimator.pipeline import las, report
+from rsa_estimator.pipeline import las
 from rsa_estimator.pipeline.candidates import load_candidate_config
 from rsa_estimator.pipeline.config_pipeline import load_config_for_runners
 from rsa_estimator.pipeline.manifest import Manifest
@@ -60,6 +60,7 @@ def benchmark_saved_config(config, *, baseline=False, candidate=False, only=None
         )
         for field in fields:
             manifest.dict.pop(field, None)
+        manifest.dict.pop("timing_estimates", None)
         manifest.dict["timing_benchmarks"] = statuses
         manifest.dump()
         (Path(config.path_folder_las) / stamp).unlink(missing_ok=True)
@@ -98,6 +99,7 @@ def benchmark_saved_config(config, *, baseline=False, candidate=False, only=None
             manifest.dict["timing_benchmarks"] = statuses
             manifest.dump()
             status_file.write_text(json.dumps(statuses, indent=2))
+    compute_saved_config(config)
     return statuses
 
 
@@ -147,18 +149,7 @@ def run_timings(
     if not found:
         raise FileNotFoundError("No saved experiment for this size; run sizes first")
 
-    # Rebuild from manifests, preserving all previously collected size results.
-    # Also refresh a comparison when the other workflow already exists.
-    for kind, builder in (
-        ("estimation", report.runner_build_report),
-        ("baseline", baseline_report.runner_build_report),
-    ):
-        if configurations[kind].is_file():
-            builder(num_digits, root)
-    if all(path.is_file() for path in configurations.values()):
-        from rsa_estimator.report_comparison import runner_build_report
-
-        runner_build_report(num_digits, root)
+    refresh_reports(num_digits, root)
 
 
 def main(argv=None):

@@ -351,11 +351,37 @@ and baseline reports are regenerated where configurations exist. When both
 workflows exist, the baseline comparison report is regenerated too.
 
 The **LAS timing benchmarks** table compares measured sample CPU/wall seconds,
-actual special-q sample counts, and estimated full-interval CPU seconds. The
+actual special-q sample counts, CPU seconds per special-q, and estimated
+full-interval CPU seconds. The
 estimate uses the same prime-count approximation as unique-relation estimation;
 it is not an elapsed-time prediction. Older measurements without interval metadata
 retain their measured times and show a dash for the interval estimate. Python
 step durations remain in the separate **Estimator timings** section.
+
+To compute estimates from existing measurements without rerunning LAS:
+
+```bash
+uv run --env-file .env compute_las_timings 240
+# Include the available baseline results too:
+uv run --env-file .env compute_las_timings 240 --workflow comparison
+```
+
+The command processes every saved candidate, or the top-level polynomial for a
+single-candidate run. It saves `timing_estimates` in each LAS manifest and
+regenerates all available reports. Either benchmark may be missing; unavailable
+values remain dashes. Older manifests use the saved configuration for missing
+q-range metadata, while recorded benchmark bounds take precedence.
+
+CPU seconds per special-q equal sample CPU seconds divided by the actual number
+of sieved special-q values. The full-interval estimate uses
+`estimate_total_time_las` to multiply this rate by the prime-count approximation
+for that interval. A combined complete-range total is shown only when the
+available benchmark intervals cover the entire configured q range.
+
+These estimates are computed automatically after timing-mode benchmarks and
+before reporting from `make estimations` or `make baseline`. You can also run
+`make compute_las_timings NUM_DIGITS=240` independently; it has no benchmark
+prerequisites, so it works with partially available measurements.
 
 ### One winner per root path
 
