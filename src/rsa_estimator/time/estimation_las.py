@@ -3,6 +3,8 @@ from scipy.special import expi
 
 from rsa_estimator.theory_data import numeric, report_section
 
+SECONDS_PER_CORE_YEAR = 365.25 * 24 * 60 * 60
+
 
 def estimate_total_time_las(cpu_time, n_sq_sieved, q0, q1):
     return cpu_time * prime_count(q0, q1) / n_sq_sieved

@@ -1,6 +1,5 @@
 """Compare pipeline estimates and reference-polynomial baseline results."""
 
-import json
 import logging
 from pathlib import Path
 
@@ -11,6 +10,7 @@ from rsa_estimator.pipeline import report as pipeline_report
 from rsa_estimator.pipeline.candidates import (
     load_candidate_results,
     load_candidate_config,
+    load_candidate_selection,
     compile_failed_candidate_report,
     candidate_failed,
     candidate_timings,
@@ -100,7 +100,7 @@ Their durations therefore measure different workloads.
 | Step | Pipeline (seconds) | Baseline (seconds) |
 | --- | ---: | ---: |
 {timing_table}
-{compile_benchmark_table([("Pipeline", pipeline), ("Baseline", baseline)])}
+{compile_benchmark_table([("Pipeline", pipeline), ("Baseline", baseline)], theory=theory)}
 
 """ + "\n".join(details)
 
@@ -155,7 +155,8 @@ def compile_candidates_comparison(
     sections.append(
         compile_benchmark_table(
             [(f"Candidate {record['id']}", data) for record, data, _ in candidates]
-            + [("Baseline", baseline)]
+            + [("Baseline", baseline)],
+            theory=theory,
         )
     )
     for rank, (record, data, timings) in enumerate(candidates, 1):
@@ -196,7 +197,7 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
     )
     index = Path(pipeline.workdir) / "candidate_comparison.json"
     if index.exists():
-        selection = json.loads(index.read_text())
+        selection = load_candidate_selection(pipeline)
         candidates = []
         LOGGER.info(
             "Comparing all %d saved candidates with the baseline",

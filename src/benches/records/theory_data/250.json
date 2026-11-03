@@ -5,5 +5,7 @@
   "nrels_nodup/sq": 12.7,
   "total nrels_nodup": 6200000000,
   "nrows": 405000000,
-  "density": 252
+  "density": 252,
+  "2-sided_core-sec-per-sq": 240.25,
+  "2-sided_estimated-interval-core-years": 1060
 }

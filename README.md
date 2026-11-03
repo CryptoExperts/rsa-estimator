@@ -16,6 +16,22 @@ be placed in the selected directory under their digit count.
 Setup saves the selected configuration in `<PATH_WORKDIR>/<NUM_DIGITS>/config.pickle`;
 subsequent steps load that saved configuration.
 
+Saved results can be reported from a different workdir location, including an
+SSHFS mount of Grid'5000 results. Point `PATH_WORKDIR` in your local `.env` to
+the mounted directory, then run:
+
+```bash
+uv run --env-file .env report 240
+uv run --env-file .env compute_las_timings 240 --workflow comparison
+```
+
+Loading automatically translates paths under the original workdir to the local
+mount, including baseline paths, saved candidate locations, shared preparation
+inputs, and report/log paths. Both current and older nested candidate layouts
+are supported. The mapping happens in memory: saved `config.pickle` files and
+`candidate_comparison.json` are not rewritten. Setup does not need to be rerun.
+CADO installation and other paths outside the original workdir are unchanged.
+
 ## Step logging
 
 Each execution of a pipeline or baseline step writes a separate plain-text log:
@@ -218,8 +234,25 @@ Reports automatically include published reference values when
 `src/benches/records/theory_data/<NUM_DIGITS>.json` is available. Pipeline and
 baseline reports add a published-results comparison; the combined report adds
 a Published column. Missing files omit these additions, and missing individual
-metrics display `N/A`. Supplied values, including rounded E-scores, are preserved.
+metrics display `-`. Supplied values, including rounded E-scores, are preserved.
 Set `PATH_THEORY_DATA` to use another directory with the same filename convention.
+
+Published two-sided LAS benchmarks use these optional fields in the same JSON file:
+
+| Field | Value to supply |
+| --- | --- |
+| `2-sided_core-sec-per-sq` | Published core-seconds per special-q |
+| `2-sided_estimated-interval-core-years` | Published estimated core-years for the complete two-sided interval |
+
+The 240-digit file provides placeholders (`null`). Reports accept both values
+without requiring sample measurements or q bounds. Two-sided totals are shown in
+both CPU seconds and core-years, using 365.25 days per core-year. The published
+total is entered in core-years and converted to seconds for the seconds row.
+These appear in the
+Published column of the LAS benchmark tables, including all-candidate comparisons.
+Missing fields remain dashes; no one-sided or complete-range total is inferred
+from a two-sided benchmark alone. CPU seconds are used as supplied, without
+normalizing for SMT or converting physical-core time.
 
 ### Comparing forged candidates
 

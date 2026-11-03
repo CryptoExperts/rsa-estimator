@@ -25,5 +25,5 @@ push:
 	scp -J ${USER_GRID5K}@${URL_ACCESS_GRID5K} run_grid5k.sh ${USER_GRID5K}@${SITE_GRID5K}:${WORKDIR_GRID5K}
 
 mount:
-	mkdir -p ../workdir_grid5k
+	mkdir -p ../workdir
 	sshfs -o ssh_command="ssh -J ${USER_GRID5K}@${URL_ACCESS_GRID5K}" -o idmap=user -o transform_symlinks -o no_contain_symlinks ${USER_GRID5K}@${SITE_GRID5K}:${WORKDIR_GRID5K}/workdir/ ../workdir/

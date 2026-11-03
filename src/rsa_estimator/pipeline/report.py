@@ -1,4 +1,3 @@
-import json
 import logging
 import re
 from pathlib import Path
@@ -114,9 +113,9 @@ def runner_build_report(num_digits=None, path_workdir_root=None):
 
     candidate_index = Path(config.workdir) / "candidate_comparison.json"
     if candidate_index.exists():
-        from .candidates import write_candidate_report
+        from .candidates import load_candidate_selection, write_candidate_report
 
-        selection = json.loads(candidate_index.read_text())
+        selection = load_candidate_selection(config)
         LOGGER.info(
             "Using saved selection: %d candidates", len(selection["candidates"])
         )
@@ -217,6 +216,6 @@ A dash means a result or successful timing is unavailable.
 | Step | Time (seconds) |
 | --- | ---: |
 {timing_rows}
-{compile_benchmark_table([("Value", data)])}
+{compile_benchmark_table([("Value", data)], theory=theory)}
 {published_comparison(data, theory, baseline=baseline)}"""
     )

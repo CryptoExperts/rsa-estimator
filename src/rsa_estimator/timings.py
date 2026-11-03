@@ -12,7 +12,10 @@ from baseline.config_baseline import load_config_for_runners as load_baseline
 from rsa_estimator.compute_las_timings import compute_saved_config, refresh_reports
 from rsa_estimator.logging import logged_step
 from rsa_estimator.pipeline import las
-from rsa_estimator.pipeline.candidates import load_candidate_config
+from rsa_estimator.pipeline.candidates import (
+    load_candidate_config,
+    load_candidate_selection,
+)
 from rsa_estimator.pipeline.config_pipeline import load_config_for_runners
 from rsa_estimator.pipeline.manifest import Manifest
 
@@ -130,7 +133,7 @@ def run_timings(
         )
         index = Path(config.workdir) / "candidate_comparison.json"
         if kind == "estimation" and index.is_file():
-            selection = json.loads(index.read_text())
+            selection = load_candidate_selection(config)
             LOGGER.info(
                 "Benchmarking all %d saved candidates", len(selection["candidates"])
             )

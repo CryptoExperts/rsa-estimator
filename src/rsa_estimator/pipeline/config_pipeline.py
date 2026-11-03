@@ -7,6 +7,8 @@ import sys
 
 import pyjson5 as json
 
+from rsa_estimator.workdir_paths import rebase_config
+
 LOGGER = logging.getLogger(__name__)
 
 
@@ -195,7 +197,8 @@ def load_config_for_runners(
     num_digits=None, path_workdir_root=None, *, candidate_workdir=None
 ):
     if candidate_workdir is not None:
-        return ConfigPipeline.unserialize(pathlib.Path(candidate_workdir))
+        directory = pathlib.Path(candidate_workdir)
+        return rebase_config(ConfigPipeline.unserialize(directory), directory)
     if num_digits is None:
         num_digits = int(sys.argv[1])
     if path_workdir_root is None:
@@ -207,4 +210,4 @@ def load_config_for_runners(
     path_workdir_root = pathlib.Path(path_workdir_root)
     path_workdir = path_workdir_root / f"{num_digits}"
     # Load the config
-    return ConfigPipeline.unserialize(path_workdir)
+    return rebase_config(ConfigPipeline.unserialize(path_workdir), path_workdir)

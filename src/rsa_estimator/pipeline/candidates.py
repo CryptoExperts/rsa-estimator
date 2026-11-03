@@ -14,6 +14,7 @@ from pathlib import Path
 from rsa_estimator.benchmark_report import compile_benchmark_table
 from rsa_estimator.cado.commands import PurgeError
 from rsa_estimator.logging import logged_step
+from rsa_estimator.workdir_paths import rebase_config, rebase_saved_paths
 from rsa_estimator.parsing.parse_purge import NegativeExcess
 from rsa_estimator.polynomial import import_from_cado_file
 from rsa_estimator.theory_data import (
@@ -140,7 +141,7 @@ def compile_individual_candidate_report(config, record, data, times, theory):
             f"\n## Available results\n\n| Metric | Value |\n| --- | ---: |\n{metrics}\n"
         )
         body += f"\n## Estimator timings\n\nWall-clock seconds for completed stages.\n\n| Step | Time (seconds) |\n| --- | ---: |\n{timing_rows}\n"
-        body += compile_benchmark_table([("Value", data)])
+        body += compile_benchmark_table([("Value", data)], theory=theory)
         body += published_comparison(data, theory)
     else:
         body = compile_report(data, times, theory=theory)
@@ -258,15 +259,26 @@ def prepare_candidate(config, candidate, root):
     return isolated
 
 
+def load_candidate_selection(config):
+    index = Path(config.workdir) / "candidate_comparison.json"
+    return rebase_saved_paths(config, json.loads(index.read_text()))
+
+
 def load_candidate_config(config, record):
     """Read the flat candidate layout and previously saved nested selections."""
+    record = rebase_saved_paths(config, record)
     root = Path(record["root"])
     workdir = (
         Path(record["workdir"])
         if record.get("workdir")
         else root / str(config.num_digits)
     )
-    return type(config).unserialize(workdir)
+    # Use the common workdir mapping rather than forcing workdir to the pickle's
+    # directory: legacy pickles can intentionally redirect to migrated outputs.
+    return rebase_config(
+        type(config).unserialize(workdir),
+        mappings=getattr(config, "_workdir_rebase", ()),
+    )
 
 
 def reuse_legacy_candidate(config, candidate, root):
@@ -351,7 +363,7 @@ def compile_candidate_report(config, records, ranking):
         + "\n".join(rows)
         + "\n\n## Shared preparation timings\n\nThese steps run once for all candidates.\n\n| Step | Wall-clock seconds |\n| --- | ---: |\n"
         + shared
-        + compile_benchmark_table(benchmarks)
+        + compile_benchmark_table(benchmarks, theory=theory)
         + "\n\n"
         + "\n\n".join(details)
         + "\n"

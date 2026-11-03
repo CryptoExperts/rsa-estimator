@@ -1,7 +1,6 @@
 """Compute LAS CPU estimates from saved benchmarks and refresh reports."""
 
 import argparse
-import json
 import logging
 import os
 import sys
@@ -71,7 +70,10 @@ def run_compute_las_timings(
     num_digits, path_workdir_root=None, *, workflow="estimation"
 ):
     from baseline.config_baseline import load_config_for_runners as load_baseline
-    from rsa_estimator.pipeline.candidates import load_candidate_config
+    from rsa_estimator.pipeline.candidates import (
+        load_candidate_config,
+        load_candidate_selection,
+    )
     from rsa_estimator.pipeline.config_pipeline import load_config_for_runners
 
     if workflow not in ("estimation", "baseline", "comparison"):
@@ -92,7 +94,7 @@ def run_compute_las_timings(
         )
         index = Path(config.workdir) / "candidate_comparison.json"
         if kind == "estimation" and index.is_file():
-            records = json.loads(index.read_text())["candidates"]
+            records = load_candidate_selection(config)["candidates"]
             for record in records:
                 LOGGER.info("Computing LAS timings for candidate %s", record["id"])
                 compute_saved_config(load_candidate_config(config, record))
