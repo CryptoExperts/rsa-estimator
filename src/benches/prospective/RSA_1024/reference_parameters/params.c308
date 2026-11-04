@@ -41,7 +41,7 @@ tasks.sieve.ncurves1 = 40
 tasks.I = 19
 
 tasks.qmin = 1073741823
-tasks.sieve.qmax = 12000000000
+tasks.sieve.qmax = 24000000000
 
 
 tasks.sieve.qrange = 10000
