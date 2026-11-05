@@ -94,7 +94,7 @@ def build_payload(args):
         command += [str(args.n_candidates), args.candidate_ranking]
         label += f"_top{args.n_candidates}_{args.candidate_ranking}"
     return {
-        "resources": "nodes=1,walltime=12:00",
+        "resources": "nodes=1,walltime=24:00",
         "directory": args.directory or f"/home/{args.username}/rsa_estimator",
         "command": shlex.join(command),
         # Write in the existing job directory: OAR opens logs before the script runs.

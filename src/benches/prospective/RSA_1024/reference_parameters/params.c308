@@ -18,9 +18,9 @@ name = c308
 
 tasks.polyselect.degree = 6
 
-tasks.polyselect.P = 10000000
+tasks.polyselect.P = 60000000   # I took the one of RSA-270 and doubled it
 tasks.polyselect.admax = 2e17
-tasks.polyselect.adrange = 14898723840
+tasks.polyselect.adrange = 465585120
 tasks.polyselect.incr = 465585120
 tasks.polyselect.nq = 1296 # this is 6^4
 tasks.polyselect.nrkeep = 100

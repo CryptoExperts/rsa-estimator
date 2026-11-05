@@ -7,13 +7,13 @@
     "n_threads": 512,
 
     // Set the number of samples the polyselect algorithm generates
-    "n_polyselect_tries": 200,
+    "n_polyselect_tries": 400,
 
     //Set the number of special-q's considered for each ad value in polyselect
-    "polyselect_nq": 5,
+    "polyselect_nq": 150,
 
     // Set the minimal number of polynomials required to fit GPD
-    "min_polynomials_for_fitting": 500,
+    "min_polynomials_for_fitting": 700,
 
     // Set the projective primes to force in the forged polynomial
     "projective_primes": [2, 3, 5, 7, 11, 13],
@@ -56,6 +56,4 @@
     // Set the grid layout to share the matrix.
     // This should match the hardware
     "grid_thread": "12x8",
-
-    "memory_margin":120,
 }
