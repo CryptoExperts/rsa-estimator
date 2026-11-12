@@ -161,7 +161,11 @@ def runner_las_two_sided(
 
 def run_las_two_sided(config, path_polynomial, path_relations):
     config_las = config.cado_configs.config_las
-    qmin, qmax = int(config_las.qmin), int(config_las.qmax)
+    if hasattr(config_las, "qmax"):
+        qmin, qmax = int(config_las.qmin), int(config_las.qmax)
+    else:
+        qmin = int(config_las.qmin)
+        qmax = 2 * qmin
     bound_large_sq = int(getattr(config, "bound_large_sq", 0))
 
     _ensure_factor_base(config, config_las, path_polynomial)
@@ -252,7 +256,10 @@ def runner_las_one_sided(
 
 def run_las_one_sided(config, path_polynomial=None):
     config_las = config.cado_configs.config_las
-    qmax = int(config_las.qmax)
+    if hasattr(config_las, "qmax"):
+        qmax = int(config_las.qmax)
+    else:
+        qmax = 10 * config_las.q_min
     bound_large_sq = int(getattr(config, "bound_large_sq", 0))
 
     large_q_interval = _large_q_interval(bound_large_sq, qmax)
