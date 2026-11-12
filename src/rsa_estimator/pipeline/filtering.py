@@ -49,7 +49,7 @@ def build_fake_rels(config, *, path_polynomial=None, path_sample=None):
     if hasattr(config_las, "qmax"):
         q1 = config_las.qmax
     else:
-        q1 = 3 * q0
+        q1 = 10 * q0
 
     nrels = fake_rels_on_block(
         config, q0, q1, path_polynomial=path_polynomial, path_sample=path_sample
@@ -68,7 +68,7 @@ def run_purge(
     if hasattr(config_las, "qmax"):
         q1 = config_las.qmax
     else:
-        q1 = 3 * q0
+        q1 = 10 * q0
 
     config_filter = config.cado_configs.config_filter
 

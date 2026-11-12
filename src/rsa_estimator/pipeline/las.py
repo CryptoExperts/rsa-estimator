@@ -114,7 +114,7 @@ def run_las_duplicate_removal(config, path_polynomial, path_relations):
         qmin, qmax = int(config_las.qmin), int(config_las.qmax)
     else:
         qmin = int(config_las.qmin)
-        qmax = 3 * qmin
+        qmax = 10 * qmin
 
     _ensure_factor_base(config, config_las, path_polynomial)
     path_hint_table = _path_hint_table(config)
