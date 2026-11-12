@@ -64,7 +64,10 @@ def run_purge(
     config,
 ):
     q0 = config.cado_configs.config_las.qmin
-    q1 = config.cado_configs.config_las.qmax
+    if hasattr(config_las, "qmax"):
+        q1 = config.cado_configs.config_las.qmax
+    else:
+        q1 = 2 * q0
 
     config_filter = config.cado_configs.config_filter
 
