@@ -194,13 +194,14 @@ def run_cado(
             ),
             "wct_time": perf_counter() - wct_start,
         }
-        LOGGER.info(
-            "CADO command %s finished with return code %s in %.3f seconds (CPU %.3f seconds)",
-            cmd,
-            completed_process.returncode,
-            times["wct_time"],
-            times["cpu_time"],
-        )
+        if echo_cmd:
+            LOGGER.info(
+                "CADO command %s finished with return code %s in %.3f seconds (CPU %.3f seconds)",
+                cmd,
+                completed_process.returncode,
+                times["wct_time"],
+                times["cpu_time"],
+            )
         if completed_process.returncode != 0:
             LOGGER.warning(
                 "CADO command %s returned %s; stdout=%s; stderr=%s",
