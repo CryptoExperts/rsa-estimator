@@ -39,6 +39,7 @@ PIPELINE_TARGETS := \
 	compute_las_timings \
 	baseline_linalg\
 	clean_all \
+	clean_logs \
 	clean_polyselect \
 	clean_forging \
 	clean_las \
@@ -103,6 +104,7 @@ BASELINE_LINALG_STAMP               := $(DATA_BASELINE_DIR)/linalg/linalg.manife
 	filtering \
 	linalg \
 	clean_all \
+	clean_logs \
 	clean_polyselect \
 	clean_forging \
 	clean_las \
@@ -306,6 +308,9 @@ $(BASELINE_LINALG_STAMP): $(BASELINE_FILTERING_STAMP)
 
 clean_all:
 	$(UV_RUN) clean-all $(NUM_DIGITS)
+
+clean_logs:
+	$(UV_RUN) clean-logs $(NUM_DIGITS)
 
 clean_polyselect:
 	$(UV_RUN) clean-step $(NUM_DIGITS) polyselect

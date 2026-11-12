@@ -51,6 +51,7 @@ linalg_baseline = "baseline.steps:runner_linalg_baseline"
 # Cleaning utilities
 clean-all = "rsa_estimator.pipeline.config_pipeline:runner_clean_all"
 clean-step = "rsa_estimator.pipeline.config_pipeline:runner_clean_step"
+clean-logs = "rsa_estimator.pipeline.config_pipeline:runner_clean_logs"
 
 # benches for reproducibility
 full_run_small_moduli = "benches.full_runs_small_moduli.experiment:collect_all_data"

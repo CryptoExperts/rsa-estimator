@@ -8,6 +8,7 @@ import sys
 import pyjson5 as json
 
 from rsa_estimator.workdir_paths import rebase_config
+from rsa_estimator.cleaning import clean_logs
 
 LOGGER = logging.getLogger(__name__)
 
@@ -173,6 +174,7 @@ class ConfigPipeline:
     def clean_all(self):
         for step in ["linalg", "filtering", "las", "forging", "polyselect"]:
             self.clean(step)
+        clean_logs(self.workdir)
         self.path_score_poly_cado.unlink(missing_ok=True)
         (self.workdir / "config.pickle").unlink(missing_ok=True)
 
@@ -191,6 +193,13 @@ def runner_clean_step():
 def runner_clean_all():
     config = load_config_for_runners()
     config.clean_all()
+
+
+def runner_clean_logs():
+    num_digits = int(sys.argv[1])
+    workdir = pathlib.Path(os.environ["PATH_WORKDIR"]) / str(num_digits)
+    removed = clean_logs(workdir)
+    print(f"Removed {removed} log directories from {workdir}")
 
 
 def load_config_for_runners(

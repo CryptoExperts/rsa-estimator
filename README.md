@@ -34,6 +34,13 @@ CADO installation and other paths outside the original workdir are unchanged.
 
 ## Step logging
 
+Use `make clean_logs NUM_DIGITS=240` (or `uv run --env-file .env clean-logs 240`)
+to remove the `logs`, `logs_cado_stdout`, and `logs_cado_stderr` directories
+throughout that size's workdir, including candidate and one-sided run logs.
+It works even without a saved config and keeps experimental results. Python
+step durations read from those logs will no longer be available when reports
+are regenerated. `make clean_all NUM_DIGITS=240` also removes these logs.
+
 Each execution of a pipeline or baseline step writes a separate plain-text log:
 
 ```text
