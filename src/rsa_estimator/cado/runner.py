@@ -94,9 +94,10 @@ def run_cado(
         )
     else:
         stderr_description = "captured" if capture_output else (stderr or "discarded")
-    LOGGER.debug(
-        "CADO output: stdout=%s; stderr=%s", stdout_description, stderr_description
-    )
+    if echo_cmd:
+        LOGGER.debug(
+            "CADO output: stdout=%s; stderr=%s", stdout_description, stderr_description
+        )
 
     diagnostic_start = perf_counter()
     env = os.environ.copy()
