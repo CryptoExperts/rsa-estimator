@@ -259,7 +259,7 @@ def run_las_one_sided(config, path_polynomial=None):
     if hasattr(config_las, "qmax"):
         qmax = int(config_las.qmax)
     else:
-        qmax = 10 * config_las.q_min
+        qmax = 10 * config_las.qmin
     bound_large_sq = int(getattr(config, "bound_large_sq", 0))
 
     large_q_interval = _large_q_interval(bound_large_sq, qmax)
