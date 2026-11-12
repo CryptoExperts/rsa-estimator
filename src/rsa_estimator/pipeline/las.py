@@ -109,7 +109,12 @@ def runner_las_duplicate_removal(
 
 def run_las_duplicate_removal(config, path_polynomial, path_relations):
     config_las = config.cado_configs.config_las
-    qmin, qmax = int(config_las.qmin), int(config_las.qmax)
+
+    if hasattr(config_las, "qmax"):
+        qmin, qmax = int(config_las.qmin), int(config_las.qmax)
+    else:
+        qmin = int(config_las.qmin)
+        qmax = 2 * qmin
 
     _ensure_factor_base(config, config_las, path_polynomial)
     path_hint_table = _path_hint_table(config)
