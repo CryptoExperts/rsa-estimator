@@ -98,8 +98,8 @@ def build_payload(args):
         "directory": args.directory or f"/home/{args.username}/rsa_estimator",
         "command": shlex.join(command),
         # Write in the existing job directory: OAR opens logs before the script runs.
-        "stderr": f"OAR.%jobid%_{label}.stderr",
-        "stdout": f"OAR.%jobid%_{label}.stdout",
+        "stderr": f"OAR_logs/OAR.%jobid%_{label}.stderr",
+        "stdout": f"OAR_logs/OAR.%jobid%_{label}.stdout",
         "properties": f"(cluster='{args.cluster}')",
         "project": "cryptanalyse",
         "name": f"est_{label}",
