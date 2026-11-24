@@ -80,6 +80,22 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
     config.path_cado_parameters = path_cado_parameters
     config.cado_configs = load_config_from_cado_parameter_file(path_cado_parameters)
 
+    # Set the path of hint tables, if it exists
+    try:
+        path_hint_tables = os.environ["PATH_HINT_TABLES"]
+    except KeyError:
+        LOGGER.warning(
+            "PATH_HINT_TABLES not specified in the environment. LAS will be run without it."
+        )
+    else:
+        path_hint_table = pathlib.Path(path_hint_tables) / f"rsa{num_digits}.hint"
+        if path_hint_table.exists():
+            config.path_hint_table = path_hint_table
+        else:
+            LOGGER.warning(
+                f"PATH_HINT_TABLES was specified in the environment, but none has been found for {num_digits} digits. LAS will be run without it."
+            )
+
     # serialize the config object in the workdir
     config.serialize(path_workdir)
 
