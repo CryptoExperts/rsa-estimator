@@ -64,8 +64,8 @@ Run these commands from the repository root with `.env` configured.
 | Command | What it runs |
 | --- | --- |
 | `make pipeline NUM_DIGITS=240` | Estimates polynomial quality, forges a polynomial, samples its relations, estimates the filtered matrix size, and benchmarks a linear algebra block. |
-| `make baseline NUM_DIGITS=240` | Scores the reference polynomial, samples its relations, measures LAS timings, and estimates matrix shape and density. One-sided timing runs only when configured. |
-| `make comparison NUM_DIGITS=240` | Runs the estimator and the reference-polynomial size workflow, then writes a side-by-side report. To run just the reference size workflow, use `make baseline_sizes NUM_DIGITS=240`. |
+| `make baseline_sizes NUM_DIGITS=240` | Scores the reference polynomial, samples its relations, and estimates matrix shape and density. |
+| `make comparison NUM_DIGITS=240` | Runs the estimator and the reference-polynomial size workflow, then writes a side-by-side report. |
 
 Add `N_CANDIDATES=5` to `pipeline` or `comparison` to run multiple forged
 polynomials. Make reuses existing outputs. Add `-n` to preview the commands.
@@ -81,13 +81,12 @@ Use `make <target> NUM_DIGITS=240`. Make runs any missing prerequisites.
 | Estimate lognorm and alpha | `estimation_lognorm`, `estimation_alpha` | |
 | Forge a polynomial matching the estimates | `forging` | |
 | Sample unique relations | `las_duplicate_removal` | `baseline_las_duplicate_removal` |
-| Run a specific LAS timing benchmark | `las_2_sided`, `las_1_sided` | `baseline_las_2_sided`, `baseline_las_1_sided` |
+| Measure two-sided LAS timings | `las_2_sided` | `baseline_las_2_sided` |
 | Filter fake relations to build a matrix | `filtering` | `baseline_filtering` |
 | Benchmark a linear algebra block or record baseline matrix shape and density | `linalg` | `baseline_linalg` |
 
-For fresh LAS timing measurements on **saved runs**, use `timings`,
-`baseline_timings`, or `comparison_timings`. To regenerate reports from
-saved results, use `report`, `baseline_report`, or `report_comparison`.
+To regenerate reports from saved results, use `report`, `baseline_report`,
+or `report_comparison`.
 Under `PATH_WORKDIR`, reports are at `<size>/07_report/report.md`,
 `<size>_baseline/report/report.md`, and `<size>_comparison/report.md`.
 Step logs are in the `logs/` directory of each estimator or baseline run.
@@ -128,6 +127,24 @@ To regenerate the notebook and its figures from a completed run, use
 `./reproducibility_scripts/full_runs_small_moduli.sh --notebook-only <run-directory>`.
 
 ### Record comparisons
+
+After installation, run the launcher for the record you want:
+
+```bash
+./reproducibility_scripts/record_240.sh
+./reproducibility_scripts/record_250.sh
+./reproducibility_scripts/record_260.sh
+./reproducibility_scripts/record_270.sh
+```
+
+Each launcher runs the estimator and reference-polynomial comparison with
+the bundled configs. It saves a dedicated `.env`, `benchmark.log`, and the
+comparison report (`<size>_comparison/report.md`) in a new directory under
+`reproducibility_results/`. These runs reproduce the sampled comparisons
+with the published reference values. The supplied configs request 512 threads.
+
+Add `--dry-run` to preview the commands or `--timings` to collect fresh
+two-sided LAS timings after the comparison.
 
 ### Prospective RSA-1024 study
 

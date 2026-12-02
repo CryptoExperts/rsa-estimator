@@ -38,8 +38,8 @@ tasks.sieve.mfb0 = 115
 tasks.sieve.mfb1 = 155
 tasks.sieve.ncurves0 = 30
 tasks.sieve.ncurves1 = 40
-tasks.sieve.sublat = 2
-tasks.I = 17
+
+tasks.I = 18  # A = 35
 
 
 tasks.qmin = 50000000000
