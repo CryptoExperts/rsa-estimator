@@ -29,7 +29,7 @@ RUN useradd --create-home --user-group "$USERNAME" && \
 
 
 USER ${USERNAME}
-WORKDIR /home/${USERNAME}
+WORKDIR /home/${USERNAME}/rsa_estimator/
 
 ADD --keep-git-dir=true --chown=${USERNAME} \
     git@github.com:CryptoExperts/rsa-estimator.git#master .
