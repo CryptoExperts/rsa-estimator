@@ -4,6 +4,7 @@ import pathlib
 import sys
 
 from baseline.config_baseline import ConfigBaseline
+from rsa_estimator.cado.paths import get_cado_parameter_file
 from rsa_estimator.config import load_config_from_cado_parameter_file
 from rsa_estimator.logging import logged_step
 
@@ -63,20 +64,7 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
         )
     config.path_cado_polynomial = path_cado_polynomial
 
-    # Set the path of cado parameters. If not specified, fall back onn the one in Cado
-    try:
-        path_cado_parameters = os.environ["PATH_CADO_PARAMETERS"]
-    except KeyError:
-        path_cado_parameters = path_cado_build.parent / "parameters/factor"
-        LOGGER.warning(
-            f"PATH_CADO_PARAMETERS was not specified in the environment. Falling back on the parameters available in Cado at {path_cado_parameters}"
-        )
-
-    path_cado_parameters = pathlib.Path(path_cado_parameters) / f"params.c{num_digits}"
-    if not path_cado_parameters.exists():
-        raise FileNotFoundError(
-            f"The parameters file at {path_cado_parameters} does not exists"
-        )
+    path_cado_parameters = get_cado_parameter_file(path_cado_build, num_digits)
     config.path_cado_parameters = path_cado_parameters
     config.cado_configs = load_config_from_cado_parameter_file(path_cado_parameters)
 

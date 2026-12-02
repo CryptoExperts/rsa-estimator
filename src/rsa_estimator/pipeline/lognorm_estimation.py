@@ -125,8 +125,6 @@ def reduced_polyselect(config):
             )
 
     timings = parse_polyselect_time(config.path_polyselect_output)
-    df = load_csv_polyselect(config.path_polyselect_csv, 6)
-    timings = {}
     return (
         df,
         increased_incr,

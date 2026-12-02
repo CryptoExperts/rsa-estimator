@@ -30,18 +30,20 @@ tasks.wutimeout = 24000 # required for rootsieve in degree 6
 # Sieve
 ###########################################################################
 
-tasks.lim0 = 2147483647 # cannot exceed 2^31-1 due to bug #21094
-tasks.lim1 = 2147483647 # cannot exceed 2^31-1 due to bug #21094
-tasks.lpb0 = 38
-tasks.lpb1 = 40
-tasks.sieve.mfb0 = 76
-tasks.sieve.mfb1 = 120
+tasks.lim0 = 4294967295 # cannot exceed 2^31-1 due to bug #21094
+tasks.lim1 = 4294967295 # cannot exceed 2^31-1 due to bug #21094
+tasks.lpb0 = 40
+tasks.lpb1 = 41
+tasks.sieve.mfb0 = 115
+tasks.sieve.mfb1 = 155
 tasks.sieve.ncurves0 = 30
 tasks.sieve.ncurves1 = 40
-tasks.I = 19
+tasks.sieve.sublat = 2
+tasks.I = 17
 
-tasks.qmin = 8589934592
-tasks.sieve.qmax = 137438953472
+
+tasks.qmin = 50000000000
+tasks.sieve.qmax = 400000000000
 
 
 tasks.sieve.qrange = 10000

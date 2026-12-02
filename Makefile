@@ -1,10 +1,11 @@
-UV_RUN := uv run --env-file .env
+ENV_FILE ?= .env
+UV_RUN := uv run --env-file "$(ENV_FILE)"
 N_CANDIDATES ?= 1
 CANDIDATE_RANKING ?= reference
 
 
-ifneq (,$(wildcard ./.env))
-    include .env
+ifneq (,$(wildcard $(ENV_FILE)))
+    include $(ENV_FILE)
     export
 endif
 
@@ -335,8 +336,9 @@ clean_linalg:
 # ----------------------------------------------------------------------
 
 
+.PHONY: full_runs_small_moduli
 full_runs_small_moduli:
-	uv run --env-file /home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/full_runs_small_moduli/.env full_run_small_moduli
+	./reproducibility_scripts/full_runs_small_moduli.sh $(NUM_DIGITS)
 
 
 PROSPECTIVE_DIR := $(abspath src/benches/prospective/RSA_1024)

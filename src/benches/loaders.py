@@ -46,7 +46,7 @@ def load_all_data_polyselect(sizes, path):
     df = pd.concat(csvs, keys=sizes, names=["num_digits"])
     timings = {
         "time_total_cpu": [manifest.dict["time total cpu"] for manifest in manifests],
-        "time_sopt": [manifest.dict["time sopt"]],
+        "time_sopt": [manifest.dict["time sopt"] for manifest in manifests],
     }
     df_timings = pd.DataFrame(timings, index=pd.Index(sizes, name="num_digits"))
     return df, df_timings
@@ -240,8 +240,7 @@ def load_all_cado_parameters(sizes, path):
     for size in sizes:
         path_digit = path / f"{size}_baseline"
         config = ConfigBaseline.unserialize(path_digit)
-        path_params = config.path_parameters_cado / "factor" / f"params.c{size}"
-        param_dict = parse_polyselect_params_from_path(path_params)
+        param_dict = parse_polyselect_params_from_path(config.path_cado_parameters)
         params_clean = {}
         for step in param_dict:
             for key, value in param_dict[step].items():
@@ -252,10 +251,8 @@ def load_all_cado_parameters(sizes, path):
     )
 
 
-def load_data_cado_poly(config, size):
-    cado_poly = import_from_cado_file(
-        config.path_cado.parent / "parameters" / "polynomials" / f"c{size}.poly"
-    )
+def load_data_cado_poly(config):
+    cado_poly = import_from_cado_file(config.path_cado_polynomial)
     cado_poly.compute_score()
 
     cado = {
@@ -275,7 +272,7 @@ def load_all_data_cado_polys(sizes, path):
     for size in sizes:
         path_digit = path / f"{size}_baseline"
         config = ConfigBaseline.unserialize(path_digit)
-        all_data.append(load_data_cado_poly(config, size))
+        all_data.append(load_data_cado_poly(config))
     keys = all_data[0].keys()
     flattened = {key: [d[key] for d in all_data] for key in keys}
     return pd.DataFrame(flattened, index=pd.Index(sizes, name="num_digits"))

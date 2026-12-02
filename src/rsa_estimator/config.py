@@ -109,7 +109,7 @@ class ConfigLas(Config):
             "mfb0": self.mfb0,
             "mfb1": self.mfb1,
             "random-sample": n_sample,
-            "t": "auto",  # always do las in auto
+            "t": t,
             "q0": q0,
             "q1": q1,
             "out": f"{out_file}_{q0}_{q1}",
@@ -123,7 +123,14 @@ class ConfigLas(Config):
             args_dict.update({"A": self.A})
         elif hasattr(self, "I"):  # never put A and I at the sane time
             args_dict.update({"I": self.I})
-        for optional in ["lambda0", "lambda1", "bkmult", "bkthresh1", "bkthresh2"]:
+        for optional in [
+            "lambda0",
+            "lambda1",
+            "bkmult",
+            "bkthresh1",
+            "bkthresh2",
+            "sublat",
+        ]:
             if hasattr(self, optional):
                 args_dict[optional] = getattr(self, optional)
         return args_dict

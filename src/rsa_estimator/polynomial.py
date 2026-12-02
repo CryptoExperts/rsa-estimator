@@ -1,4 +1,5 @@
 import pathlib
+import tempfile
 from math import sqrt
 
 import numpy as np
@@ -52,10 +53,10 @@ Y1: {self.g[1]}\n"""
             f.write(self.to_string())
 
     def compute_score(self):
-        # write in a file
-        self.export_to_file("/tmp/poly_for_scoring.poly")
-        # run the cado score binary
-        raw_output = score("/tmp/poly_for_scoring.poly", echo_cmd=False)
+        with tempfile.TemporaryDirectory(prefix="rsa-estimator-score-") as directory:
+            path = pathlib.Path(directory) / "input.poly"
+            self.export_to_file(path)
+            raw_output = score(path, echo_cmd=False)
         self.stats = PolyStats(**parse_score(raw_output))
         self.stats.real_roots_value = self.compute_real_roots()
 

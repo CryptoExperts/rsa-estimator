@@ -357,15 +357,31 @@ def test_fake_rels_logs_only_stderr(monkeypatch):
 
 
 @pytest.mark.parametrize("baseline", [False, True])
-def test_actual_setup_creates_log_and_protects_data(tmp_path, monkeypatch, baseline):
+@pytest.mark.parametrize("layout", ["override", "installer", "out_of_tree"])
+def test_actual_setup_creates_log_and_protects_data(
+    tmp_path, monkeypatch, baseline, layout
+):
     from baseline.setup import setup_baseline
     from rsa_estimator.pipeline.pipeline import setup_pipeline
 
     root = tmp_path / "workdir"
-    cado = tmp_path / "cado" / "build"
+    source = tmp_path / "cado"
+    cado = (
+        tmp_path / "separate-build"
+        if layout == "out_of_tree"
+        else source / "build" / "test-host"
+    )
     cado.mkdir(parents=True)
-    parameters = tmp_path / "parameters"
-    parameters.mkdir()
+    parameters = source / "parameters" / "factor"
+    monkeypatch.delenv("PATH_CADO_PARAMETERS", raising=False)
+    if layout == "override":
+        parameters = tmp_path / "parameters"
+        monkeypatch.setenv("PATH_CADO_PARAMETERS", str(parameters))
+    elif layout == "out_of_tree":
+        (cado / "CMakeCache.txt").write_text(
+            f"CMAKE_HOME_DIRECTORY:INTERNAL={source}\n"
+        )
+    parameters.mkdir(parents=True)
     (parameters / "params.c155").write_text("")
     polynomials = tmp_path / "polynomials"
     polynomials.mkdir()
@@ -377,7 +393,6 @@ def test_actual_setup_creates_log_and_protects_data(tmp_path, monkeypatch, basel
     monkeypatch.setenv("CADO_BUILD_DIR", str(cado))
     monkeypatch.setenv("PATH_CONFIGS", str(tmp_path))
     monkeypatch.setenv("PATH_CONFIGS_BASELINE", str(tmp_path))
-    monkeypatch.setenv("PATH_CADO_PARAMETERS", str(parameters))
     monkeypatch.setenv("PATH_CADO_POLYNOMIALS", str(polynomials))
     monkeypatch.setattr(
         "rsa_estimator.pipeline.pipeline.load_config_from_cado_parameter_file",
@@ -390,6 +405,7 @@ def test_actual_setup_creates_log_and_protects_data(tmp_path, monkeypatch, basel
     setup = setup_baseline if baseline else setup_pipeline
     result = setup(155, path_workdir_root_override=root)
     assert result.num_digits == 155
+    assert result.path_cado_parameters == parameters / "params.c155"
     assert (result.workdir / "config.pickle").exists()
     content = next((result.workdir / "logs").glob("00_*.log")).read_text()
     config_kind = "baseline" if baseline else "pipeline"

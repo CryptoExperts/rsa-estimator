@@ -81,6 +81,7 @@ class PolynomialPolyselect:
             f"{comment_prefix}c{i}: {coefficient}\n"
             for i, coefficient in sorted(self.coeffs.items())
         )
+        f.write(f"{comment_prefix}skew: {self.skew}\n")
 
         stats_prefix = "# raw " if is_raw else "# "
         f.write(
