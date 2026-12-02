@@ -246,3 +246,74 @@ def test_prospective_api_defaults_to_highest():
         api.build_payload(args)["command"]
         == "bash ./run_grid5k.sh 308 estimation sizes 5 highest"
     )
+
+
+def test_prospective_sample_override_creates_fresh_runs(tmp_path):
+    args = api.parse_args(
+        [
+            "308",
+            "--workflow",
+            "estimation",
+            "--mode",
+            "sizes",
+            "--cluster",
+            "grdix",
+            "--n-special-q",
+            "64",
+        ]
+    )
+    payload = api.build_payload(args)
+    assert payload["command"] == (
+        "env PROSPECTIVE_SPECIAL_Q=64 bash ./run_grid5k_isolated.sh 308 estimation sizes"
+    )
+    assert payload["name"].endswith("_sq64")
+
+    launcher = tmp_path / "run_grid5k_isolated.sh"
+    launcher.write_text((ROOT / "docker/run_grid5k.sh").read_text())
+    (tmp_path / "rsa-estimator.tar.gz").touch()
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    for name in ("g5k-setup-docker", "gzip", "make"):
+        command = bindir / name
+        command.write_text("#!/bin/sh\nexit 0\n")
+        command.chmod(0o755)
+    docker = bindir / "docker"
+    docker.write_text(
+        "#!/usr/bin/env python3\n"
+        "import subprocess, sys\n"
+        "args = sys.argv\n"
+        "if args[1] == 'run':\n"
+        "    mount = args[args.index('-v') + 1]\n"
+        "    command = args[args.index('bash'):]\n"
+        "    command[4] = mount.split(':', 1)[0]\n"
+        "    sys.exit(subprocess.run(command).returncode)\n"
+    )
+    docker.chmod(0o755)
+    workdir = tmp_path / "workdir"
+    workdir.mkdir()
+    original_config = (
+        ROOT / "src/benches/prospective/RSA_1024/configs/308.json5"
+    ).read_text()
+
+    env = dict(
+        os.environ,
+        PATH=f"{bindir}:{os.environ['PATH']}",
+        WORKDIR_GRID5K=str(workdir),
+        NAME_IMAGE="rsa-estimator",
+        PROSPECTIVE_SPECIAL_Q="64",
+        OAR_JOB_ID="123",
+    )
+    for _ in range(2):
+        subprocess.run(
+            ["bash", str(launcher), "308", "estimation", "sizes"],
+            env=env,
+            cwd=ROOT,
+            check=True,
+        )
+
+    runs = list(workdir.glob("prospective-sq64-123-*"))
+    assert len(runs) == 2
+    for run in runs:
+        assert (run / "configs/308.json5").read_text() == original_config.replace(
+            '"n_special_q": 1024', '"n_special_q": 64'
+        )

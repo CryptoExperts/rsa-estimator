@@ -48,6 +48,11 @@ def parse_args(argv=None):
         help="Ranking for multi-candidate runs (highest for 308-digit prospective runs; reference otherwise)",
     )
     parser.add_argument("--username", default="nbon")
+    parser.add_argument(
+        "--n-special-q",
+        type=positive_int,
+        help="Override the prospective sample count and create a fresh workdir",
+    )
     parser.add_argument("--directory", help="Remote directory containing run_grid5k.sh")
     parser.add_argument(
         "--dry-run",
@@ -56,6 +61,10 @@ def parse_args(argv=None):
     )
     args = parser.parse_args(argv)
     prospective = args.num_digits == 308
+    if args.n_special_q is not None and not prospective:
+        parser.error(
+            "--n-special-q is only supported for the 308-digit prospective run"
+        )
     if prospective and (args.workflow, args.mode) != ("estimation", "sizes"):
         parser.error(
             "308-digit prospective runs support only --workflow estimation --mode sizes"
@@ -93,6 +102,10 @@ def build_payload(args):
     if args.n_candidates > 1:
         command += [str(args.n_candidates), args.candidate_ranking]
         label += f"_top{args.n_candidates}_{args.candidate_ranking}"
+    if args.n_special_q is not None:
+        command[1] = "./run_grid5k_isolated.sh"
+        command = ["env", f"PROSPECTIVE_SPECIAL_Q={args.n_special_q}", *command]
+        label += f"_sq{args.n_special_q}"
     return {
         "resources": "nodes=1,walltime=24:00",
         "directory": args.directory or f"/home/{args.username}/rsa_estimator",

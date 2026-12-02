@@ -8,6 +8,12 @@ if [[ $# -lt 3 || $# -gt 5 || ! $1 =~ ^[0-9]*[1-9][0-9]*$ ]]; then
 fi
 
 NUM_DIGITS=$1
+PROSPECTIVE_SPECIAL_Q=${PROSPECTIVE_SPECIAL_Q:-}
+if [[ -n $PROSPECTIVE_SPECIAL_Q && ( $NUM_DIGITS != 308 || ! $PROSPECTIVE_SPECIAL_Q =~ ^[1-9][0-9]*$ ) ]]; then
+    echo "PROSPECTIVE_SPECIAL_Q requires a positive sample count and a 308-digit run" >&2
+    exit 1
+fi
+
 CANDIDATE_COUNT=${4:-1}
 DEFAULT_CANDIDATE_ORDER=reference
 if [[ $NUM_DIGITS == 308 ]]; then
@@ -62,16 +68,42 @@ if [[ ! -f $IMAGE_ARCHIVE ]]; then
     exit 1
 fi
 
+if [[ -n $PROSPECTIVE_SPECIAL_Q ]]; then
+    WORKDIR_GRID5K=$(mktemp -d -- "${WORKDIR_GRID5K%/}/prospective-sq${PROSPECTIVE_SPECIAL_Q}-${OAR_JOB_ID:-manual}-XXXXXXXX")
+    echo "Prospective workdir: $WORKDIR_GRID5K"
+fi
+
 g5k-setup-docker -t
 gzip -dc -- "$IMAGE_ARCHIVE" | docker load
 
-docker run --rm \
+container_workdir=/home/estimator/rsa_estimator/workdir
+docker_args=(--rm
     --user "$RUNTIME_UID:$(id -g)" \
     --env "NUM_DIGITS=$NUM_DIGITS" \
     --env "HOME=/tmp/rsa-estimator-home-$RUNTIME_UID" \
     --env "UV_CACHE_DIR=/tmp/uv-cache-$RUNTIME_UID" \
     --env "UV_PYTHON_INSTALL_DIR=/tmp/uv-python-$RUNTIME_UID" \
     --env "UV_PROJECT_ENVIRONMENT=/tmp/rsa-estimator-venv-$RUNTIME_UID" \
-    -v "$WORKDIR_GRID5K:/home/estimator/rsa_estimator/workdir/" \
-    "$NAME_IMAGE" make "${targets[@]}" \
-    "N_CANDIDATES=$CANDIDATE_COUNT" "CANDIDATE_RANKING=$CANDIDATE_ORDER"
+    -v "$WORKDIR_GRID5K:$container_workdir/")
+if [[ -n $PROSPECTIVE_SPECIAL_Q ]]; then
+    docker run -i "${docker_args[@]}" "$NAME_IMAGE" bash -es -- \
+        "$PROSPECTIVE_SPECIAL_Q" "$container_workdir" "$CANDIDATE_COUNT" <<'BASH'
+source_dir="$PWD/src/benches/prospective/RSA_1024"
+config_dir="$2/configs"
+mkdir -p "$config_dir"
+awk -v count="$1" '
+    /^[[:space:]]*"n_special_q"[[:space:]]*:[[:space:]]*[0-9]+/ {
+        sub(/[0-9]+/, count)
+        matches++
+    }
+    { print }
+    END { if (matches != 1) exit 1 }
+' "$source_dir/configs/308.json5" > "$config_dir/308.json5"
+exec make pipeline NUM_DIGITS=308 "PATH_WORKDIR=$2" "PATH_CONFIGS=$config_dir" \
+    "PATH_CADO_PARAMETERS=$source_dir/reference_parameters" \
+    "N_CANDIDATES=$3" CANDIDATE_RANKING=highest
+BASH
+else
+    docker run "${docker_args[@]}" "$NAME_IMAGE" make "${targets[@]}" \
+        "N_CANDIDATES=$CANDIDATE_COUNT" "CANDIDATE_RANKING=$CANDIDATE_ORDER"
+fi
