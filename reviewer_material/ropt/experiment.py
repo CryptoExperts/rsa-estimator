@@ -83,13 +83,15 @@ def read_las_manifest(path):
     return data
 
 
-def collect_saved_yields(run_dir, ropt_dir):
+def collect_saved_yields(run_dir, ropt_dir, max_digits=None):
     recorded_I = pd.read_csv(HERE / "ropt_las.csv", index_col=0)["I"]
     ropt_csv = ropt_dir / "ropt_las.csv"
     if ropt_csv.is_file():
         ropt = pd.read_csv(ropt_csv, index_col=0)
         if "ropt" not in ropt or not ropt.index.is_unique:
             raise ValueError(f"{ropt_csv} must have one ropt yield per digit size")
+        if max_digits is not None:
+            ropt = ropt.loc[ropt.index <= max_digits]
     else:
         sizes_file = run_dir / "sizes.manifest"
         sizes = (
@@ -99,6 +101,8 @@ def collect_saved_yields(run_dir, ropt_dir):
         )
         rows = []
         for size in sizes:
+            if max_digits is not None and size > max_digits:
+                continue
             data = read_las_manifest(ropt_dir / str(size) / "04_las" / "las.manifest")
             rows.append((size, data["avg_relations"], data.get("I")))
         ropt = pd.DataFrame(rows, columns=["num_digits", "ropt", "I"]).set_index(
@@ -247,11 +251,16 @@ def main():
     )
     parser.add_argument("--ropt-dir", type=Path, help="Directory with saved ropt yields")
     parser.add_argument(
+        "--max-digits", type=int, help="Largest digit size to include from saved runs"
+    )
+    parser.add_argument(
         "--baseline-yields",
         type=Path,
         help="CSV containing num_digits and baseline (mean relations per special-q)",
     )
     args = parser.parse_args()
+    if args.max_digits is not None and args.max_digits < 1:
+        parser.error("--max-digits must be positive")
     if args.run_dir is not None or args.ropt_dir is not None:
         if args.run_dir is None or args.ropt_dir is None or args.output_dir is None:
             parser.error(
@@ -268,7 +277,7 @@ def main():
         if output_dir in (args.run_dir.resolve(), args.ropt_dir.resolve()):
             parser.error("--output-dir must be separate from the input directories")
         try:
-            yields = collect_saved_yields(args.run_dir, args.ropt_dir)
+            yields = collect_saved_yields(args.run_dir, args.ropt_dir, args.max_digits)
         except (OSError, ValueError, KeyError) as error:
             parser.error(str(error))
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -276,6 +285,8 @@ def main():
         plot_yields(yields, output_dir)
         return
 
+    if args.max_digits is not None:
+        parser.error("--max-digits requires --run-dir and --ropt-dir")
     if (args.workdir is None) != (args.comparison_workdir is None):
         parser.error("--workdir and --comparison-workdir must be supplied together")
     if args.workdir is not None and args.output_dir is None:

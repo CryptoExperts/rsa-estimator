@@ -14,7 +14,7 @@ To regenerate the yield comparison from two saved runs:
 
 ```bash
 python experiment.py --run-dir /path/to/small-moduli-run \
-    --ropt-dir /path/to/ropt-results --output-dir comparison
+    --ropt-dir /path/to/ropt-results --max-digits 155 --output-dir comparison
 ```
 
 `--run-dir` provides the estimator's `<size>/04_las/las.manifest` and the
@@ -23,6 +23,7 @@ baseline's `<size>_baseline/las/las.manifest`. `--ropt-dir` provides either
 writes `ropt_las.csv` and `fig_ropt_las.png` under `--output-dir` without
 rerunning CADO-NFS. If the ropt results lack `I`, the plot uses the
 archived setting for each size.
+Omit `--max-digits` to include every saved size.
 
 To add the baseline polynomial to the yield figure, supply a CSV with
 `num_digits,baseline` columns and one mean relation yield per special-q for
