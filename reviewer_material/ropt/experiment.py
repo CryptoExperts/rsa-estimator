@@ -51,8 +51,10 @@ def plot_yields(yields, output_dir):
         ("our_work", "our work"),
         ("baseline", "Baseline polynomial"),
     ):
-        if column in yields and yields[column].notna().any():
-            ax.plot(yields.index, yields[column], label=label, marker=".", markersize=4)
+        if column in yields:
+            points = yields[column].dropna()
+            if not points.empty:
+                ax.plot(points.index, points, label=label, marker=".", markersize=4)
     ax.set(
         xlabel="Number of digits",
         ylabel="Mean relations per special-q",

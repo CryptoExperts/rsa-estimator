@@ -24,7 +24,7 @@ writes `ropt_las.csv` and `fig_ropt_las.png` under `--output-dir` without
 rerunning CADO-NFS. If the ropt results lack `I`, the plot uses the
 archived setting for each size.
 Omit `--max-digits` to include every saved size.
-Missing measurements stay blank in the CSV and leave gaps in the plot.
+Missing measurements stay blank in the CSV. The curves connect the available points.
 Sizes with no measurements are omitted.
 
 To add the baseline polynomial to the yield figure, supply a CSV with
