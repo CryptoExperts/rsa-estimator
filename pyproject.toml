@@ -1,11 +1,8 @@
 [project]
 name = "rsa_estimator"
 version = "0.1.0"
-description = "Add your description here"
+description = "An estimator to assess the security of RSA moduli"
 readme = "README.md"
-authors = [
-    { name = "Nicolas Bon", email = "nicolas.bon@cryptoexperts.com" }
-]
 requires-python = ">=3.13"
 dependencies = [
     "galois>=0.4.11",
