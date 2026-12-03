@@ -46,10 +46,13 @@ def plot_yields(yields, output_dir):
             va="bottom",
         )
 
-    for column, label in (("ropt", "ropt"), ("our_work", "our work")):
-        ax.plot(yields.index, yields[column], label=label)
-    if "baseline" in yields:
-        ax.plot(yields.index, yields["baseline"], label="Baseline polynomial")
+    for column, label in (
+        ("ropt", "ropt"),
+        ("our_work", "our work"),
+        ("baseline", "Baseline polynomial"),
+    ):
+        if column in yields and yields[column].notna().any():
+            ax.plot(yields.index, yields[column], label=label, marker=".", markersize=4)
     ax.set(
         xlabel="Number of digits",
         ylabel="Mean relations per special-q",
@@ -66,75 +69,73 @@ def add_baseline_yields(yields, path):
     baseline = baseline.set_index("num_digits")["baseline"]
     if not baseline.index.is_unique:
         raise ValueError(f"{path} contains duplicate digit sizes")
-    missing = yields.index.difference(baseline.index)
-    if len(missing):
-        sizes = ", ".join(map(str, missing))
-        raise ValueError(f"{path} is missing baseline yields for: {sizes}")
     baseline = pd.to_numeric(baseline.reindex(yields.index), errors="raise")
-    if not baseline.map(lambda value: isfinite(value) and value >= 0).all():
+    if not baseline.dropna().map(lambda value: isfinite(value) and value >= 0).all():
         raise ValueError(f"{path} must contain finite, nonnegative baseline yields")
     return yields.assign(baseline=baseline)
 
 
 def read_las_manifest(path):
-    data = json.loads(path.read_text())
-    if "avg_relations" not in data:
-        raise ValueError(f"No avg_relations measurement in {path}")
-    return data
+    try:
+        return json.loads(path.read_text())
+    except FileNotFoundError:
+        return {}
 
 
 def collect_saved_yields(run_dir, ropt_dir, max_digits=None):
     recorded_I = pd.read_csv(HERE / "ropt_las.csv", index_col=0)["I"]
+    sizes_file = run_dir / "sizes.manifest"
+    sizes = (
+        json.loads(sizes_file.read_text())["sizes"]
+        if sizes_file.is_file()
+        else recorded_I.index
+    )
+    sizes = set(sizes)
     ropt_csv = ropt_dir / "ropt_las.csv"
+    ropt = None
     if ropt_csv.is_file():
         ropt = pd.read_csv(ropt_csv, index_col=0)
         if "ropt" not in ropt or not ropt.index.is_unique:
             raise ValueError(f"{ropt_csv} must have one ropt yield per digit size")
-        if max_digits is not None:
-            ropt = ropt.loc[ropt.index <= max_digits]
+        sizes.update(ropt.index)
+    sizes = sorted(size for size in sizes if max_digits is None or size <= max_digits)
+    if ropt is not None:
+        ropt = ropt.reindex(sizes)
     else:
-        sizes_file = run_dir / "sizes.manifest"
-        sizes = (
-            json.loads(sizes_file.read_text())["sizes"]
-            if sizes_file.is_file()
-            else recorded_I.index
-        )
         rows = []
         for size in sizes:
-            if max_digits is not None and size > max_digits:
-                continue
             data = read_las_manifest(ropt_dir / str(size) / "04_las" / "las.manifest")
-            rows.append((size, data["avg_relations"], data.get("I")))
+            rows.append((size, data.get("avg_relations"), data.get("I")))
         ropt = pd.DataFrame(rows, columns=["num_digits", "ropt", "I"]).set_index(
             "num_digits"
         )
 
-    ropt = ropt.sort_index()
-    if ropt.empty:
-        raise ValueError(f"No ropt yields found in {ropt_dir}")
     yields = ropt[["ropt"]].copy()
     yields["I"] = recorded_I.reindex(yields.index)
     if "I" in ropt:
         yields["I"] = ropt["I"].fillna(yields["I"])
-    if yields["I"].isna().any():
-        raise ValueError("Missing I values for sizes outside the archived experiment")
-
     yields["our_work"] = [
-        read_las_manifest(run_dir / str(size) / "04_las" / "las.manifest")[
+        read_las_manifest(run_dir / str(size) / "04_las" / "las.manifest").get(
             "avg_relations"
-        ]
+        )
         for size in yields.index
     ]
     yields["baseline"] = [
-        read_las_manifest(run_dir / f"{size}_baseline" / "las" / "las.manifest")[
+        read_las_manifest(run_dir / f"{size}_baseline" / "las" / "las.manifest").get(
             "avg_relations"
-        ]
+        )
         for size in yields.index
     ]
     for column in ("ropt", "our_work", "baseline", "I"):
         yields[column] = pd.to_numeric(yields[column], errors="raise")
-        if not yields[column].map(lambda value: isfinite(value) and value >= 0).all():
+        present = yields[column].dropna()
+        if not present.map(lambda value: isfinite(value) and value >= 0).all():
             raise ValueError(f"{column} must contain finite, nonnegative values")
+    yields = yields.dropna(subset=["ropt", "our_work", "baseline"], how="all")
+    if yields.empty:
+        raise ValueError("No yield measurements found for the selected sizes")
+    if yields["I"].isna().any():
+        raise ValueError("Missing I values for sizes outside the archived experiment")
     return yields[["ropt", "our_work", "baseline", "I"]]
 
 

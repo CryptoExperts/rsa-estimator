@@ -24,10 +24,12 @@ writes `ropt_las.csv` and `fig_ropt_las.png` under `--output-dir` without
 rerunning CADO-NFS. If the ropt results lack `I`, the plot uses the
 archived setting for each size.
 Omit `--max-digits` to include every saved size.
+Missing measurements stay blank in the CSV and leave gaps in the plot.
+Sizes with no measurements are omitted.
 
 To add the baseline polynomial to the yield figure, supply a CSV with
-`num_digits,baseline` columns and one mean relation yield per special-q for
-each plotted size:
+`num_digits,baseline` columns and mean relations per special-q for the
+sizes you measured:
 
 ```bash
 python experiment.py --baseline-yields /path/to/baseline_yields.csv --output-dir figures
