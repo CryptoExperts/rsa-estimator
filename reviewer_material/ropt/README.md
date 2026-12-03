@@ -10,6 +10,16 @@ pandas, and seaborn installed:
 python experiment.py --output-dir figures
 ```
 
+To add the baseline polynomial to the yield figure, supply a CSV with
+`num_digits,baseline` columns and one mean relation yield per special-q for
+each plotted size:
+
+```bash
+python experiment.py --baseline-yields /path/to/baseline_yields.csv --output-dir figures
+```
+
+The script also uses a `baseline_yields.csv` placed beside it automatically.
+
 The `I` values in `ropt_las.csv` are from the corresponding bundled CADO
 parameter files. The yield series retain the labels from the original CSV.
 The measurement script passed the exported size-optimized polynomial to LAS.

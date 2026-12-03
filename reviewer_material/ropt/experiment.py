@@ -2,6 +2,7 @@
 
 import argparse
 import re
+from math import isfinite
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -43,6 +44,8 @@ def plot_results(scores, yields, output_dir):
 
     for column, label in (("ropt", "ropt"), ("our_work", "our work")):
         ax.plot(yields.index, yields[column], label=label)
+    if "baseline" in yields:
+        ax.plot(yields.index, yields["baseline"], label="Baseline polynomial")
     ax.set(
         xlabel="Number of digits",
         ylabel="Yield",
@@ -52,6 +55,21 @@ def plot_results(scores, yields, output_dir):
     fig.tight_layout()
     fig.savefig(output_dir / "fig_ropt_las.png")
     plt.close(fig)
+
+
+def add_baseline_yields(yields, path):
+    baseline = pd.read_csv(path, usecols=["num_digits", "baseline"])
+    baseline = baseline.set_index("num_digits")["baseline"]
+    if not baseline.index.is_unique:
+        raise ValueError(f"{path} contains duplicate digit sizes")
+    missing = yields.index.difference(baseline.index)
+    if len(missing):
+        sizes = ", ".join(map(str, missing))
+        raise ValueError(f"{path} is missing baseline yields for: {sizes}")
+    baseline = pd.to_numeric(baseline.reindex(yields.index), errors="raise")
+    if not baseline.map(lambda value: isfinite(value) and value >= 0).all():
+        raise ValueError(f"{path} must contain finite, nonnegative baseline yields")
+    return yields.assign(baseline=baseline)
 
 
 def measure_record(config, output_dir):
@@ -160,6 +178,11 @@ def main():
         "--comparison-workdir", type=Path, help="Saved comparison LAS manifests"
     )
     parser.add_argument("--output-dir", type=Path, help="Directory for generated files")
+    parser.add_argument(
+        "--baseline-yields",
+        type=Path,
+        help="CSV containing num_digits and baseline (mean relations per special-q)",
+    )
     args = parser.parse_args()
     if (args.workdir is None) != (args.comparison_workdir is None):
         parser.error("--workdir and --comparison-workdir must be supplied together")
@@ -178,6 +201,12 @@ def main():
         )
     else:
         output_dir.mkdir(parents=True, exist_ok=True)
+    baseline_path = args.baseline_yields or HERE / "baseline_yields.csv"
+    if args.baseline_yields is not None or baseline_path.is_file():
+        try:
+            yields = add_baseline_yields(yields, baseline_path)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
     plot_results(scores, yields, output_dir)
 
 
