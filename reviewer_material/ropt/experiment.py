@@ -1,6 +1,7 @@
 """Replot the archived root optimization comparison or rerun it on saved inputs."""
 
 import argparse
+import json
 import re
 from math import isfinite
 from pathlib import Path
@@ -21,7 +22,10 @@ def plot_results(scores, yields, output_dir):
     fig.tight_layout()
     fig.savefig(output_dir / "fig_ropt.png")
     plt.close(fig)
+    plot_yields(yields, output_dir)
 
+
+def plot_yields(yields, output_dir):
     fig, ax = plt.subplots()
     values = yields["I"].unique()
     colors = dict(zip(values, sns.color_palette("Set2", n_colors=len(values))))
@@ -48,7 +52,7 @@ def plot_results(scores, yields, output_dir):
         ax.plot(yields.index, yields["baseline"], label="Baseline polynomial")
     ax.set(
         xlabel="Number of digits",
-        ylabel="Yield",
+        ylabel="Mean relations per special-q",
         xlim=(yields.index[0] - half_step, yields.index[-1] + half_step),
     )
     ax.legend()
@@ -70,6 +74,64 @@ def add_baseline_yields(yields, path):
     if not baseline.map(lambda value: isfinite(value) and value >= 0).all():
         raise ValueError(f"{path} must contain finite, nonnegative baseline yields")
     return yields.assign(baseline=baseline)
+
+
+def read_las_manifest(path):
+    data = json.loads(path.read_text())
+    if "avg_relations" not in data:
+        raise ValueError(f"No avg_relations measurement in {path}")
+    return data
+
+
+def collect_saved_yields(run_dir, ropt_dir):
+    recorded_I = pd.read_csv(HERE / "ropt_las.csv", index_col=0)["I"]
+    ropt_csv = ropt_dir / "ropt_las.csv"
+    if ropt_csv.is_file():
+        ropt = pd.read_csv(ropt_csv, index_col=0)
+        if "ropt" not in ropt or not ropt.index.is_unique:
+            raise ValueError(f"{ropt_csv} must have one ropt yield per digit size")
+    else:
+        sizes_file = run_dir / "sizes.manifest"
+        sizes = (
+            json.loads(sizes_file.read_text())["sizes"]
+            if sizes_file.is_file()
+            else recorded_I.index
+        )
+        rows = []
+        for size in sizes:
+            data = read_las_manifest(ropt_dir / str(size) / "04_las" / "las.manifest")
+            rows.append((size, data["avg_relations"], data.get("I")))
+        ropt = pd.DataFrame(rows, columns=["num_digits", "ropt", "I"]).set_index(
+            "num_digits"
+        )
+
+    ropt = ropt.sort_index()
+    if ropt.empty:
+        raise ValueError(f"No ropt yields found in {ropt_dir}")
+    yields = ropt[["ropt"]].copy()
+    yields["I"] = recorded_I.reindex(yields.index)
+    if "I" in ropt:
+        yields["I"] = ropt["I"].fillna(yields["I"])
+    if yields["I"].isna().any():
+        raise ValueError("Missing I values for sizes outside the archived experiment")
+
+    yields["our_work"] = [
+        read_las_manifest(run_dir / str(size) / "04_las" / "las.manifest")[
+            "avg_relations"
+        ]
+        for size in yields.index
+    ]
+    yields["baseline"] = [
+        read_las_manifest(run_dir / f"{size}_baseline" / "las" / "las.manifest")[
+            "avg_relations"
+        ]
+        for size in yields.index
+    ]
+    for column in ("ropt", "our_work", "baseline", "I"):
+        yields[column] = pd.to_numeric(yields[column], errors="raise")
+        if not yields[column].map(lambda value: isfinite(value) and value >= 0).all():
+            raise ValueError(f"{column} must contain finite, nonnegative values")
+    return yields[["ropt", "our_work", "baseline", "I"]]
 
 
 def measure_record(config, output_dir):
@@ -179,11 +241,41 @@ def main():
     )
     parser.add_argument("--output-dir", type=Path, help="Directory for generated files")
     parser.add_argument(
+        "--run-dir",
+        type=Path,
+        help="Run containing saved estimator and baseline yields",
+    )
+    parser.add_argument("--ropt-dir", type=Path, help="Directory with saved ropt yields")
+    parser.add_argument(
         "--baseline-yields",
         type=Path,
         help="CSV containing num_digits and baseline (mean relations per special-q)",
     )
     args = parser.parse_args()
+    if args.run_dir is not None or args.ropt_dir is not None:
+        if args.run_dir is None or args.ropt_dir is None or args.output_dir is None:
+            parser.error(
+                "--run-dir, --ropt-dir, and --output-dir must be supplied together"
+            )
+        if any(
+            value is not None
+            for value in (args.workdir, args.comparison_workdir, args.baseline_yields)
+        ):
+            parser.error(
+                "--run-dir and --ropt-dir are a separate mode for saved yields"
+            )
+        output_dir = args.output_dir.resolve()
+        if output_dir in (args.run_dir.resolve(), args.ropt_dir.resolve()):
+            parser.error("--output-dir must be separate from the input directories")
+        try:
+            yields = collect_saved_yields(args.run_dir, args.ropt_dir)
+        except (OSError, ValueError, KeyError) as error:
+            parser.error(str(error))
+        output_dir.mkdir(parents=True, exist_ok=True)
+        yields.to_csv(output_dir / "ropt_las.csv", index_label="num_digits")
+        plot_yields(yields, output_dir)
+        return
+
     if (args.workdir is None) != (args.comparison_workdir is None):
         parser.error("--workdir and --comparison-workdir must be supplied together")
     if args.workdir is not None and args.output_dir is None:
