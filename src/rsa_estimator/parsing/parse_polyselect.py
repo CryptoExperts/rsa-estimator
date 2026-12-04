@@ -253,6 +253,20 @@ def finalize_rows_polyselect(
         fill_poly(row, "opt", rec.opt)
         rows.append(row)
 
+    key_cols = (
+        [f"opt_c{i}" for i in range(max_deg, -1, -1)]
+        + ["opt_Y1", "opt_Y0"]
+        + [f"raw_c{i}" for i in range(max_deg, -1, -1)]
+        + ["raw_Y1", "raw_Y0"]
+    )
+    rows.sort(
+        key=lambda r: tuple(
+            (0, 0) if r.get(col) is None else (1, int(r[col])) for col in key_cols
+        )
+    )
+    for idx, row in enumerate(rows, 1):
+        row["idx"] = idx
+
     return header, rows
 
 
