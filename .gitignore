@@ -1,23 +1,15 @@
-*.DS_Store
-*.aux
-*.fdb_latexmk
-*.fls
-*.out
-*.synctex.gz
-
-propale/*.log
-contrat/*.log
-
-rsa_estimator/.venv*/
-.ipynb_checkpoints/
-rsa_estimator/build
-__pycache__/
-*.log
-
-
-records_2020
+# Local configuration and Python environments
 /.env
-/.venv/
-/README.old.md
+/.venv*/
+
+# Python and notebook caches
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Local runs and notes
+*.log
+/workdir/
 /reproducibility_results/
-workdir/
+/README.old.md

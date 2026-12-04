@@ -63,7 +63,7 @@ Run these commands from the repository root with `.env` configured.
 
 | Command | What it runs |
 | --- | --- |
-| `make pipeline NUM_DIGITS=240` | Estimates polynomial quality, forges a polynomial, samples its relations, estimates the filtered matrix size, and benchmarks a linear algebra block. |
+| `make pipeline NUM_DIGITS=240` | Estimates polynomial quality, forges a polynomial, samples its relations, estimates the filtered matrix size, and benchmarks Krylov on the node. |
 | `make baseline_sizes NUM_DIGITS=240` | Scores the reference polynomial, samples its relations, and estimates matrix shape and density. |
 | `make comparison NUM_DIGITS=240` | Runs the estimator and the reference-polynomial size workflow, then writes a side-by-side report. |
 
@@ -83,7 +83,7 @@ Use `make <target> NUM_DIGITS=240`. Make runs any missing prerequisites.
 | Sample unique relations | `las_duplicate_removal` | `baseline_las_duplicate_removal` |
 | Measure two-sided LAS timings | `las_2_sided` | `baseline_las_2_sided` |
 | Filter fake relations to build a matrix | `filtering` | `baseline_filtering` |
-| Benchmark a linear algebra block or record baseline matrix shape and density | `linalg` | `baseline_linalg` |
+| Benchmark Krylov on the node or record baseline matrix shape and density | `linalg` | `baseline_linalg` |
 
 To regenerate reports from saved results, use `report`, `baseline_report`,
 or `report_comparison`.
@@ -146,6 +146,19 @@ with the published reference values. The supplied configs request 512 threads.
 Add `--dry-run` to preview the commands or `--timings` to collect fresh
 two-sided LAS timings after the comparison.
 
-### Prospective RSA-1024 study
+### Prospective studies
 
-## Find results and logs
+Run the target for the desired modulus size from the repository root with
+`CADO_BUILD_DIR` and `PATH_WORKDIR` set in `.env`.
+
+```bash
+make prospective_960  # 960 bits, 289-digit workdir
+make prospective      # 1024 bits, 308-digit workdir
+```
+
+Both targets use their bundled configs and rank forged polynomials by
+highest Murphy E. They request 128 and 64 special-q samples per slice,
+respectively, and project linear algebra cost from a full-node Krylov
+benchmark. Add `N_CANDIDATES=5` to compare multiple forged polynomials.
+The report is at `<PATH_WORKDIR>/<size>/07_report/report.md`. Use a fresh
+`PATH_WORKDIR` for an independent run.
