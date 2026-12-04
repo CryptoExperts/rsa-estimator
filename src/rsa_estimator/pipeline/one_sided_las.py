@@ -15,7 +15,7 @@ from time import perf_counter, sleep
 from uuid import uuid4
 
 from rsa_estimator.cado.paths import get_cado_build_dir
-from rsa_estimator.cado.runner import run_cado
+from rsa_estimator.cado.runner import build_cado_env, run_cado
 from rsa_estimator.logging import get_cado_log_directories
 from rsa_estimator.parsing.parse_one_sided_las import parse_one_sided_results
 from .manifest import update_manifest
@@ -23,11 +23,12 @@ from .manifest import update_manifest
 LOGGER = logging.getLogger(__name__)
 
 
-def _launch(binary, args, stdout, stderr):
+def _launch(binary, args, stdout, stderr, env=None):
     command = [str(binary), *map(str, args)]
     LOGGER.info("Starting %s; stdout=%s; stderr=%s", binary.name, stdout, stderr)
     LOGGER.debug("Running: %s", shlex.join(command))
-    env = {**os.environ, "LC_ALL": "C"}
+    if env is None:
+        env = {**os.environ, "LC_ALL": "C"}
     with ExitStack() as stack:
         out = stack.enter_context(Path(stdout).open("w"))
         err = stack.enter_context(Path(stderr).open("w"))
@@ -92,10 +93,11 @@ def _measure_pipeline(build, las_args, finish_args, run_dir, workers):
     worker_times = []
     launched = []
     las_stdout, las_stderr = logs / "las.out", logs / "las.err"
+    env = build_cado_env(build)
     usage_start = resource.getrusage(resource.RUSAGE_CHILDREN)
     started = perf_counter()
     try:
-        las = _launch(build / "sieve/las", las_args, las_stdout, las_stderr)
+        las = _launch(build / "sieve/las", las_args, las_stdout, las_stderr, env=env)
         launched.append(las)
         las_wall = None
         while True:
@@ -128,6 +130,7 @@ def _measure_pipeline(build, las_args, finish_args, run_dir, workers):
                     finish_args(input_file),
                     output_file,
                     err,
+                    env=env,
                 )
                 launched.append(process)
                 active[process] = (input_file, output_file, err, begin)

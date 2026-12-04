@@ -47,6 +47,24 @@ def _write_captured_output(output, destination: Path) -> None:
         destination.write_text(output, encoding="utf-8")
 
 
+def build_cado_env(bin_dir: Path) -> dict[str, str]:
+    env = os.environ.copy()
+    env["LC_ALL"] = "C"
+    lib_subdirs = (
+        bin_dir / "utils",
+        bin_dir / "polyselect",
+        bin_dir / "sieve",
+        bin_dir / "sieve" / "ecm",
+        bin_dir / "linalg" / "bwc",
+        bin_dir / "linalg" / "bblas",
+    )
+    extra_ld = [str(d) for d in lib_subdirs if d.is_dir()]
+    if extra_ld:
+        cur = env.get("LD_LIBRARY_PATH", "")
+        env["LD_LIBRARY_PATH"] = ":".join(extra_ld + ([cur] if cur else []))
+    return env
+
+
 def run_cado(
     cmd: str | Path,
     *args,
@@ -100,8 +118,7 @@ def run_cado(
         )
 
     diagnostic_start = perf_counter()
-    env = os.environ.copy()
-    env["LC_ALL"] = "C"
+    env = build_cado_env(bin_dir)
     wct_start = perf_counter()
     usage_start = resource.getrusage(resource.RUSAGE_CHILDREN)
 
