@@ -495,7 +495,7 @@ class ConfigLinalg(Config):
             "prime": 2,
             "static_random_matrix": path_matrix,
             "nullspace": "left",
-            "ys": f"0..{self.n}",  # Check avec Emmanuel. Diviser par 2 if interleaving is enabled ?
+            "ys": f"0..{self.n}",
             "start": 0,
             "interval": 2,
             "end": 2,

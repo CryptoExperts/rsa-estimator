@@ -127,14 +127,6 @@ run_notebooks_server:
 	$(UV_RUN) jupyter lab --no-browser --port=8081
 
 
-run_notebooks_client:
-	ssh -f -N \
-		-o ExitOnForwardFailure=yes \
-		-L 8081:localhost:8081 \
-		-R 19996:localhost:19996 \
-		kraken.cryptoexperts.net
-
-
 # ----------------------------------------------------------------------
 # User-facing pipeline targets
 # ----------------------------------------------------------------------

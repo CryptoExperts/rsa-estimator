@@ -79,16 +79,3 @@ def merge_polyselect_and_params(df, df_params):
         ]
     )
     return df.merge(df_params, how="left", on="num_digits", validate="many_to_one")
-
-
-# if __name__ == "__main__":
-#     a = load_polyselect_csv(
-#         "/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/data/experiment_with_parameters_cado_NFS/degree_6/60_digits/polyselect.log.csv"
-#     )
-#     b = load_polyselect_csv(
-#         "/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/data/experiment_with_parameters_cado_NFS/degree_6/60_digits/polyselect_ropt.log.csv"
-#     )
-
-#     x = merge_polyselect_and_ropt(a, b, 6)
-#     print(x.shape)
-#     print(x)

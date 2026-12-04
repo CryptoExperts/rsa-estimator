@@ -68,6 +68,4 @@
     // Set the grid layout to share the matrix.
     // This should match the hardware
     "grid_thread": "4x64",
-
-    // "path_hint_table": "/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/src/benches/records/reference_polynomials/rsa240.hint"
 }
