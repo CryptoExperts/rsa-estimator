@@ -1,9 +1,10 @@
+import hashlib
 import itertools
 import json
 import logging
 import os
+import random
 from math import gcd, isfinite, prod, sqrt
-from random import sample
 
 import galois
 
@@ -39,6 +40,8 @@ def crt_lift_polynomial_dict(poly_dict):
         for a, p in zip(residues[1:], moduli[1:]):
             c = galois.crt([c, int(a)], [m, p])
             m *= p
+        if c > bar_p // 2:
+            c -= bar_p
         coeffs.append(c)
     LOGGER.debug(f"Coefficients of the lifted polynomial: {coeffs}")
     return coeffs
@@ -114,6 +117,11 @@ def level_coeffs_low_degree(
 
     # Reduce skew until the starting polynomial is below target.
     lognorm = quick_lognorm(original_coeffs, skew)
+    if lognorm > target_lognorm:
+        skew = PolynomialPair(
+            1, original_coeffs + high_degree_coeffs, [1, 1], skew
+        ).recompute_best_skewness()
+        lognorm = quick_lognorm(original_coeffs, skew)
 
     while lognorm > target_lognorm:
         skew /= 2
@@ -184,7 +192,10 @@ def level_coeffs_low_degree(
                     coeffs = best_coeffs
                     improved = True
 
-        lognorm = quick_lognorm(coeffs, skew)
+        skew_out = PolynomialPair(
+            1, coeffs + high_degree_coeffs, [1, 1], skew
+        ).recompute_best_skewness()
+        lognorm = quick_lognorm(coeffs, skew_out)
 
         LOGGER.debug(
             "Signs %s, ks %s: lognorm=%s, target=%s",
@@ -194,11 +205,11 @@ def level_coeffs_low_degree(
             target_lognorm,
         )
 
-        yield signs, coeffs, skew
+        yield signs, coeffs, skew_out
 
 
 def roots_mod_p(coeffs, p):
-    poly_p = galois.Poly([c % p for c in coeffs], field=galois.GF(p))
+    poly_p = galois.Poly([c % p for c in coeffs], field=galois.GF(p), order="asc")
     return len(poly_p.roots())
 
 
@@ -253,10 +264,17 @@ def generate_linear_polynomial(f_coeffs, original_g_coeffs, bound_p):
     primes, bar_p = knapsack_primes(abs(original_g_coeffs[1]), bound_p)
     LOGGER.debug(f"Resultant won't be divisible by: {primes}")
 
+    seed = int.from_bytes(
+        hashlib.sha256(
+            f"{[int(c) for c in f_coeffs]}:{[int(c) for c in original_g_coeffs]}:{int(bound_p)}".encode()
+        ).digest(),
+        "big",
+    )
+    rng = random.Random(seed)
     g_mod_ps = {}
     for p in primes:
         found_mod_p = False
-        values = sample(range(p), k=p)
+        values = rng.sample(range(p), k=p)
         for a, b in itertools.product(values, repeat=2):
             if a % p == 0:
                 continue
@@ -281,6 +299,8 @@ def generate_linear_polynomial(f_coeffs, original_g_coeffs, bound_p):
             old_flipped = sign * old
             k = round((old_flipped - curr) / bar_p)
             lifted.append(int(curr) + k * bar_p)
+        while lifted[0] == 0 or gcd(abs(lifted[0]), abs(lifted[1])) != 1:
+            lifted[0] += bar_p
         yield lifted
 
 
@@ -344,7 +364,7 @@ def gen_candidate_polynomials_main(
             LOGGER.debug(f"Trying the candidate : {candidate}")
             for signs, coeffs_low_degrees, updated_skew in level_coeffs_low_degree(
                 candidate[: degree + 1 - len(precomputed_coeffs)],
-                candidate[degree + 1 - len(precomputed_coeffs) :],
+                precomputed_coeffs,
                 target_lognorm,
                 skew,
                 bar_p,
@@ -368,7 +388,7 @@ def gen_candidate_polynomials_main(
                         gen_g_coeffs = generate_linear_polynomial(
                             f_coeffs,
                             original_g_coeffs,
-                            bound_p,
+                            smallest_divisor_resultant or bound_p,
                         )
                     except ValueError:
                         LOGGER.debug(
