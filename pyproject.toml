@@ -89,6 +89,9 @@ dev = [
 ]
 
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
 [tool.basedpyright]
 reportAttributeAccessIssue = false
 typeCheckingMode = "off"

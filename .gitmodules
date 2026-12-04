@@ -1,4 +1,0 @@
-[submodule "rsa_estimator/cado-nfs"]
-	path = cado-nfs
-	url = git@github.com:CryptoExperts/rsa-estimator-cado-nfs.git
-	branch = crx/estimator

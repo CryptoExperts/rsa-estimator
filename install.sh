@@ -22,8 +22,6 @@ for command in git make cmake uv; do
     fi
 done
 
-git submodule update --init --recursive
-
 cado_build_dir=$(
     set -e
     cd "$root/cado-nfs"

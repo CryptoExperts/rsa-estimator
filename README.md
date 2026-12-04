@@ -6,8 +6,7 @@ Clone this repository and open a terminal at its root. You need:
 
 - Git, Bash, GNU Make, and CMake.
 - A C99/C++20 toolchain and the CADO-NFS build dependencies, including GMP
-  development headers. See the [CADO-NFS build instructions](cado-nfs/README.md)
-  once the submodule is available.
+  development headers. See the [CADO-NFS build instructions](cado-nfs/README.md).
 - [uv](https://docs.astral.sh/uv/), which creates the estimator's Python 3.13
   environment.
 
@@ -19,9 +18,9 @@ Run:
 ./install.sh 4
 ```
 
-This installation script pulls the cado-nfs code from the corresponding fork, compiles it and build the python environment. Because cado-NFS is trated as a submodule, it is possible to add the original projcect (link) as a remote and merge the last modification to keep the tool updated
-
-
+The installer builds the bundled CADO-NFS source and sets up the estimator's
+Python environment. The bundled source is pinned to revision
+`2ef456fd42cad9cab2a73596f7414eaa2bdf436c`.
 
 ## Configure your environment
 
