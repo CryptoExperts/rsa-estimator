@@ -8,6 +8,13 @@ import seaborn as sns
 
 LOGGER_LAS = logging.getLogger("rsa_estimator.pipeline.las")
 
+RE_RELATIONS_COUNT = re.compile(r"^#\s+(\d+)\s+relation\(s\)\s*$")
+RE_SPECIAL_Q_END = re.compile(r"^#\s+Time for side-\d+\s+q=(\d+)")
+RE_DUPLICATES_COUNT = re.compile(r"^#\s+number of eliminated duplicates:\s*(\d+)\s*$")
+RE_TOTAL_DUPLICATES = re.compile(
+    r"^#\s+Total number of eliminated duplicates:\s*(\d+)\s*$"
+)
+
 
 def parse_log_las(file):
     stats_relations = parse_relations_las(file)
@@ -16,13 +23,37 @@ def parse_log_las(file):
 
 def parse_relations_las(log_file):
     numbers = []
+    special_qs = []
+    duplicates = []
+    total_duplicates = None
     with open(log_file, "r") as f:
         for line in f:
-            m = re.match(r"#\s+(\d+)\s+relation\(s\)", line)
+            m = RE_RELATIONS_COUNT.match(line)
             if m:
                 numbers.append(int(m.group(1)))
                 continue
-    return {"relations": numbers}
+            m = RE_DUPLICATES_COUNT.match(line)
+            if m:
+                duplicates.append(int(m.group(1)))
+                continue
+            m = RE_TOTAL_DUPLICATES.match(line)
+            if m:
+                total_duplicates = int(m.group(1))
+                continue
+            m = RE_SPECIAL_Q_END.match(line)
+            if m:
+                special_qs.append(int(m.group(1)))
+    if total_duplicates is None:
+        total_duplicates = sum(duplicates)
+    out = {
+        "relations": numbers,
+        "total_duplicates": int(total_duplicates),
+    }
+    if len(special_qs) == len(numbers):
+        out["special_q"] = special_qs
+    if len(duplicates) == len(numbers):
+        out["duplicates"] = duplicates
+    return out
 
 
 def parse_time_las(file):

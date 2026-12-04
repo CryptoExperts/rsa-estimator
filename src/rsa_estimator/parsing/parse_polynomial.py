@@ -35,8 +35,6 @@ def _parse_poly(expr: str):
     max_deg = max(coeffs)
     return [coeffs.get(i, 0) for i in range(max_deg + 1)]
 
-    return [coeffs.get(i, 0) for i in range(max_deg + 1)]
-
 
 def parse_polynomial(lines):
     if isinstance(lines, str):
@@ -44,11 +42,15 @@ def parse_polynomial(lines):
 
     n = None
     skew = None
-    f = None
-    g = None
+    f_kv = {}
+    g_kv = {}
+    f_comment = None
+    g_comment = None
 
     for line in lines:
         line = line.strip()
+        if not line:
+            continue
 
         if n is None:
             m = re.match(r"^n:\s*(-?\d+)$", line)
@@ -62,17 +64,30 @@ def parse_polynomial(lines):
                 skew = float(m.group(1))
                 continue
 
-        if f is None:
+        m = re.match(r"^c(\d+):\s*(-?\d+)$", line)
+        if m:
+            f_kv[int(m.group(1))] = int(m.group(2))
+            continue
+
+        m = re.match(r"^Y(\d+):\s*(-?\d+)$", line)
+        if m:
+            g_kv[int(m.group(1))] = int(m.group(2))
+            continue
+
+        if f_comment is None:
             m = re.match(r"^#\s*f\(x\)\s*=\s*(.+)$", line)
             if m:
-                f = _parse_poly(m.group(1))
+                f_comment = _parse_poly(m.group(1))
                 continue
 
-        if g is None:
+        if g_comment is None:
             m = re.match(r"^#\s*g\(x\)\s*=\s*(.+)$", line)
             if m:
-                g = _parse_poly(m.group(1))
+                g_comment = _parse_poly(m.group(1))
                 continue
+
+    f = [f_kv.get(i, 0) for i in range(max(f_kv) + 1)] if f_kv else f_comment
+    g = [g_kv.get(i, 0) for i in range(max(g_kv) + 1)] if g_kv else g_comment
 
     if n is None or skew is None or f is None or g is None:
         LOGGER.error(f"There's a problem here: n={n}, f={f}, g={g}, skew={skew}")

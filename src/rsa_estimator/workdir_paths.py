@@ -31,6 +31,8 @@ def rebase_paths(value, mappings):
 def rebase_config(config, workdir=None, *, mappings=None):
     """Relocate a loaded object in memory; never call setters or serialize it."""
     if mappings is None:
+        if not hasattr(config, "workdir") or workdir is None:
+            return config
         old = Path(config.workdir)
         if old == Path(workdir):
             vars(config).pop("_workdir_rebase", None)

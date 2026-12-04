@@ -16,8 +16,21 @@ def polyselect_ropt(args, stdout=None):
 def score(inputfile, echo_cmd=False, *extra_args):
     output, _ = run_cado(
         "polyselect/score",
+        "--full",
         inputfile,
-        "full",
+        *extra_args,
+        capture_output=True,
+        echo_cmd=echo_cmd,
+        log_output=False,
+    )
+    return output.stdout
+
+
+def alpha(inputfile, echo_cmd=False, *extra_args):
+    output, _ = run_cado(
+        "polyselect/alpha",
+        "-poly",
+        inputfile,
         *extra_args,
         capture_output=True,
         echo_cmd=echo_cmd,
@@ -76,6 +89,10 @@ def merge(args):
 
 def replay(args):
     run_cado("filter/replay", *args)
+
+
+def dispatch(args):
+    run_cado("linalg/bwc/dispatch", *args)
 
 
 def krylov(path_log_file, args):

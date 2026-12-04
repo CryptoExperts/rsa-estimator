@@ -114,7 +114,7 @@ FLOAT = r"\d+(?:\.\d+)?"
 
 
 RE_SUMMARY = re.compile(rf"""krylov: N=(?P<N>\d+) ; ETA \(N=(?P<N_eta>\d+)\): (?P<date>{DAYS}\s+{MONTHS}\s+\d+\s+\d{{2}}:\d{{2}}:\d{{2}}\s+\d{{4}}) \[(?P<total_time>{FLOAT}) s/iter\]
-krylov done N=\d+ ; CPU0: (?P<cpu_time>{FLOAT}) s/iter \[{FLOAT}\.\.{FLOAT}\], (?P<ns_per_Gitems>{FLOAT}) ns/(?P<Gitems>{FLOAT})Gitems
+krylov done N=\d+ ; CPU0: (?P<cpu_time>{FLOAT}) s/iter \[{FLOAT}\.\.{FLOAT}\], (?P<ns_per_Gitems>{FLOAT}) ns/(?P<Gitems>{FLOAT})(?P<items_unit>[KMGT]?)items
 krylov done N=\d+ ; cpu-wait0: (?P<cpu_wait>{FLOAT}) s/iter \[{FLOAT}\.\.{FLOAT}\]
 krylov done N=\d+ ; COMM0: (?P<comm>{FLOAT}) s/iter \[{FLOAT}\.\.{FLOAT}\]
 krylov done N=\d+ ; comm-wait0: (?P<comm_wait>{FLOAT}) s/iter \[{FLOAT}\.\.{FLOAT}\]""")
