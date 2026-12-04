@@ -333,17 +333,6 @@ full_runs_small_moduli:
 	./reproducibility_scripts/full_runs_small_moduli.sh $(NUM_DIGITS)
 
 
-PROSPECTIVE_960_DIR := $(abspath src/benches/prospective/RSA_960)
-.PHONY: prospective_960
-prospective_960:
-	$(MAKE) pipeline NUM_DIGITS=289 PATH_CONFIGS="$(PROSPECTIVE_960_DIR)/configs" PATH_CADO_PARAMETERS="$(PROSPECTIVE_960_DIR)/reference_parameters" CANDIDATE_RANKING=highest
-
-PROSPECTIVE_DIR := $(abspath src/benches/prospective/RSA_1024)
-.PHONY: prospective
-prospective:
-	$(MAKE) pipeline NUM_DIGITS=308 PATH_CONFIGS="$(PROSPECTIVE_DIR)/configs" PATH_CADO_PARAMETERS="$(PROSPECTIVE_DIR)/reference_parameters" CANDIDATE_RANKING=highest
-
-
 .PHONY: baseline_filtering baseline setup_baseline baseline_score baseline_las_duplicate_removal baseline_las_2_sided baseline_las_1_sided baseline_linalg
 
 .PHONY: report baseline_report report_comparison baseline_sizes comparison

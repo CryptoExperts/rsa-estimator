@@ -133,8 +133,6 @@ After installation, run the launcher for the record you want:
 ```bash
 ./reproducibility_scripts/record_240.sh
 ./reproducibility_scripts/record_250.sh
-./reproducibility_scripts/record_260.sh
-./reproducibility_scripts/record_270.sh
 ```
 
 Each launcher runs the estimator and reference-polynomial comparison with
@@ -145,20 +143,3 @@ with the published reference values. The supplied configs request 512 threads.
 
 Add `--dry-run` to preview the commands or `--timings` to collect fresh
 two-sided LAS timings after the comparison.
-
-### Prospective studies
-
-Run the target for the desired modulus size from the repository root with
-`CADO_BUILD_DIR` and `PATH_WORKDIR` set in `.env`.
-
-```bash
-make prospective_960  # 960 bits, 289-digit workdir
-make prospective      # 1024 bits, 308-digit workdir
-```
-
-Both targets use their bundled configs and rank forged polynomials by
-highest Murphy E. They request 128 and 64 special-q samples per slice,
-respectively, and project linear algebra cost from a full-node Krylov
-benchmark. Add `N_CANDIDATES=5` to compare multiple forged polynomials.
-The report is at `<PATH_WORKDIR>/<size>/07_report/report.md`. Use a fresh
-`PATH_WORKDIR` for an independent run.

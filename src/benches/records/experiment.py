@@ -10,7 +10,8 @@ LOGGER = logging.getLogger(__name__)
 
 
 def estimate_record(num_digits):
-    assert num_digits in [240, 250, 260, 270]
+    if num_digits not in (240, 250):
+        raise ValueError(f"Unsupported record size: {num_digits}. Expected 240 or 250.")
     path_workdir_root = pathlib.Path(__file__).parent / "data"
 
     # # Run the scoring on the cado poly
@@ -35,11 +36,3 @@ def reproduce_rsa_240():
 
 def reproduce_rsa_250():
     estimate_record(250)
-
-
-def reproduce_rsa_260():
-    estimate_record(260)
-
-
-def reproduce_rsa_270():
-    estimate_record(270)

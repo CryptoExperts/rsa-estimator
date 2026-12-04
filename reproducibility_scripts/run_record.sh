@@ -6,8 +6,8 @@ cd "$root"
 
 size=${1:-}
 case "$size" in
-    240|250|260|270) shift ;;
-    *) printf 'Expected a record size: 240, 250, 260, or 270.\n' >&2; exit 2 ;;
+    240|250) shift ;;
+    *) printf 'Expected a record size: 240 or 250.\n' >&2; exit 2 ;;
 esac
 
 make_flags=()
