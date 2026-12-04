@@ -10,15 +10,15 @@ fi
 NUM_DIGITS=$1
 CANDIDATE_COUNT=${4:-1}
 DEFAULT_CANDIDATE_ORDER=reference
-if [[ $NUM_DIGITS == 308 ]]; then
+if (( NUM_DIGITS >= 280 )); then
     if [[ $2:$3 != estimation:sizes ]]; then
-        echo "308-digit prospective runs support only estimation sizes" >&2
+        echo "${NUM_DIGITS}-digit prospective runs support only estimation sizes" >&2
         exit 1
     fi
     DEFAULT_CANDIDATE_ORDER=highest
 fi
 CANDIDATE_ORDER=${5:-$DEFAULT_CANDIDATE_ORDER}
-if [[ $NUM_DIGITS == 308 && $CANDIDATE_ORDER != highest ]]; then
+if (( NUM_DIGITS >= 280 )) && [[ $CANDIDATE_ORDER != highest ]]; then
     echo "Prospective runs have no reference polynomial; use highest ranking" >&2
     exit 1
 fi
@@ -34,7 +34,7 @@ if [[ $CANDIDATE_COUNT != 1 && $2:$3 != estimation:sizes && $2:$3 != comparison:
     echo "Multiple candidates require workflow estimation or comparison and mode sizes" >&2
     exit 1
 fi
-if [[ $CANDIDATE_COUNT == 1 && $CANDIDATE_ORDER != reference && $NUM_DIGITS != 308 ]]; then
+if [[ $CANDIDATE_COUNT == 1 && $CANDIDATE_ORDER != reference ]] && (( NUM_DIGITS < 280 )); then
     echo "Candidate ranking requires N_CANDIDATES greater than 1" >&2
     exit 1
 fi
@@ -47,7 +47,9 @@ case "$2:$3" in
     comparison:timings) targets=(comparison_timings) ;;
     *) echo "Invalid workflow or mode: $2 $3" >&2; exit 1 ;;
 esac
-if [[ $NUM_DIGITS == 308 ]]; then
+if [[ $NUM_DIGITS == 289 ]]; then
+    targets=(prospective_960)
+elif [[ $NUM_DIGITS == 308 ]]; then
     targets=(prospective)
 fi
 

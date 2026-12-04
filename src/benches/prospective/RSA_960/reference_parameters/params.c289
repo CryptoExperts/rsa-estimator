@@ -1,0 +1,54 @@
+# Prospective 960-bit GNFS parameter set (~289 decimal digits)
+
+name = c289
+
+###########################################################################
+# Polynomial selection (realistic ~520 grdix core-years CPU budget)
+###########################################################################
+
+tasks.polyselect.degree = 6
+tasks.polyselect.P = 35000000
+tasks.polyselect.admax = 1.0e15
+tasks.polyselect.adrange = 14414400
+tasks.polyselect.incr = 14414400
+tasks.polyselect.nq = 1296
+tasks.polyselect.nrkeep = 600
+tasks.polyselect.sopteffort = 0
+tasks.wutimeout = 24000
+
+###########################################################################
+# Sieve (lim = 2^32 - 1, lpb = 39/40, 3LP/4LP with mfb155.st, -sublat 2 -A 32)
+###########################################################################
+
+tasks.lim0 = 4294967295
+tasks.lim1 = 4294967295
+tasks.lpb0 = 39
+tasks.lpb1 = 40
+tasks.sieve.mfb0 = 114
+tasks.sieve.mfb1 = 152
+tasks.sieve.lambda0 = 2.95
+tasks.sieve.lambda1 = 3.80
+tasks.sieve.sublat = 2
+tasks.A = 32
+tasks.sieve.sqside = 1
+tasks.qmin = 17179869184
+tasks.sieve.qmax = 130000000000
+tasks.sieve.qrange = 10000
+tasks.sieve.bkthresh1 = 134217728
+tasks.sieve.bkmult = "1,1l:1.25,1s:1.5,2s:1.1"
+tasks.sieve.file-cofact = "parameters/factor/mfb155.st"
+
+###########################################################################
+# Filtering
+###########################################################################
+
+tasks.filter.purge.keep = 160
+tasks.filter.target_density = 200.0
+
+###########################################################################
+# Linear algebra
+###########################################################################
+
+tasks.linalg.bwc.interleaving = 0
+tasks.linalg.m = 512
+tasks.linalg.n = 256

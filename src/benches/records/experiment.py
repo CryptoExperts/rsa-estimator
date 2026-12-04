@@ -10,7 +10,7 @@ LOGGER = logging.getLogger(__name__)
 
 
 def estimate_record(num_digits):
-    assert num_digits in [240, 250, 260]
+    assert num_digits in [240, 250, 260, 270]
     path_workdir_root = pathlib.Path(__file__).parent / "data"
 
     # # Run the scoring on the cado poly
@@ -39,3 +39,7 @@ def reproduce_rsa_250():
 
 def reproduce_rsa_260():
     estimate_record(260)
+
+
+def reproduce_rsa_270():
+    estimate_record(270)

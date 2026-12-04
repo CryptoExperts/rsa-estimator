@@ -8,6 +8,8 @@ import sys
 
 import requests
 
+PROSPECTIVE_MIN_DIGITS = 280
+
 
 def positive_int(value):
     try:
@@ -45,7 +47,7 @@ def parse_args(argv=None):
         "--candidate-ranking",
         choices=("reference", "highest"),
         default=None,
-        help="Ranking for multi-candidate runs (highest for 308-digit prospective runs; reference otherwise)",
+        help="Ranking for multi-candidate runs (highest for prospective runs; reference otherwise)",
     )
     parser.add_argument("--username", default="nbon")
     parser.add_argument("--directory", help="Remote directory containing run_grid5k.sh")
@@ -55,10 +57,10 @@ def parse_args(argv=None):
         help="Print the job payload without submitting",
     )
     args = parser.parse_args(argv)
-    prospective = args.num_digits == 308
+    prospective = args.num_digits >= PROSPECTIVE_MIN_DIGITS
     if prospective and (args.workflow, args.mode) != ("estimation", "sizes"):
         parser.error(
-            "308-digit prospective runs support only --workflow estimation --mode sizes"
+            f"{args.num_digits}-digit prospective runs support only --workflow estimation --mode sizes"
         )
     if prospective and args.candidate_ranking == "reference":
         parser.error(

@@ -341,6 +341,11 @@ full_runs_small_moduli:
 	./reproducibility_scripts/full_runs_small_moduli.sh $(NUM_DIGITS)
 
 
+PROSPECTIVE_960_DIR := $(abspath src/benches/prospective/RSA_960)
+.PHONY: prospective_960
+prospective_960:
+	$(MAKE) pipeline NUM_DIGITS=289 PATH_CONFIGS="$(PROSPECTIVE_960_DIR)/configs" PATH_CADO_PARAMETERS="$(PROSPECTIVE_960_DIR)/reference_parameters" CANDIDATE_RANKING=highest
+
 PROSPECTIVE_DIR := $(abspath src/benches/prospective/RSA_1024)
 .PHONY: prospective
 prospective:

@@ -17,42 +17,38 @@ tasks.polyselect.degree = 6
 
 # These weren't specified in https://saweis.net/posts/rsa-896.html so I took the same as RSA-260
 tasks.polyselect.P = 30000000
-tasks.polyselect.admax = 3.14e+12
-tasks.polyselect.adrange = 1108800
-tasks.polyselect.incr = 1108800
+tasks.polyselect.admax = 4.0e+13
+tasks.polyselect.adrange = 10810800
+tasks.polyselect.incr = 1081080
 tasks.polyselect.nq = 1296
-tasks.polyselect.sopteffort = 20
+tasks.polyselect.sopteffort = 0
 tasks.polyselect.ropteffort = 10
-tasks.polyselect.nrkeep = 100
+tasks.polyselect.nrkeep = 500
 ###########################################################################
 # Sieve
 ###########################################################################
 
-# The following parameters triggers an integer overflow at cado-nfs/sieve/las-reduce-plattice-production-asm.hpp:239, so we divide them by 2
-#tasks.lim0 = 4294967295
-#tasks.lim1 = 4294967295
-
-tasks.lim0 = 2147483647
-tasks.lim1 = 2147483647
+tasks.lim0 = 4294967295
+tasks.lim1 = 4294967295
 
 
 tasks.lpb0 = 37
-tasks.lpb1 = 40
+tasks.lpb1 = 39
 tasks.sieve.mfb0 = 74
-tasks.sieve.mfb1 = 120
-tasks.sieve.lambda0 = 2.0
-tasks.sieve.lambda1 = 3.2
+tasks.sieve.mfb1 = 117
+tasks.sieve.lambda0 = 2.1
+tasks.sieve.lambda1 = 3.1
 tasks.sieve.ncurves0 = 100
 tasks.sieve.ncurves1 = 35
 
-tasks.sieve.bkmult = "1,1l:1.15,1s:1.4,2s:1.1"
-tasks.sieve.bkthresh1 = 90000000
+tasks.sieve.bkmult = "1,1l:1.25,1s:1.5,2s:1.1"
+tasks.sieve.bkthresh1 = 134217728
 
 tasks.A = 33
 
 tasks.sieve.sqside = 1
 tasks.qmin = 6000000000
-tasks.sieve.qmax = 45000000000 #slightly reduced
+tasks.sieve.qmax = 51500000000#slightly reduced
 
 
 
@@ -76,8 +72,8 @@ tasks.filter.target_density = 200.0
 ###########################################################################
 
 tasks.linalg.bwc.interleaving = 0
-tasks.linalg.m = 3584
-tasks.linalg.n = 3584
+tasks.linalg.m = 512
+tasks.linalg.n = 256
 
 ###########################################################################
 # Characters
