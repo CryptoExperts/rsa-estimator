@@ -429,10 +429,10 @@ class ConfigsHolder:
 
 
 class ConfigFilter(Config):
-    def compile_purge_command(self, path_purged_file, path_relations, t):
+    def compile_purge_command(self, path_purged_file, path_relations, t, keep=None):
         purge = {
             "out": path_purged_file,
-            "keep": self.keep,
+            "keep": self.keep if keep is None else int(keep),
             "t": t,
         }
         if isinstance(path_relations, (list, tuple)):
