@@ -90,6 +90,12 @@ def parse_polyselect_params_from_path(path: str):
                 "tasks.A",
                 "tasks.lim0",
                 "tasks.lim1",
+                "tasks.sublat",
+                "tasks.bkthresh1",
+                "tasks.bkthresh2",
+                "tasks.bkmult",
+                "tasks.file-cofact",
+                "tasks.rels_wanted",
             ]:
                 params["las"][key] = val
             elif key.startswith("tasks") and key in [

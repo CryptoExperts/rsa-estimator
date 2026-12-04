@@ -1,13 +1,19 @@
+import hashlib
 import json
 import logging
+import os
+import pathlib
 from math import log
 
 from .cado.parameters import parse_polyselect_params_from_path
+from .cado.paths import get_cado_source_dir
 
 
 def compile_command_from_dict(dict):
     args = []
     for key, value in dict.items():
+        if value is None:
+            continue
         if type(value) is not bool:
             args += [f"-{key}", str(value)]
         elif value:
@@ -18,6 +24,8 @@ def compile_command_from_dict(dict):
 def compile_command_from_dict_for_perl(dict):
     args = []
     for key, value in dict.items():
+        if value is None:
+            continue
         if type(value) is not bool:
             args += [f"{key}={value}"]
         elif value:
@@ -74,6 +82,11 @@ def load_config_polyselect_from_rsa_estimator(
     return config_polyselect, config_ropt
 
 
+def default_fbc_path(poly_file, fb_file, lim1):
+    key = hashlib.sha1(f"{poly_file}:{fb_file}:{lim1}".encode()).hexdigest()[:12]
+    return f"/tmp/rsa_est_{os.getuid()}_{key}.fbc"
+
+
 class ConfigLas(Config):
     def compile_command_makefb(self, poly_file, out_fb_file, t=16):
         # t default to 16 because most of the running time is taken by gzip
@@ -96,6 +109,7 @@ class ConfigLas(Config):
         memory_margin,
         n_sample=None,
         t=None,
+        seed=None,
     ):
         if t is None:
             t = "auto"
@@ -113,26 +127,38 @@ class ConfigLas(Config):
             "q0": q0,
             "q1": q1,
             "out": f"{out_file}_{q0}_{q1}",
-            "memory_margin": memory_margin,
+            "memory-margin": memory_margin,
             "adjust-strategy": 2,  # choice made in the records doc
-            "sqside": 1,  # "algebraic side",
+            "sqside": getattr(self, "sqside", 1),
             "v": True,
-            "fbc": f"{fb_file}_{self.lim1}_{q0}_{q1}.fbc",
+            "fbc": default_fbc_path(poly_file, fb_file, self.lim1),
+            "seed": seed,
         }
-        if hasattr(self, "A"):
+        if hasattr(self, "A") and self.A is not None:
             args_dict.update({"A": self.A})
-        elif hasattr(self, "I"):  # never put A and I at the sane time
+        elif hasattr(self, "I") and self.I is not None:
             args_dict.update({"I": self.I})
         for optional in [
             "lambda0",
             "lambda1",
+            "ncurves0",
+            "ncurves1",
             "bkmult",
+            "bkthresh",
             "bkthresh1",
             "bkthresh2",
             "sublat",
         ]:
             if hasattr(self, optional):
                 args_dict[optional] = getattr(self, optional)
+        cofact = getattr(self, "file_cofact", None)
+        if cofact is not None:
+            cofact_path = pathlib.Path(str(cofact))
+            if not cofact_path.is_absolute():
+                source_dir = get_cado_source_dir()
+                if source_dir is not None and (source_dir / cofact_path).is_file():
+                    cofact_path = source_dir / cofact_path
+            args_dict["file-cofact"] = str(cofact_path)
         return args_dict
 
     def compile_command_las(
@@ -147,6 +173,7 @@ class ConfigLas(Config):
         memory_margin=55,
         with_dup_removal=False,
         path_hint_table=None,
+        seed=None,
     ):
 
         args_dict = self.common_dict_las(
@@ -158,13 +185,14 @@ class ConfigLas(Config):
             n_sample=n_sample,
             t=t,
             memory_margin=memory_margin,
+            seed=seed,
         )
 
         if with_dup_removal:
             args_dict.update(
                 {
                     "dup": True,
-                    "-dup-qmin": f"0,{self.qmin}",  # same than "q0",
+                    "dup-qmin": f"0,{self.qmin}",
                 }
             )
 
@@ -252,7 +280,6 @@ class ConfigLas(Config):
             poly_file, fb_file, "", q0, q1, memory_margin, n_sample=n_samples
         )
         args.pop("out")  # The coordinator captures stdout, including per-q stats.
-        args.pop("memory_margin")
         args.update(
             {"memory-margin": memory_margin, "fbc": cache_file, "production": True}
         )
@@ -288,6 +315,7 @@ class ConfigLas(Config):
 # A table of correspondence between the parameter anmes in the the config files of Cado and the actual arguments required by the cado binaries
 LUT_ARGUMENTS_POLYSELECT = {
     "nrkeep": "keep",
+    "threads": "t",
 }
 
 
@@ -295,17 +323,17 @@ def clean_polyselect_config(config_dict):
     logging.getLogger(__name__).debug("CADO configuration: %s", config_dict)
 
     new_elements = {}
-    keys_to_remove = ["adrange"]  # remove adrange
+    keys_to_remove = ["adrange", "wutimeout"]
     for key, value in config_dict.items():
         if key in LUT_ARGUMENTS_POLYSELECT:
             new_elements[LUT_ARGUMENTS_POLYSELECT[key]] = value
             keys_to_remove.append(key)
     for key in keys_to_remove:
-        config_dict.pop(key)
+        config_dict.pop(key, None)
     config_dict.update(new_elements)
 
     # add admin = 0 (seems to be default practice)
-    config_dict["admin"] = 0
+    config_dict.setdefault("admin", 0)
     return config_dict
 
 
@@ -325,13 +353,21 @@ def load_config_from_cado_parameter_file(path):
             polyselect[key] = value
     polyselect = clean_polyselect_config(polyselect)
     for key, value in params["las"].items():
-        key = key.split(".")[-1]
-        if key == "A":
-            las["I"] = round((int(value) - 1) / 2)
+        key = key.split(".")[-1].replace("-", "_")
         las[key] = value
     for key, value in params["filter"].items():
         key = key.split(".")[-1]
         filter[key] = value
+    for side in ("lpb0", "lpb1"):
+        if side in filter and side in las and filter[side] != las[side]:
+            logging.getLogger(__name__).warning(
+                "Filter %s=%s differs from LAS %s=%s; fake_rels uses LAS %s",
+                side,
+                filter[side],
+                side,
+                las[side],
+                side,
+            )
     for key, value in params["linalg"].items():
         key = key.split(".")[-1]
         linalg[key] = value
@@ -361,18 +397,31 @@ class ConfigsHolder:
         self.config_linalg = config_linalg
 
     def compile_command_fake_rels(
-        self, poly_file, sample_file, t, shrink_factor, qmin, qmax
+        self,
+        poly_file,
+        sample_file,
+        t,
+        shrink_factor,
+        qmin,
+        qmax,
+        sample_path_exact=None,
+        seed=None,
     ):
+        if sample_path_exact is not None:
+            sample_arg = str(sample_path_exact)
+        else:
+            sample_arg = f"{sample_file}_{qmin}_{qmax}"
         fake_rels = {
             "poly": poly_file,
             "lpb0": self.config_las.lpb0,
             "lpb1": self.config_las.lpb1,
             "q0": qmin,
             "q1": qmax,
-            "sqside": 1,
+            "sqside": getattr(self.config_las, "sqside", 1),
             "allow-compsq": False,
-            "sample": f"{sample_file}_{qmin}_{qmax}",  # voir si on peut formater mieyx
-            "shrink_factor": shrink_factor,
+            "sample": sample_arg,
+            "shrink-factor": shrink_factor,
+            "seed": seed,
             "t": t,
             "virtual": True,
         }
@@ -380,13 +429,17 @@ class ConfigsHolder:
 
 
 class ConfigFilter(Config):
-    def compile_purge_command(self, path_purged_file, path_relations, t):
+    def compile_purge_command(self, path_purged_file, path_relations, t, keep=None):
         purge = {
             "out": path_purged_file,
-            "keep": self.keep,
+            "keep": self.keep if keep is None else int(keep),
             "t": t,
         }
-        return compile_command_from_dict(purge) + [path_relations]
+        if isinstance(path_relations, (list, tuple)):
+            rels = [str(p) for p in path_relations]
+        else:
+            rels = [path_relations]
+        return compile_command_from_dict(purge) + rels
 
     def compile_merge_command(self, path_merged_file, path_purged_file, skip, t):
         purge = {
@@ -412,13 +465,19 @@ class ConfigFilter(Config):
         )
 
     def compile_replay_command(
-        self, path_purged_file, path_merged_file, path_out_bin_file, path_index_file
+        self,
+        path_purged_file,
+        path_merged_file,
+        path_out_bin_file,
+        path_index_file=None,
+        skip=None,
     ):
         replay = {
             "purged": path_purged_file,
             "his": path_merged_file,
             "out": path_out_bin_file,
             "index": path_index_file,
+            "skip": skip,
         }
         return compile_command_from_dict(replay)
 

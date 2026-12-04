@@ -10,11 +10,10 @@ LOGGER = logging.getLogger(__name__)
 
 def best_rolling_mean_and_std(vector):
     size = len(vector)
-    width_window = 10
+    width_window = min(10, size)
     start, stop = 0, width_window
-    window = vector[start:stop]
-    best_start, best_mean, best_variance = None, None, np.inf
-    while stop < size:
+    best_start, best_mean, best_variance = 0, float(np.mean(vector[:width_window])), np.inf
+    while stop <= size:
         window = vector[start:stop]
         mean = sum(window) / width_window
         variance = sum([(x - mean) ** 2 for x in window])
@@ -24,10 +23,11 @@ def best_rolling_mean_and_std(vector):
             best_start = start
         stop += 1
         start += 1
+    best_idx = min(best_start + width_window // 2, size - 1)
     LOGGER.debug(
         f"Found a plateau in the GPD parameters: from idx {best_start} to idx {best_start + width_window}. The lowest variance obtained is {best_variance}"
     )
-    return best_start + width_window, best_mean, best_variance
+    return best_idx, best_mean, best_variance
 
 
 class TooFewExceedancesError(Exception):
@@ -49,6 +49,8 @@ def fit_gpd(serie, tail_frac=0.1):
 
     # Fit GPD with loc fixed at 0 (recommended for threshold excess modeling)
     shape, loc, scale = genpareto.fit(y, floc=0.0)
+    if shape >= -0.05:
+        raise TooFewExceedancesError(f"Non-Weibull tail shape ({shape:.3f})")
     return {
         "threshold": u,
         "n_total": serie.size,
@@ -90,7 +92,7 @@ def meta_fit_gpd(
     fracs, models = [x[0] for x in valid], [x[1] for x in valid]
 
     # Sanity check, in case the regression fail too often
-    if len(models) < 5:
+    if len(models) < 3:
         LOGGER.error(f"Not enough GPD model could have been fitted: {len(models)}")
         raise ValueError
 
@@ -100,11 +102,13 @@ def meta_fit_gpd(
     locs = [m["loc"] for m in models]
     thresholds = [m["threshold"] for m in models]
 
-    idx_best_frac, best_shape, _ = best_rolling_mean_and_std(shapes)
-    best_loc = locs[idx_best_frac]
-    best_scale = scales[idx_best_frac]
-    best_n_tail = round(fracs[idx_best_frac] * serie.size)
-    best_threshold = thresholds[idx_best_frac]
+    idx_best_frac, _, _ = best_rolling_mean_and_std(shapes)
+    best_model = models[idx_best_frac]
+    best_shape = float(best_model["shape"])
+    best_loc = float(locs[idx_best_frac])
+    best_scale = float(scales[idx_best_frac])
+    best_n_tail = int(round(fracs[idx_best_frac] * serie.size))
+    best_threshold = float(thresholds[idx_best_frac])
 
     # if toggle is on, plot the evolution of the parameters with respect to the tail frac
     if plotting:
@@ -151,8 +155,17 @@ def meta_fit_gpd(
         plt.savefig(path_plotting / "parameters_stability.png")
 
         # also plots the distribution along with the histogram for illustrative purpose
-        plot_distrib_and_hist_gpd(serie, model)
+        plt.clf()
+        y_tail = (best_threshold - serie[serie < best_threshold]).to_numpy()
+        sns.histplot(y_tail, stat="density")
+        xs = np.linspace(y_tail.min(), y_tail.max(), 500)
+        sns.lineplot(
+            x=xs,
+            y=genpareto(best_shape, scale=best_scale).pdf(xs),
+            color="red",
+        )
         plt.savefig(path_plotting / "distribution.png")
+        plt.close("all")
     # return the best model
     return {
         "shape": best_shape,

@@ -6,13 +6,14 @@ class NegativeExcess(Exception):
 
 
 def parse_excess_purge(path):
-    RE_RESULTS = re.compile(r"nrows=([1-9]\d*) ncols=([1-9]\d*) excess=([+-]?\d+)")
+    RE_RESULTS = re.compile(r"nrows=(\d+)\s+ncols=(\d+)\s+excess=([+-]?\d+)")
 
     with open(path, "r") as f:
         text = f.read()
 
-    m = RE_RESULTS.search(text)
-    if m is not None:
+    matches = list(RE_RESULTS.finditer(text))
+    if matches:
+        m = matches[-1]
         return {
             "nrows": int(m.group(1)),
             "ncols": int(m.group(2)),

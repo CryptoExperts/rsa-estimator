@@ -9,22 +9,22 @@ fi
 
 NUM_DIGITS=$1
 PROSPECTIVE_SPECIAL_Q=${PROSPECTIVE_SPECIAL_Q:-}
-if [[ -n $PROSPECTIVE_SPECIAL_Q && ( $NUM_DIGITS != 308 || ! $PROSPECTIVE_SPECIAL_Q =~ ^[1-9][0-9]*$ ) ]]; then
-    echo "PROSPECTIVE_SPECIAL_Q requires a positive sample count and a 308-digit run" >&2
+if [[ -n $PROSPECTIVE_SPECIAL_Q ]] && ( (( NUM_DIGITS < 280 )) || [[ ! $PROSPECTIVE_SPECIAL_Q =~ ^[1-9][0-9]*$ ]] ); then
+    echo "PROSPECTIVE_SPECIAL_Q requires a positive sample count and a prospective run" >&2
     exit 1
 fi
 
 CANDIDATE_COUNT=${4:-1}
 DEFAULT_CANDIDATE_ORDER=reference
-if [[ $NUM_DIGITS == 308 ]]; then
+if (( NUM_DIGITS >= 280 )); then
     if [[ $2:$3 != estimation:sizes ]]; then
-        echo "308-digit prospective runs support only estimation sizes" >&2
+        echo "${NUM_DIGITS}-digit prospective runs support only estimation sizes" >&2
         exit 1
     fi
     DEFAULT_CANDIDATE_ORDER=highest
 fi
 CANDIDATE_ORDER=${5:-$DEFAULT_CANDIDATE_ORDER}
-if [[ $NUM_DIGITS == 308 && $CANDIDATE_ORDER != highest ]]; then
+if (( NUM_DIGITS >= 280 )) && [[ $CANDIDATE_ORDER != highest ]]; then
     echo "Prospective runs have no reference polynomial; use highest ranking" >&2
     exit 1
 fi
@@ -40,7 +40,7 @@ if [[ $CANDIDATE_COUNT != 1 && $2:$3 != estimation:sizes && $2:$3 != comparison:
     echo "Multiple candidates require workflow estimation or comparison and mode sizes" >&2
     exit 1
 fi
-if [[ $CANDIDATE_COUNT == 1 && $CANDIDATE_ORDER != reference && $NUM_DIGITS != 308 ]]; then
+if [[ $CANDIDATE_COUNT == 1 && $CANDIDATE_ORDER != reference ]] && (( NUM_DIGITS < 280 )); then
     echo "Candidate ranking requires N_CANDIDATES greater than 1" >&2
     exit 1
 fi
@@ -53,7 +53,9 @@ case "$2:$3" in
     comparison:timings) targets=(comparison_timings) ;;
     *) echo "Invalid workflow or mode: $2 $3" >&2; exit 1 ;;
 esac
-if [[ $NUM_DIGITS == 308 ]]; then
+if [[ $NUM_DIGITS == 289 ]]; then
+    targets=(prospective_960)
+elif [[ $NUM_DIGITS == 308 ]]; then
     targets=(prospective)
 fi
 
@@ -87,8 +89,13 @@ docker_args=(--rm
     -v "$WORKDIR_GRID5K:$container_workdir/")
 if [[ -n $PROSPECTIVE_SPECIAL_Q ]]; then
     docker run -i "${docker_args[@]}" "$NAME_IMAGE" bash -es -- \
-        "$PROSPECTIVE_SPECIAL_Q" "$container_workdir" "$CANDIDATE_COUNT" <<'BASH'
-source_dir="$PWD/src/benches/prospective/RSA_1024"
+        "$PROSPECTIVE_SPECIAL_Q" "$container_workdir" "$CANDIDATE_COUNT" "$NUM_DIGITS" <<'BASH'
+digits=${4:-308}
+if [[ $digits == 289 ]]; then
+    source_dir="$PWD/src/benches/prospective/RSA_960"
+else
+    source_dir="$PWD/src/benches/prospective/RSA_1024"
+fi
 config_dir="$2/configs"
 mkdir -p "$config_dir"
 awk -v count="$1" '
@@ -98,8 +105,8 @@ awk -v count="$1" '
     }
     { print }
     END { if (matches != 1) exit 1 }
-' "$source_dir/configs/308.json5" > "$config_dir/308.json5"
-exec make pipeline NUM_DIGITS=308 "PATH_WORKDIR=$2" "PATH_CONFIGS=$config_dir" \
+' "$source_dir/configs/$digits.json5" > "$config_dir/$digits.json5"
+exec make pipeline "NUM_DIGITS=$digits" "PATH_WORKDIR=$2" "PATH_CONFIGS=$config_dir" \
     "PATH_CADO_PARAMETERS=$source_dir/reference_parameters" \
     "N_CANDIDATES=$3" CANDIDATE_RANKING=highest
 BASH

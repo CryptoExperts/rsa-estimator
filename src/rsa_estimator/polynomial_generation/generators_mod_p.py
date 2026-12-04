@@ -48,14 +48,26 @@ def degree_4_q_2(p, a3, a2):
                 yield c * prod_roots([r0, r1])
 
 
-def degree_4_q_4(p, a3, a2):
+def _split_poly_with_top_coeffs(p, d, ad_1, ad_2):
     GF = galois.GF(p)
-    for roots in itertools.combinations(GF.elements, 4):
-        sum_prod = sum(
-            [ri * rj for ri, rj in itertools.combinations(roots, r=2)], start=GF(0)
+    for prefix in itertools.combinations(GF.elements, d - 2):
+        s = sum(prefix, start=GF(0))
+        s_prod = sum(
+            [ri * rj for ri, rj in itertools.combinations(prefix, r=2)], start=GF(0)
         )
-        if a3 == -sum(roots, start=GF(0)) and a2 == sum_prod:
-            yield prod_roots(roots)
+        c1 = ad_1 + s
+        c0 = ad_2 + c1 * s - s_prod
+        rem = galois.Poly([1, c1, c0], field=GF).roots()
+        if (
+            len(rem) == 2
+            and rem[0] != rem[1]
+            and min(int(rem[0]), int(rem[1])) > int(prefix[-1])
+        ):
+            yield prod_roots([*prefix, *rem])
+
+
+def degree_4_q_4(p, a3, a2):
+    yield from _split_poly_with_top_coeffs(p, 4, a3, a2)
 
 
 def degree_5_q_0(p, a4, a3):
@@ -109,14 +121,7 @@ def degree_5_q_3(p, a4, a3):
 
 
 def degree_5_q_5(p, a4, a3):
-    GF = galois.GF(p)
-    for roots in itertools.combinations(GF.elements, 5):
-        s = -sum(roots, start=GF(0))
-        s_prod = sum(
-            [ri * rj for (ri, rj) in itertools.combinations(roots, 2)], start=GF(0)
-        )
-        if s == a4 and s_prod == a3:
-            yield prod_roots(roots)
+    yield from _split_poly_with_top_coeffs(p, 5, a4, a3)
 
 
 ### For the degree 5 projective, we call the degree_4 one but we are only interested in the value of a3
@@ -228,14 +233,7 @@ def degree_6_q_4(p, a5, a4):
 
 
 def degree_6_q_6(p, a5, a4):
-    GF = galois.GF(p)
-    for roots in itertools.combinations(GF.elements, 6):
-        s = sum(roots, start=GF(0))
-        s_prod = sum(
-            [ri * rj for (ri, rj) in itertools.combinations(roots, 2)], start=GF(0)
-        )
-        if a5 == -s and s_prod == a4:
-            yield prod_roots(roots)
+    yield from _split_poly_with_top_coeffs(p, 6, a5, a4)
 
 
 ### For the degree 6 projective, we call the degree_5 one but we are only interested in the value of a4 (and that a5 is non zero)

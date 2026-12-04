@@ -8,6 +8,7 @@ from rsa_estimator.config import load_config_from_cado_parameter_file
 from rsa_estimator.logging import logged_step
 
 from .config_pipeline import ConfigPipeline
+from .las import detect_physical_cores
 
 LOGGER = logging.getLogger(__name__)
 
@@ -26,6 +27,14 @@ def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=N
             f"Pipeline config {path_config_pipeline} (selected from PATH_CONFIGS) does not exist"
         )
     config = ConfigPipeline.load_from_file(path_config_pipeline)
+    if os.environ.get("ESTIMATOR_THREADS"):
+        config.n_threads = int(os.environ["ESTIMATOR_THREADS"])
+    elif hasattr(config, "n_threads"):
+        config.n_threads = min(int(config.n_threads), detect_physical_cores())
+    ram_gib = (os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")) / (1 << 30)
+    config.memory_margin = min(
+        int(getattr(config, "memory_margin", 55)), max(8, int(ram_gib * 0.08))
+    )
 
     config.num_digits = num_digits
 

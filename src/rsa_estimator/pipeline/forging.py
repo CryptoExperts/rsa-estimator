@@ -7,7 +7,7 @@ from math import ceil, gcd, inf, prod
 
 from rsa_estimator.logging import logged_step
 from rsa_estimator.parsing.parse_polyselect import load_csv_polyselect
-from rsa_estimator.polynomial import import_from_cado_file
+from rsa_estimator.polynomial import PolynomialPair, import_from_cado_file
 from rsa_estimator.polynomial_generation.crt import forge_polynomial
 
 from .config_pipeline import load_config_for_runners
@@ -39,13 +39,16 @@ def forge_one_polynomial(
 ):
     # make sure that the ad has is divisible by the projective primes
     product_projective_primes = prod(projective_primes)
+    f_coeffs = [int(c) for c in f_coeffs]
+    g_coeffs = [int(c) for c in g_coeffs]
 
     LOGGER.debug(
         f"Projective primes {projective_primes} require the injection of a factor {product_projective_primes} into head coeff."
     )
     old_head_coeff = f_coeffs[-1]
     f_coeffs[-1] = (
-        ceil(f_coeffs[-1] / product_projective_primes) * product_projective_primes
+        max(1, ceil(abs(f_coeffs[-1]) / product_projective_primes))
+        * product_projective_primes
     )
     LOGGER.debug(
         f"Replaced original head coeff {old_head_coeff} by {f_coeffs[-1]} to include the projective primes."
@@ -57,6 +60,30 @@ def forge_one_polynomial(
         LOGGER.debug(
             f"Increased c{degree - 1} by 1 to avoid common divisor with c{degree}. Now gcd({f_coeffs[degree - 1]}, {f_coeffs[degree]}) = {gcd(f_coeffs[degree - 1], f_coeffs[degree])}"
         )
+
+    # Ensure the fixed high-degree skeleton alone stays below target lognorm.
+    if degree >= 3:
+        p_high = PolynomialPair(
+            1, [0] * (degree - 2) + f_coeffs[degree - 2 :], [1, 1], skew
+        )
+        p_high.recompute_best_skewness()
+        while (
+            p_high.compute_lognorm() > lognorm - 0.25
+            and f_coeffs[-1] > product_projective_primes
+        ):
+            f_coeffs[-1] = max(
+                product_projective_primes,
+                (f_coeffs[-1] // (2 * product_projective_primes))
+                * product_projective_primes,
+            )
+            f_coeffs[degree - 1] = max(2, f_coeffs[degree - 1] // 2)
+            f_coeffs[degree - 2] = max(2, f_coeffs[degree - 2] // 2)
+            while gcd(f_coeffs[degree - 1], f_coeffs[degree]) != 1:
+                f_coeffs[degree - 1] += 1
+            p_high = PolynomialPair(
+                1, [0] * (degree - 2) + f_coeffs[degree - 2 :], [1, 1], skew
+            )
+            p_high.recompute_best_skewness()
 
     num_candidates = 0
     while num_candidates == 0:
@@ -160,7 +187,10 @@ def runner_forge(num_digits=None, path_workdir_root=None, with_target_MurphyE=No
     )
 
     if with_target_MurphyE is None:
-        with_target_MurphyE = hasattr(config, "path_cado_polynomial")
+        with_target_MurphyE = (
+            hasattr(config, "path_cado_polynomial")
+            and os.environ.get("CANDIDATE_RANKING") != "highest"
+        )
 
     if with_target_MurphyE:
         cado_poly = import_from_cado_file(config.path_cado_polynomial)
@@ -225,14 +255,16 @@ def runner_forge(num_digits=None, path_workdir_root=None, with_target_MurphyE=No
     forged_poly = import_from_cado_file(config.path_forged_poly)
     forged_poly.compute_score()
 
-    update_manifest(
-        config,
-        "forging",
-        dict={
-            "n_candidates": n_candidates,
-            "candidate_selection": "highest_murphy_e_per_path",
-            "lognorm": forged_poly.stats.lognorm,
-            "alpha": forged_poly.stats.alpha,
-            "E-score": forged_poly.stats.E,
-        },
-    )
+    manifest_dict = {
+        "n_candidates": n_candidates,
+        "candidate_selection": "highest_murphy_e_per_path",
+        "lognorm": forged_poly.stats.lognorm,
+        "alpha": forged_poly.stats.alpha,
+        "E-score": forged_poly.stats.E,
+    }
+    if hasattr(forged_poly.stats, "MurphyE"):
+        manifest_dict["MurphyE"] = forged_poly.stats.MurphyE
+    if hasattr(forged_poly, "n"):
+        manifest_dict["n_bits"] = forged_poly.n.bit_length()
+
+    update_manifest(config, "forging", dict=manifest_dict)

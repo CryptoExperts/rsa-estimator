@@ -1,17 +1,18 @@
 {
     "allow_erasing_previous_data": true,
+    "modulus_bits": 829,
 
     // Set the number of threads
-    "n_threads": 512,
+    "n_threads": 256,
 
     // Set the number of samples the polyselect algorithm generates
-    "n_polyselect_tries": 400,
+    "n_polyselect_tries": 256,
 
     //Set the number of special-q's considered for each ad value in polyselect
-    "polyselect_nq": 5,
+    "polyselect_nq": 1296,
 
     // Set the minimal number of polynomials required to fit GPD
-    "min_polynomials_for_fitting": 700,
+    "min_polynomials_for_fitting": 500,
 
     // Set the projective primes to force in the forged polynomial
     "projective_primes": [2, 3, 5, 7, 11],
@@ -22,12 +23,12 @@
     "alpha_tolerance": 0.1,
 
     // Set the bound on the primes for the computation of alpha
-    "bound_p_alpha": 300,
+    "bound_p_alpha": 200,
 
     // Set the number of paths that the forging algorithm will consider
-    "n_paths": 20,
+    "n_paths": 8,
 
-    "n_max_candidates_per_path": 50,
+    "n_max_candidates_per_path": 3,
 
     // Set the the degree of the rotation polynomials considered in the rotation gain estimator
     "degree_lambda": 1,
@@ -36,11 +37,11 @@
     "norm_margin": 0.2, //default in ado: 0.2
 
     // Set the lower bound on the divisor of the resultant
-    "bound_divisors_resultant": 31,
+    "bound_divisors_resultant": 37,
 
     // Set the number of special-q the LAS algorithm will consider
     // (best if it is a multiple of n_threads)
-    "n_special_q": 1024,
+    "n_special_q": 128,
 
 
     // Set the bound for 1-sided sieving (Put 0 if only 2-sided sieving shall be used)
@@ -56,7 +57,10 @@
     // Set the shrink_factor: used in the fake relations generation
     // and in the filtering
     // TODO: This should be dynamically set with respect to the others
-    "shrink_factor": 50,
+    "slice_log2_step": 0.5,
+    "min_slices": 7,
+    "excess_margin_ratio": 0.08,
+    "shrink_factor": 100,
 
     // 1 in estimate_matsize.sh
     "keep_purge": 3,
@@ -66,5 +70,5 @@
 
     // Set the grid layout to share the matrix.
     // This should match the hardware
-    "grid_thread": "12x8",
+    "grid_thread": "4x64",
 }

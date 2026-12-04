@@ -3,14 +3,14 @@
 ###########################################################################
 
 tasks.polyselect.degree = 6
-tasks.polyselect.P = 30000000
-tasks.polyselect.admax = 3.14e+12 # write-up of https://cognition.com/blog/factoring-rsa-260 says "above 1.04e16"
-tasks.polyselect.adrange = 1108800
-tasks.polyselect.incr = 1108800
+tasks.polyselect.P = 25000000
+tasks.polyselect.admax = 2.7e+13
+tasks.polyselect.adrange = 6006000
+tasks.polyselect.incr = 600600
 tasks.polyselect.nq = 1296
-tasks.polyselect.sopteffort = 20
+tasks.polyselect.sopteffort = 0
 tasks.polyselect.ropteffort = 10
-tasks.polyselect.nrkeep = 100
+tasks.polyselect.nrkeep = 500
 
 ###########################################################################
 # Sieve
@@ -18,15 +18,15 @@ tasks.polyselect.nrkeep = 100
 
 tasks.sieve.run = false # don't run the sieving yet
 
-tasks.lim0 = 2147483648
-tasks.lim1 = 2147483648
+tasks.lim0 = 2147483647
+tasks.lim1 = 2147483647
 tasks.lpb0 = 36
 tasks.lpb1 = 37
 
 tasks.sieve.mfb0 = 72
 tasks.sieve.mfb1 = 111
-tasks.sieve.lambda0 = 2.0
-tasks.sieve.lambda1 = 3.0
+tasks.sieve.lambda0 = 2.1
+tasks.sieve.lambda1 = 3.1
 tasks.sieve.ncurves0 = 50
 tasks.sieve.ncurves1 = 35
 
@@ -62,4 +62,4 @@ tasks.filter.target_density = 150.0
 
 tasks.linalg.bwc.interleaving = 0
 tasks.linalg.m = 512
-tasks.linalg.n = 512
+tasks.linalg.n = 256

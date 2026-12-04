@@ -20,32 +20,37 @@ LOGGER = logging.getLogger(__name__)
 
 
 def compute_realistic_incr(config_polyselect, n_polyselect_tries, n_threads):
-    admax = config_polyselect.admax
-    admin = 0
+    admax = int(float(config_polyselect.admax))
+    admin = int(float(getattr(config_polyselect, "admin", 0)))
+    config_polyselect.admax = admax
     config_polyselect.admin = admin
+    config_polyselect.P = int(float(config_polyselect.P))
 
-    incr = config_polyselect.incr
-    n_tries = (admax - admin) // incr
+    incr = int(config_polyselect.incr)
+    n_tries = max(1, (admax - admin) // incr)
 
-    if n_tries < n_polyselect_tries:
+    if n_tries <= n_polyselect_tries:
         LOGGER.warning(
             f"No modification of the `incr` hardcoded in Cado because user sets {n_polyselect_tries} tries for polyselect, while thoe original of cado is {n_tries}"
         )
         return incr, incr
-    else:
-        ratio = n_tries // n_polyselect_tries
-    return incr, incr * round(ratio)
+    ratio = max(1, n_tries // n_polyselect_tries)
+    return incr, incr * ratio
 
 
-def scale_incr_linearly(config, n_candidates):
-    return round(
-        max(n_candidates, 1)
+def scale_incr_linearly(config, n_candidates, original_incr=1):
+    target = (
+        0.9
+        * max(n_candidates, 1)
         / config.min_polynomials_for_fitting
         * config.cado_configs.config_polyselect.incr
     )
+    return original_incr * max(1, int(target // original_incr))
 
 
 def reduced_polyselect(config):
+    original_cado_nq = int(config.cado_configs.config_polyselect.nq)
+
     # Recompute the incr to run a "reduced" polyselect
     original_incr, increased_incr = compute_realistic_incr(
         config.cado_configs.config_polyselect,
@@ -105,11 +110,9 @@ def reduced_polyselect(config):
             LOGGER.info(
                 f"{n_polynomials} polynomials have been collected, which is less than the min required {config.min_polynomials_for_fitting}"
             )
-            new_incr = scale_incr_linearly(config, n_polynomials)
-            if (
-                new_incr == previous_incr
-            ):  # if the linear trick of `compute_realistic_nq` didn't work, we just decrease it by half until it works
-                new_incr = new_incr / 2
+            new_incr = scale_incr_linearly(config, n_polynomials, original_incr)
+            if new_incr >= previous_incr:
+                new_incr = original_incr * max(1, previous_incr // (2 * original_incr))
                 LOGGER.info(
                     f"Decreased incr parameter from {previous_incr} to {new_incr} (50% decrease)."
                 )
@@ -127,9 +130,10 @@ def reduced_polyselect(config):
     timings = parse_polyselect_time(config.path_polyselect_output)
     return (
         df,
-        increased_incr,
+        config.cado_configs.config_polyselect.incr,
         original_incr,
         config.cado_configs.config_polyselect.nq,
+        original_cado_nq,
         timings,
     )
 
@@ -138,7 +142,9 @@ def reduced_polyselect(config):
 def runner_reduced_polyselect(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
 
-    _, increased_incr, original_incr, increased_nq, timings = reduced_polyselect(config)
+    _, increased_incr, original_incr, increased_nq, original_cado_nq, timings = (
+        reduced_polyselect(config)
+    )
     update_manifest(config, "polyselect", dict=timings)
     update_manifest(
         config,
@@ -147,19 +153,36 @@ def runner_reduced_polyselect(num_digits=None, path_workdir_root=None):
             "original increment": original_incr,
             "increased increment": increased_incr,
             "increased_nq": increased_nq,
+            "original_nq": original_cado_nq,
         },
     )
 
 
-def estimate_lognorm(config, df, increased_incr, original_incr, increased_nq):
-    """increased_nq is the correected nq used in the reduced polyselect"""
-    # Predict the best lognorms for the actual size specified in the parameters
-    lognorms = df["opt_lognorm"]
-    cado_nq = config.cado_configs.config_polyselect.nq
-    predicted_minimal_lognorm = gpd_wrapper(
-        config,
-        lognorms,
-        round(len(lognorms) * increased_incr / original_incr * cado_nq / increased_nq),
+def estimate_lognorm(
+    config, df, increased_incr, original_incr, increased_nq, original_cado_nq=None
+):
+    """increased_nq is the corrected nq used in the reduced polyselect"""
+    lognorms = df["opt_lognorm"].astype(float)
+    cado_nq = (
+        original_cado_nq
+        if original_cado_nq is not None
+        else config.cado_configs.config_polyselect.nq
+    )
+    predicted_minimal_lognorm = float(
+        gpd_wrapper(
+            config,
+            lognorms,
+            max(
+                len(lognorms),
+                round(
+                    len(lognorms)
+                    * increased_incr
+                    / original_incr
+                    * cado_nq
+                    / increased_nq
+                ),
+            ),
+        )
     )
     LOGGER.info(f"Prediction lognorm: {predicted_minimal_lognorm}")
     return df, predicted_minimal_lognorm
@@ -168,23 +191,19 @@ def estimate_lognorm(config, df, increased_incr, original_incr, increased_nq):
 @logged_step("02_estimation_lognorm", baseline=False)
 def runner_estimation(num_digits=None, path_workdir_root=None):
     config = load_config_for_runners(num_digits, path_workdir_root)
-    # recompute the incr
-    original_incr, increased_incr = compute_realistic_incr(
-        config.cado_configs.config_polyselect,
-        config.n_polyselect_tries,
-        config.n_threads,
-    )
-
-    # load the data
     df = load_csv_polyselect(
         config.path_polyselect_csv, config.cado_configs.config_polyselect.degree
     )
-    increased_nq = Manifest.load("las", config.path_manifest_polyselect).dict[
-        "increased_nq"
-    ]
+    ps_manifest = Manifest.load("polyselect", config.path_manifest_polyselect).dict
+    original_incr = ps_manifest["original increment"]
+    increased_incr = ps_manifest["increased increment"]
+    increased_nq = ps_manifest["increased_nq"]
+    original_cado_nq = ps_manifest.get(
+        "original_nq", config.cado_configs.config_polyselect.nq
+    )
 
     _, predicted_minimal_lognorm = estimate_lognorm(
-        config, df, increased_incr, original_incr, increased_nq
+        config, df, increased_incr, original_incr, increased_nq, original_cado_nq
     )
 
     estimation = {"estimation_lognorm": predicted_minimal_lognorm}

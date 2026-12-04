@@ -1,7 +1,8 @@
+import hashlib
 import logging
+import random
 from collections import Counter
 from math import log
-from random import random, sample
 
 from galois import factors, next_prime
 
@@ -86,6 +87,7 @@ def recurse_gen(
     projective_primes,
     prefix_visits,
     seen_paths,
+    rng=None,
 ):
     p = primes_set[index_p]
     if current_alpha + current_bound_min > target_alpha:
@@ -120,7 +122,7 @@ def recurse_gen(
         p = primes_set[index_p + 1]
 
     range_q = list(range(min(degree + 1 - int(p in projective_primes), p - 1)))
-    range_q = order_children(current_path, range_q, prefix_visits)
+    range_q = order_children(current_path, range_q, prefix_visits, rng)
 
     for q_p2 in range_q:  # we skip q_p = degree - 1 because impossible to have only d-1 root without having one more. Also we always ket one element of Z_p non root for the resultant forging. Additionally, if p is projective, we have the head coefficient os zero mod p so we need to remove one root.
         if q_p2 == degree - 1 - int(p in projective_primes):
@@ -143,6 +145,7 @@ def recurse_gen(
                 projective_primes,
                 prefix_visits,
                 seen_paths,
+                rng,
             )
         except SignalPruning:
             continue
@@ -158,6 +161,7 @@ def build_full_tree_gen(
     projective_primes,
     prefix_visits,
     seen_paths,
+    rng=None,
 ):
     bound_min, bound_max = compute_full_bounds_alpha(
         primes_set, degree, projective_primes
@@ -165,7 +169,7 @@ def build_full_tree_gen(
     p = primes_set[0]
 
     range_q = list(range(min(degree, p - 1), -1, -1))
-    range_q = order_children([], range_q, prefix_visits)
+    range_q = order_children([], range_q, prefix_visits, rng)
 
     for q_p in range_q:
         # weird edge case that does not produce any candidate
@@ -186,6 +190,7 @@ def build_full_tree_gen(
                 projective_primes,
                 prefix_visits,
                 seen_paths,
+                rng,
             )
         except SignalPruning:
             continue
@@ -196,13 +201,14 @@ class NoValidPaths(Exception):
         super().__init__(message)
 
 
-def order_children(current_path, choices, prefix_visits):
+def order_children(current_path, choices, prefix_visits, rng=None):
     prefix = tuple(current_path)
+    draw = rng.random if rng is not None else random.random
     return sorted(
         choices,
         key=lambda q: (
             prefix_visits[prefix + (q,)],
-            random(),
+            draw(),
         ),
     )
 
@@ -230,6 +236,14 @@ def all_paths(target_alpha, primes_set, degree, projective_primes, alpha_toleran
         raise NoValidPaths(msg)
     LOGGER.info(f"Starting going through the tree. The tolerance is {alpha_tolerance}")
 
+    seed = int.from_bytes(
+        hashlib.sha256(
+            f"{[int(p) for p in primes_set]}:{int(degree)}:{[int(p) for p in projective_primes]}".encode()
+        ).digest(),
+        "big",
+    )
+    rng = random.Random(seed)
+
     # we launch several search. In each, we randomize the order of exploration and yield a path
     prefix_visits = Counter()
     seen_paths = set()
@@ -242,6 +256,7 @@ def all_paths(target_alpha, primes_set, degree, projective_primes, alpha_toleran
             projective_primes,
             prefix_visits,
             seen_paths,
+            rng,
         )
         if path is None:
             return

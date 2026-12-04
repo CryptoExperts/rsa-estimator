@@ -23,7 +23,15 @@ def compute_saved_config(config):
     manifest = Manifest.load("las", path)
     data = manifest.dict
     settings = getattr(getattr(config, "cado_configs", None), "config_las", None)
-    q0, q1 = getattr(settings, "qmin", None), getattr(settings, "qmax", None)
+    recorded_range = report_section(data, "sieving_range")
+    if numeric(recorded_range.get("q0")):
+        q0 = recorded_range["q0"]
+    else:
+        q0 = getattr(settings, "qmin", None)
+    if numeric(recorded_range.get("q1")):
+        q1 = recorded_range["q1"]
+    else:
+        q1 = getattr(settings, "qmax", None)
     if numeric(q0) and numeric(q1) and 2 <= q0 < q1:
         bound = getattr(config, "bound_large_sq", 0)
         split = bound if numeric(bound) and 0 < bound < q1 else q1

@@ -25,8 +25,8 @@ tasks.lpb1 = 37
 
 tasks.sieve.mfb0 = 72
 tasks.sieve.mfb1 = 111
-tasks.sieve.lambda0 = 2.0
-tasks.sieve.lambda1 = 3.0
+tasks.sieve.lambda0 = 2.2
+tasks.sieve.lambda1 = 3.2
 tasks.sieve.ncurves0 = 100
 tasks.sieve.ncurves1 = 35
 

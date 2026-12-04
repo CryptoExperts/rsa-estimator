@@ -56,7 +56,9 @@ full_run_small_moduli = "benches.full_runs_small_moduli.experiment:collect_all_d
 records_240 = "benches.records.experiment:reproduce_rsa_240"
 records_250 = "benches.records.experiment:reproduce_rsa_250"
 records_260 = "benches.records.experiment:reproduce_rsa_260"
+records_270 = "benches.records.experiment:reproduce_rsa_270"
 
+prospective_960 = "benches.prospective.RSA_960.experiment:estimate_rsa_960"
 prospective = "benches.prospective.RSA_1024.experiment:estimate_rsa_1024"
 
 # other utilities

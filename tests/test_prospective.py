@@ -9,6 +9,7 @@ from rsa_estimator.pipeline import forging, pipeline
 from rsa_estimator.utils import create_random_rsa_modulus
 
 PROSPECTIVE = Path(__file__).resolve().parents[1] / "src/benches/prospective/RSA_1024"
+PROSPECTIVE_960 = Path(__file__).resolve().parents[1] / "src/benches/prospective/RSA_960"
 
 
 def setup_prospective(tmp_path, monkeypatch):
@@ -25,7 +26,7 @@ def setup_prospective(tmp_path, monkeypatch):
     assert config.modulus_bits == 1024
     assert not hasattr(config, "path_cado_polynomial")
     assert config.path_cado_parameters.name == "params.c308"
-    assert config.cado_configs.config_las.qmax == 12000000000
+    assert config.cado_configs.config_las.qmax == 400000000000
     assert config.path_report.parent.exists()
     return config
 
@@ -61,3 +62,20 @@ def test_exact_modulus_size(bits):
 
 def test_prospective_setup_needs_no_reference(tmp_path, monkeypatch):
     setup_prospective(tmp_path, monkeypatch)
+
+
+def test_prospective_960_setup(tmp_path, monkeypatch):
+    cado = tmp_path / "cado"
+    cado.mkdir()
+    monkeypatch.setenv("CADO_BUILD_DIR", str(cado))
+    monkeypatch.setenv("PATH_CONFIGS", str(PROSPECTIVE_960 / "configs"))
+    monkeypatch.setenv(
+        "PATH_CADO_PARAMETERS", str(PROSPECTIVE_960 / "reference_parameters")
+    )
+    monkeypatch.delenv("PATH_CADO_POLYNOMIALS", raising=False)
+    config = pipeline.setup_pipeline(289, path_workdir_root_override=tmp_path / "work")
+    assert config.num_digits == 289
+    assert config.modulus_bits == 960
+    assert not hasattr(config, "path_cado_polynomial")
+    assert config.path_cado_parameters.name == "params.c289"
+    assert config.cado_configs.config_las.qmax == 130000000000

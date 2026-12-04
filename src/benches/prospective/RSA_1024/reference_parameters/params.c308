@@ -18,39 +18,41 @@ name = c308
 
 tasks.polyselect.degree = 6
 
-tasks.polyselect.P = 60000000   # I took the one of RSA-270 and doubled it
-tasks.polyselect.admax = 2e17
+tasks.polyselect.P = 40000000
+tasks.polyselect.admax = 1.0e17
 tasks.polyselect.adrange = 465585120
-tasks.polyselect.incr = 1999999101260
+tasks.polyselect.incr = 465585120
 tasks.polyselect.nq = 1296 # this is 6^4
-tasks.polyselect.nrkeep = 100
+tasks.polyselect.nrkeep = 600
+tasks.polyselect.sopteffort = 0
 tasks.wutimeout = 24000 # required for rootsieve in degree 6
 
 ###########################################################################
 # Sieve
 ###########################################################################
 
-tasks.lim0 = 4294967295 # cannot exceed 2^31-1 due to bug #21094
-tasks.lim1 = 4294967295 # cannot exceed 2^31-1 due to bug #21094
+tasks.lim0 = 4294967295
+tasks.lim1 = 4294967295
 tasks.lpb0 = 40
 tasks.lpb1 = 41
 tasks.sieve.mfb0 = 115
 tasks.sieve.mfb1 = 155
-tasks.sieve.ncurves0 = 30
-tasks.sieve.ncurves1 = 40
+tasks.sieve.lambda0 = 2.880
+tasks.sieve.lambda1 = 3.785
+tasks.sieve.sublat = 2
+tasks.A = 33
+tasks.sieve.sqside = 1
 
-tasks.I = 18  # A = 35
 
-
-tasks.qmin = 50000000000
+tasks.qmin = 48592007999
 tasks.sieve.qmax = 400000000000
 
 
 tasks.sieve.qrange = 10000
 
-tasks.sieve.bkmult = "1,1l:1.260,1s:1.500,2s:1.100,2l:1.5,3s:1.5"
-tasks.sieve.bkthresh1 = 16777216
-tasks.sieve.bkthresh2 = 1073741824
+tasks.sieve.bkmult = "1,1l:1.25,1s:1.5,2s:1.1"
+tasks.sieve.bkthresh1 = 134217728
+tasks.sieve.file-cofact = "parameters/factor/mfb155.st"
 
 
 ###########################################################################
@@ -65,8 +67,8 @@ tasks.filter.target_density = 200
 ###########################################################################
 
 tasks.linalg.bwc.interleaving = 0
-tasks.linalg.m = 64
-tasks.linalg.n = 64
+tasks.linalg.m = 512
+tasks.linalg.n = 256
 
 ###########################################################################
 # Characters
