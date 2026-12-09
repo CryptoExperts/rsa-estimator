@@ -33,9 +33,9 @@ tasks.lim1 = 4294967295
 
 
 tasks.lpb0 = 37
-tasks.lpb1 = 39
+tasks.lpb1 = 40
 tasks.sieve.mfb0 = 74
-tasks.sieve.mfb1 = 117
+tasks.sieve.mfb1 = 120
 tasks.sieve.lambda0 = 2.1
 tasks.sieve.lambda1 = 3.1
 tasks.sieve.ncurves0 = 100

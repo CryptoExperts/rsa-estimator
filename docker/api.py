@@ -32,16 +32,16 @@ def parse_args(argv=None):
     )
     parser.add_argument(
         "--mode",
-        choices=("sizes", "timings"),
+        choices=("sizes", "timings", "all"),
         required=True,
-        help="sizes: duplicate removal, filtering, and linalg; timings: benchmark saved polynomials (all saved candidates) and regenerate reports",
+        help="sizes: duplicate removal, filtering, and linalg; timings: benchmark saved polynomials (all saved candidates) and regenerate reports; all: sizes followed by timings",
     )
     parser.add_argument("--cluster", choices=("grdix", "grvingt"), required=True)
     parser.add_argument(
         "--n-candidates",
         type=positive_int,
         default=1,
-        help="Number of forged candidates (estimation or comparison workflow, sizes mode only)",
+        help="Number of forged candidates (estimation or comparison workflow, sizes or all mode)",
     )
     parser.add_argument(
         "--candidate-ranking",
@@ -76,10 +76,10 @@ def parse_args(argv=None):
     if args.candidate_ranking is None:
         args.candidate_ranking = "highest" if prospective else "reference"
     if args.n_candidates != 1 and (
-        args.workflow not in ("estimation", "comparison") or args.mode != "sizes"
+        args.workflow not in ("estimation", "comparison") or args.mode not in ("sizes", "all")
     ):
         parser.error(
-            "--n-candidates requires --workflow estimation or comparison and --mode sizes"
+            "--n-candidates requires --workflow estimation or comparison and --mode sizes or all"
         )
     if (
         args.candidate_ranking != "reference"

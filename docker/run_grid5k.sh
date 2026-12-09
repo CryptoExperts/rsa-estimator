@@ -3,7 +3,7 @@
 set -euo pipefail
 
 if [[ $# -lt 3 || $# -gt 5 || ! $1 =~ ^[0-9]*[1-9][0-9]*$ ]]; then
-    echo "Usage: $0 NUM_DIGITS {estimation|baseline|comparison} {sizes|timings} [N_CANDIDATES [reference|highest]]" >&2
+    echo "Usage: $0 NUM_DIGITS {estimation|baseline|comparison} {sizes|timings|all} [N_CANDIDATES [reference|highest]]" >&2
     exit 1
 fi
 
@@ -36,8 +36,8 @@ if [[ $CANDIDATE_ORDER != reference && $CANDIDATE_ORDER != highest ]]; then
     echo "Candidate ranking must be reference or highest" >&2
     exit 1
 fi
-if [[ $CANDIDATE_COUNT != 1 && $2:$3 != estimation:sizes && $2:$3 != comparison:sizes ]]; then
-    echo "Multiple candidates require workflow estimation or comparison and mode sizes" >&2
+if [[ $CANDIDATE_COUNT != 1 && $2:$3 != estimation:sizes && $2:$3 != comparison:sizes && $2:$3 != estimation:all && $2:$3 != comparison:all ]]; then
+    echo "Multiple candidates require workflow estimation or comparison and mode sizes or all" >&2
     exit 1
 fi
 if [[ $CANDIDATE_COUNT == 1 && $CANDIDATE_ORDER != reference ]] && (( NUM_DIGITS < 280 )); then
@@ -46,6 +46,9 @@ if [[ $CANDIDATE_COUNT == 1 && $CANDIDATE_ORDER != reference ]] && (( NUM_DIGITS
 fi
 case "$2:$3" in
     estimation:sizes) targets=(pipeline) ;;
+    estimation:all) targets=(pipeline timings) ;;
+    baseline:all) targets=(baseline_sizes baseline_timings) ;;
+    comparison:all) targets=(comparison comparison_timings) ;;
     estimation:timings) targets=(timings) ;;
     baseline:sizes) targets=(baseline_sizes) ;;
     baseline:timings) targets=(baseline_timings) ;;
@@ -110,6 +113,16 @@ exec make pipeline "NUM_DIGITS=$digits" "PATH_WORKDIR=$2" "PATH_CONFIGS=$config_
     "PATH_CADO_PARAMETERS=$source_dir/reference_parameters" \
     "N_CANDIDATES=$3" CANDIDATE_RANKING=highest
 BASH
+elif [[ $3 == all ]]; then
+    # Separate make invocations preserve ordering even when MAKEFLAGS enables -j.
+    docker run "${docker_args[@]}" "$NAME_IMAGE" bash -ec '
+        size_target=$1
+        timing_target=$2
+        shift 2
+        make "$size_target" "$@"
+        make "$timing_target" "$@"
+    ' -- "${targets[@]}" \
+        "N_CANDIDATES=$CANDIDATE_COUNT" "CANDIDATE_RANKING=$CANDIDATE_ORDER"
 else
     docker run "${docker_args[@]}" "$NAME_IMAGE" make "${targets[@]}" \
         "N_CANDIDATES=$CANDIDATE_COUNT" "CANDIDATE_RANKING=$CANDIDATE_ORDER"

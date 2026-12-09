@@ -317,3 +317,37 @@ def test_prospective_sample_override_creates_fresh_runs(tmp_path):
         assert (run / "configs/308.json5").read_text() == original_config.replace(
             '"n_special_q": 1024', '"n_special_q": 64'
         )
+
+
+@pytest.mark.parametrize("workflow,size_target,timing_target", [
+    ("estimation", "pipeline", "timings"),
+    ("baseline", "baseline_sizes", "baseline_timings"),
+    ("comparison", "comparison", "comparison_timings"),
+])
+@pytest.mark.parametrize("fail_sizes", [False, True])
+def test_all_runs_sizes_before_timings(tmp_path, workflow, size_target, timing_target, fail_sizes):
+    args = api.parse_args(["250", "--workflow", workflow, "--mode", "all",
+                           "--cluster", "grvingt"])
+    assert api.build_payload(args)["command"] == f"bash ./run_grid5k.sh 250 {workflow} all"
+    launcher = tmp_path / "run_grid5k.sh"
+    launcher.write_text((ROOT / "docker/run_grid5k.sh").read_text())
+    (tmp_path / "rsa-estimator.tar.gz").touch()
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    commands = {
+        "g5k-setup-docker": "exit 0",
+        "gzip": "exit 0",
+        "docker": 'if [ "$1" = run ]; then while [ "$1" != bash ]; do shift; done; exec "$@"; else cat >/dev/null; fi',
+        "make": 'echo "$1" >> "$ARG_LOG"; if [ "$1" = "$FAIL_TARGET" ]; then exit 1; fi',
+    }
+    for name, body in commands.items():
+        command = bindir / name
+        command.write_text("#!/bin/sh\n" + body + "\n")
+        command.chmod(0o755)
+    log = tmp_path / "calls"
+    env = dict(os.environ, PATH=f"{bindir}:{os.environ['PATH']}",
+               ARG_LOG=str(log), NAME_IMAGE="rsa-estimator",
+               FAIL_TARGET=size_target if fail_sizes else "", MAKEFLAGS="-j8")
+    result = subprocess.run(["bash", str(launcher), "250", workflow, "all"], env=env)
+    assert (result.returncode != 0) == fail_sizes
+    assert log.read_text().splitlines() == ([size_target] if fail_sizes else [size_target, timing_target])
