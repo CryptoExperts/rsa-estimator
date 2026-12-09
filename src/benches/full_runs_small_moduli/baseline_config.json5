@@ -8,8 +8,6 @@
     // This one is used at least for purge.
     "n_threads": 100,
 
-    // necessary to run the full linalg
-    "grid_thread": "12x8",
 
     // 32 in estimate_matsize.sh. This one is used in merge
     "value_skip_merge": 32,

@@ -9,5 +9,4 @@
     "batch_print_survivors_filesize": 10000000,
     "shrink_factor": 50,
     "value_skip_merge": 32,
-    "grid_thread": "12x8"
 }

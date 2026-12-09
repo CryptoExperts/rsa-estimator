@@ -51,17 +51,4 @@
 
     // 32 in estimate_matsize.sh
     "value_skip_merge": 32,
-
-    // Set the grid layout to share the matrix.
-    // This should match the hardware
-    "grid_thread": "12x8",
-
-    // The following sets which parts of the pipeline algorithm must be skipped
-    "skip_estimate_lognorm": true,
-    "skip_forging": true,
-    "skip_las_cado_poly": true,
-    "skip_las_forged_poly": true,
-    "skip_las_candidates": true,
-    "skip_filtering": false,
-    "skip_linalg": false,
 }

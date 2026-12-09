@@ -6,5 +6,4 @@
     "memory_margin": 100,
     "shrink_factor": 200,
     "value_skip_merge": 32,
-    "grid_thread": "12x8"
 }

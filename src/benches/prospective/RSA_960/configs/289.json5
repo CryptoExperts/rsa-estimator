@@ -53,5 +53,4 @@
     "keep_purge": 3,
 
     "value_skip_merge": 32,
-    "grid_thread": "4x64",
 }

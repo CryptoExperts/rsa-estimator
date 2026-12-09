@@ -64,8 +64,4 @@
 
     // 32 in estimate_matsize.sh
     "value_skip_merge": 32,
-
-    // Set the grid layout to share the matrix.
-    // This should match the hardware
-    "grid_thread": "4x64",
 }
