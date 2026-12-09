@@ -12,7 +12,7 @@ save:
 
 USER_KRAKEN=nicolas
 URL_KRAKEN=kraken.cryptoexperts.net
-WORKDIR_KRAKEN=/home/nicolas/kleptomaniak/inria_kleptomaniac/rsa_estimator/docker
+WORKDIR_KRAKEN=/home/nicolas/rsa-estimator/docker
 
 USER_GRID5K=nbon
 URL_ACCESS_GRID5K=access.grid5000.fr
