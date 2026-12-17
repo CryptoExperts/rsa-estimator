@@ -20,6 +20,11 @@ def test_preparation_accepts_empty_batch_product_and_reuses_cache(
     one_sided_las.run_one_sided_las_on_block(config, 100, 200)
     assert prepare.call_count == 3
     assert measure.call_count == 2
+    _, las_args, _, run_dir, _ = measure.call_args.args
+    prefix_flag = las_args.index("-batch-print-survivors")
+    size_flag = las_args.index("-batch-print-survivors-filesize")
+    assert las_args[prefix_flag + 1] == str(run_dir / "survivors/surv")
+    assert las_args[size_flag + 1] == "10000000"
 
 
 def test_missing_required_product_reports_filename_and_does_not_run_benchmark(

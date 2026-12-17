@@ -289,7 +289,8 @@ class ConfigLas(Config):
             args.pop("random-sample")
             args["nq"] = 0
         else:
-            args["batch-print-survivors"] = batch_print_survivors_filesize
+            args["batch-print-survivors"] = survivors
+            args["batch-print-survivors-filesize"] = batch_print_survivors_filesize
         return compile_command_from_dict(args)
 
     def compile_command_freerel(self, poly_file, renumber_file, t):
