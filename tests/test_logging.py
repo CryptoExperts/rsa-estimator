@@ -1,4 +1,5 @@
 import logging
+import os
 import pickle
 import subprocess
 from logging.handlers import SocketHandler
@@ -388,6 +389,16 @@ def test_actual_setup_creates_log_and_protects_data(
     (polynomials / "c155.poly").write_text("")
     config = tmp_path / "155.json5"
     config.write_text('{"allow_erasing_previous_data": false}')
+    sysconf = os.sysconf
+
+    def sysconf_for_test_node(name):
+        if name == "SC_PAGE_SIZE":
+            return 4096
+        if name == "SC_PHYS_PAGES":
+            return 192 * (1 << 30) // 4096
+        return sysconf(name)
+
+    monkeypatch.setattr(os, "sysconf", sysconf_for_test_node)
     # Selecting the wrong digit count must not accidentally load another config.
     (tmp_path / "250.json5").write_text("invalid json")
     monkeypatch.setenv("CADO_BUILD_DIR", str(cado))
@@ -406,7 +417,7 @@ def test_actual_setup_creates_log_and_protects_data(
     result = setup(155, path_workdir_root_override=root)
     assert result.num_digits == 155
     assert result.path_cado_parameters == parameters / "params.c155"
-    assert (result.workdir / "config.pickle").exists()
+    assert type(result).unserialize(result.workdir).memory_margin == 15
     content = next((result.workdir / "logs").glob("00_*.log")).read_text()
     config_kind = "baseline" if baseline else "pipeline"
     assert f"Loading the {config_kind} config" in content

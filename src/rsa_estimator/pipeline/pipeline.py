@@ -4,7 +4,10 @@ import pathlib
 import sys
 
 from rsa_estimator.cado.paths import get_cado_parameter_file
-from rsa_estimator.config import load_config_from_cado_parameter_file
+from rsa_estimator.config import (
+    effective_las_memory_margin,
+    load_config_from_cado_parameter_file,
+)
 from rsa_estimator.logging import logged_step
 
 from .config_pipeline import ConfigPipeline
@@ -31,10 +34,7 @@ def setup_pipeline(num_digits, path_workdir_root_override=None, load_cado_poly=N
         config.n_threads = int(os.environ["ESTIMATOR_THREADS"])
     elif hasattr(config, "n_threads"):
         config.n_threads = min(int(config.n_threads), detect_physical_cores())
-    ram_gib = (os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")) / (1 << 30)
-    config.memory_margin = min(
-        int(getattr(config, "memory_margin", 55)), max(8, int(ram_gib * 0.08))
-    )
+    config.memory_margin = effective_las_memory_margin(config)
 
     config.num_digits = num_digits
 

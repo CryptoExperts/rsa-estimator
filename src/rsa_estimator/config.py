@@ -9,6 +9,12 @@ from .cado.parameters import parse_polyselect_params_from_path
 from .cado.paths import get_cado_source_dir
 
 
+def effective_las_memory_margin(config):
+    """Cap the configured LAS memory margin according to the host's RAM."""
+    ram_gib = (os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")) / (1 << 30)
+    return min(int(getattr(config, "memory_margin", 55)), max(8, int(ram_gib * 0.08)))
+
+
 def compile_command_from_dict(dict):
     args = []
     for key, value in dict.items():

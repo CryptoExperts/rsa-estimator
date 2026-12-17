@@ -5,7 +5,10 @@ import sys
 
 from baseline.config_baseline import ConfigBaseline
 from rsa_estimator.cado.paths import get_cado_parameter_file
-from rsa_estimator.config import load_config_from_cado_parameter_file
+from rsa_estimator.config import (
+    effective_las_memory_margin,
+    load_config_from_cado_parameter_file,
+)
 from rsa_estimator.logging import logged_step
 
 LOGGER = logging.getLogger(__name__)
@@ -25,6 +28,7 @@ def setup_baseline(num_digits, path_workdir_root_override=None):
             f"Baseline config {path_config_baseline} (selected from PATH_CONFIGS_BASELINE) does not exist"
         )
     config = ConfigBaseline.load_from_file(path_config_baseline)
+    config.memory_margin = effective_las_memory_margin(config)
 
     config.num_digits = num_digits
 
