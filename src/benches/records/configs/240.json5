@@ -39,7 +39,7 @@
 
     // Set the number of special-q the LAS algorithm will consider
     // (best if it is a multiple of n_threads)
-    "n_special_q": 256,
+    "n_special_q": 128,
 
     // Set the bound for 1-sided sieving (Put 0 if only 2-sided sieving shall be used)
     "bound_large_sq": 2.1e9,

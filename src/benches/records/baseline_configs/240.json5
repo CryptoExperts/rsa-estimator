@@ -1,7 +1,7 @@
 {
     "allow_erasing_previous_data": true,
     "n_threads": 512,
-    "n_special_q": 1024,
+    "n_special_q": 128,
     "bound_large_sq": 2100000000.0,
     "nb_finishbatch": 6,
     "finishbatch_threads": 8,
