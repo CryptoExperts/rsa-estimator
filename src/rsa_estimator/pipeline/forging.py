@@ -230,7 +230,7 @@ def runner_forge(num_digits=None, path_workdir_root=None, with_target_MurphyE=No
     f_coeffs, _ = get_quantile_coeffs(
         df, degree, 0.05
     )  # this prevent to have zero in ad, but make sure it is small enough to not nmake the leveling algorithm crash
-    _, g_coeffs = get_quantile_coeffs(df, degree, 0.25)
+    _, g_coeffs = get_quantile_coeffs(df, degree, 0.05)
 
     n_candidates = forge_one_polynomial(
         degree,
