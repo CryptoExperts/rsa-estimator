@@ -59,7 +59,7 @@
     // TODO: This should be dynamically set with respect to the others
     "slice_log2_step": 0.5,
     "min_slices": 7,
-    "excess_margin_ratio": 0.08,
+    "excess_margin_ratio": null,
     "shrink_factor": 100,
 
     // 1 in estimate_matsize.sh
