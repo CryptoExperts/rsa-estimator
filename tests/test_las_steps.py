@@ -71,7 +71,6 @@ def test_two_sided_does_not_run_duplicate_removal_or_one_sided(tmp_path, monkeyp
     assert [(call["q0"], call["q1"], call["n_samples"]) for call in calls] == [
         (100, 150, 0),
         (100, 150, 8),
-        (150, 200, 0),
     ]
     assert (config.path_folder_las / "las_two_sided.stamp").exists()
     assert not (config.path_folder_las / "las_duplicate_removal.stamp").exists()

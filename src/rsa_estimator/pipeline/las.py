@@ -431,27 +431,6 @@ def run_las_two_sided(config, path_polynomial, path_relations):
         },
     )
 
-    if not large_q_interval:
-        LOGGER.info("Skipping the large-q two-sided warm-up: no enabled interval")
-        _touch_step_stamp(config, "las_two_sided")
-        return
-
-    qmin_large_sq, qmax_large_sq = large_q_interval
-    LOGGER.debug("Large special-q range: %s to %s", qmin_large_sq, qmax_large_sq)
-    run_las_on_block(
-        config.cado_configs,
-        path_polynomial,
-        config.path_factor_base,
-        path_relations,
-        q0=qmin_large_sq,
-        q1=qmax_large_sq,
-        t=getattr(config, "las_threads", None),
-        n_samples=0,
-        with_dup_removal=False,
-        path_hint_table=path_hint_table,
-        memory_margin=config.memory_margin if hasattr(config, "memory_margin") else 55,
-    )
-
     _touch_step_stamp(config, "las_two_sided")
 
 
